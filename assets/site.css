@@ -118,4 +118,55 @@ details summary { cursor: pointer; list-style: none; } details summary h2 { disp
 @media (max-width: 639px) { .why { display: none; } th, td { padding: 5px 6px; } table { font-size: 13px; } }
 ol.steps { padding-left: 20px; margin: 6px 0; } ol.steps li { margin-bottom: 6px; font-size: 13.5px; }
 table.about th { white-space: normal; min-width: 130px; } table.about td { font-size: 13px; }
-#about { scroll-margin-top: 64px; }
+#about { scroll-margin-top: 110px; }
+
+/* ---- multi-region: picker, overview map and region cards */
+.brand .home { color: inherit; text-decoration: none; }
+.picker { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.picker .muted { margin-right: 4px; }
+.picker a { min-width: 30px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; text-decoration: none; color: var(--ink); }
+.picker a:hover { border-color: var(--accent); }
+.picker a.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.myregion { margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.myregion[hidden] { display: none; }
+.myregion a { background: var(--info-bg); color: var(--info-ink); border-radius: 10px; padding: 8px 12px; font-weight: 600; text-decoration: none; }
+.myregion button { border: 1px solid var(--line); background: var(--surface); color: var(--ink2); border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+.mapwrap svg { width: 100%; height: auto; display: block; }
+.mapwrap .reg path { stroke: var(--surface); stroke-width: 1; }
+.mapwrap .reg:hover path, .mapwrap .reg:focus path { opacity: .75; }
+.mapwrap .borders { fill: none; stroke: var(--surface); stroke-width: .5; opacity: .7; pointer-events: none; }
+.mapwrap .lab circle { fill: var(--surface); stroke: var(--ink); stroke-width: 1; }
+.mapwrap .lab text, .mapwrap text { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.mapwrap .inset { fill: var(--ink2); font-weight: 400; font-size: 11px; }
+.b0 path, .legend .b0.sw { fill: var(--hm0); background: var(--hm0); }
+.b1 path, .legend .b1.sw { fill: var(--hm1); background: var(--hm1); }
+.b2 path, .legend .b2.sw { fill: var(--hm2); background: var(--hm2); }
+.b3 path, .legend .b3.sw { fill: var(--hm3); background: var(--hm3); }
+.b4 path, .legend .b4.sw { fill: var(--hm4); background: var(--hm4); }
+.b5 path, .legend .b5.sw { fill: var(--hm5); background: var(--hm5); }
+.b6 path, .legend .b6.sw { fill: var(--hm6); background: var(--hm6); }
+.cards { display: grid; gap: 10px; grid-template-columns: 1fr; margin-bottom: 12px; }
+@media (min-width: 640px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 980px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+.rcard { display: block; background: var(--surface); border: 1px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 10px 12px; color: var(--ink); text-decoration: none; }
+.rcard:hover { border-color: var(--accent); }
+.rc-top { display: flex; gap: 8px; align-items: baseline; }
+.rc-num { font-size: 22px; font-weight: 800; min-width: 28px; }
+.rc-name { flex: 1; font-weight: 600; }
+.rc-word { font-weight: 800; }
+.rcard.v-good .rc-word { color: var(--good-ink); } .rcard.v-fair .rc-word { color: var(--warn-ink); } .rcard.v-poor .rc-word { color: var(--crit-ink); }
+.rc-bands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+.rc-bands > div { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.rc-bands span { display: block; } .rc-bands b { font-size: 16px; }
+.tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 8px; background: var(--info-bg); color: var(--info-ink); }
+.mapwrap { max-width: 860px; margin: 0 auto; }
+@media (max-width: 640px) {
+  .top { position: static; }
+  .picker { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .picker a { flex: 0 0 auto; }
+  .mapwrap .lab circle { r: 24px; }
+  .mapwrap .lab text { font-size: 28px; transform: translateY(3px); transform-box: fill-box; }
+  .mapwrap .inset { font-size: 22px; }
+}
+.rcard.v-good { border-left-color: var(--good); } .rcard.v-fair { border-left-color: var(--warn); } .rcard.v-poor { border-left-color: var(--crit); }

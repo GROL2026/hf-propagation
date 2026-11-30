@@ -1,15 +1,15 @@
-# HF Conditions — Great Lakes / FEMA Region 5
+# HF Conditions — United States by FEMA region
 
 Live at **https://hf.fairclouds.com**
 
-An HF propagation report, refreshed every hour, for operators in Michigan, Ohio, Indiana, Illinois, Wisconsin and Minnesota. Built automatically by GitHub Actions and served by GitHub Pages.
+An HF propagation report, refreshed every hour, for all 10 FEMA regions. The front page is a national overview (map colored by the best regional band, one card per region); each region has its own page at `/r1/` … `/r10/`. Built automatically by GitHub Actions and served by GitHub Pages.
 
 ## What it shows
 
 - **Overall verdict** plus warnings that appear only when they apply: storm, building storm (solar wind Bz), flare blackout, radiation storm, aurora, sporadic-E, severe weather, ionosonde outage.
 - **Right now** tiles (Kp, Bz, solar wind, X-ray, NOAA scales, WSPR activity), refreshed live in the browser every 5 minutes.
-- **Best bands now** for in-state NVIS, regional and long-haul paths, predicted from the Alpena ionosonde and checked against WSPR spots heard in the last hour.
-- **Next 12 hours** band table, **path outlook** from Chicago (FEMA R5 HQ), space weather, NOAA alerts in plain English, 3-day and 27-day outlooks.
+- **Best bands now** for in-state NVIS, regional and long-haul paths, predicted from the region's closest working ionosonde (shifted to local solar time and flagged approximate when it is far away) and checked against WSPR spots heard in the last hour.
+- **Next 12 hours** band table, **path outlook** from the region's FEMA HQ city, space weather, NOAA alerts in plain English, 3-day and 27-day outlooks.
 - **Ionosphere**: foF2, MUF(3000), hmF2, foEs, TEC, 72-hour chart, live KC2G MUF map.
 - **On the air**: 24-hour WSPR heatmap by band.
 - **Weather**: SPC thunderstorm outlook and NWS alerts by state.
@@ -26,11 +26,13 @@ Standard-library Python only; no packages to install.
 | `gen/sources.py` | Fetches NOAA SWPC, GIRO, KC2G, WSPR.live, NWS and SPC data. A failed source never stops the report. |
 | `gen/physics.py` | Sun position, path MUF scaling, band rules. |
 | `gen/charts.py` | SVG charts. |
-| `gen/build.py` | Analysis and HTML. |
+| `gen/regions.py` | The 10 regions: states, time zone, HQ, ionosondes, paths, WSPR boxes. |
+| `gen/make_map.py` | Rebuilds `gen/fema-map.svg` (only needed if regions change). |
+| `gen/build.py` | Analysis and HTML for the overview and each region. |
 | `gen/about.html` | The "How this report is made" section (edit freely). |
 | `assets/` | Stylesheet and the live-update script. |
 
-Run locally: `python3 gen/build.py --force`
+Run locally: `python3 gen/build.py --force` (add `--regions 5` to build just one region).
 
 ## Data sources
 
