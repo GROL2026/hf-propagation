@@ -1,0 +1,26 @@
+<section class="card sources" id="about"><h2>How this report is made</h2>
+<h3>Where the data comes from</h3>
+<div class="tablewrap"><table class="mini about">
+<thead><tr><th>Source</th><th>What it provides</th><th>Updated</th></tr></thead><tbody>
+<tr><th><a href="https://www.swpc.noaa.gov/">NOAA Space Weather Prediction Center</a></th><td>Solar flux and sunspots; Kp and Ap; solar wind speed and Bz from the DSCOVR/ACE satellites; X-ray flares and protons from GOES; D-region absorption (D-RAP); aurora (OVATION); NOAA R/S/G scales; alerts, watches and warnings; 3-day and 27-day forecasts</td><td>1 min to daily</td></tr>
+<tr><th><a href="https://giro.uml.edu/">Lowell GIRO Data Center</a></th><td>The Alpena, MI ionosonde: foF2, MUF(3000), hmF2, foE, sporadic-E (foEs) and TEC, with the autoscaling confidence score. Millstone Hill, Idaho National Lab, Austin and Eglin are backups if Alpena goes quiet. Data CC-BY-NC-SA 4.0, with thanks to the ionosonde operators.</td><td>every 7½ min</td></tr>
+<tr><th><a href="https://prop.kc2g.com/">KC2G</a></th><td>MUF(3000) map built from ionosondes worldwide plus the IRI model</td><td>15 min</td></tr>
+<tr><th><a href="https://wspr.live/">WSPR.live</a> (WSPRnet)</th><td>Spots from automated low-power WSPR beacons on paths to or from the Region 5 area: proof of which bands are actually open</td><td>2 min</td></tr>
+<tr><th><a href="https://www.spc.noaa.gov/">NOAA Storm Prediction Center</a></th><td>Day 1 and Day 2 thunderstorm and severe-weather outlooks</td><td>several times a day</td></tr>
+<tr><th><a href="https://www.weather.gov/">National Weather Service</a></th><td>Active watches, warnings and advisories for MI, OH, IN, IL, WI and MN</td><td>continuous</td></tr>
+<tr><th>Calculated here</th><td>Sunrise, sunset and gray-line times (NOAA solar position formulas); path distances (great circle)</td><td>each run</td></tr>
+</tbody></table></div>
+<h3>How it is assembled</h3>
+<ol class="steps">
+<li><b>Every hour, at about 7 minutes past,</b> a scheduled GitHub Actions job starts a fresh computer in GitHub's cloud. No home PC is involved.</li>
+<li><b>A Python script downloads the sources above.</b> If one source is down, the report still builds and lists it as unavailable below.</li>
+<li><b>It works out band and path guidance.</b> The ionosonde's foF2 and MUF(3000) are scaled to each path length (secant law), then adjusted for sun angle, D-region absorption and Kp.</li>
+<li><b>It checks the guidance against the air.</b> WSPR spots from the last hour are counted per band and distance; on regional and long paths, a band heard from 6+ different stations is shown open even if the model says closed.</li>
+<li><b>It looks ahead 12 hours</b> by blending the current reading with the median of the last 3 days at the same hour, plus NOAA's Kp forecast.</li>
+<li><b>It publishes.</b> The page, a data file (<a href="data/latest.json">latest.json</a>) and a running history are committed to the public <a href="https://github.com/GROL2026/hf-propagation">GitHub repository</a>, and GitHub Pages puts them on hf.fairclouds.com within about a minute. The 7 AM and 7 PM editions are kept in the <a href="archive/">archive</a> for 60 days.</li>
+<li><b>Your browser keeps it current.</b> While this page is open, the “Right now” tiles refresh straight from NOAA and WSPR.live every 5 minutes.</li>
+<li><b>It grades itself.</b> Three hours after each update, its calls are checked against what WSPR heard (see the scorecard above).</li>
+</ol>
+<p class="note">Band and path guidance is derived from these measurements; it is not itself a measurement. Times are Eastern.</p>
+<p class="muted small">Fetched this run (ET): {{FETCHED}}</p>{{ERRORS}}
+</section>
