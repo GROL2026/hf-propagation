@@ -229,14 +229,13 @@ def solar_wind():
     return out
 
 
-def drap(box=(37, 49.5, -97.5, -80.5)):
-    """Highest frequency (MHz) affected by 1 dB D-region absorption over Region 5."""
+def drap_grid():
+    """D-RAP table: highest frequency (MHz) with 1 dB D-region absorption, per lat/lon cell."""
     t = fetch("SWPC D-RAP", f"{SWPC}/text/drap_global_frequencies.txt", "text")
+    out = {"cells": []}
     if not t:
-        return {}
-    out = {}
+        return out
     lons = None
-    best = 0.0
     for line in t.splitlines():
         if line.startswith("#"):
             m = re.match(r"#\s+X-RAY Message\s*:\s*(.*)", line)
@@ -255,23 +254,35 @@ def drap(box=(37, 49.5, -97.5, -80.5)):
                 lat = float(lat_s)
             except ValueError:
                 continue
-            if box[0] <= lat <= box[1]:
-                for lon, v in zip(lons, vals.split()):
-                    if box[2] <= lon <= box[3]:
-                        best = max(best, float(v))
-    out["haf"] = round(best, 1)
+            for lon, v in zip(lons, vals.split()):
+                out["cells"].append((lat, lon, float(v)))
     return out
 
 
-def aurora(lat_min=42, lat_max=50, lon_min=262, lon_max=280):
+def in_boxes(lat, lon, boxes, pad=0.0):
+    return any(b[0] - pad <= lat <= b[1] + pad and b[2] - pad <= lon <= b[3] + pad for b in boxes)
+
+
+def drap(grid, boxes):
+    """Highest absorbed frequency over a region (grid is 2 deg lat x 4 deg lon, so pad the boxes)."""
+    vals = [v for la, lo, v in grid.get("cells", []) if in_boxes(la, lo, boxes, pad=2.0)]
+    return {"haf": round(max(vals), 1) if vals else 0.0, "xray_msg": grid.get("xray_msg", "")}
+
+
+def aurora_grid():
     d = fetch("SWPC OVATION aurora", f"{SWPC}/json/ovation_aurora_latest.json", timeout=90)
     if not d:
-        return {}
+        return {"coords": []}
+    return {"coords": d.get("coordinates", []), "time": ptime(d.get("Forecast Time"))}
+
+
+def aurora(grid, boxes):
     best = 0
-    for lon, lat, p in d.get("coordinates", []):
-        if lat_min <= lat <= lat_max and lon_min <= lon <= lon_max:
-            best = max(best, p)
-    return {"aurora_max": best, "aurora_time": ptime(d.get("Forecast Time"))}
+    for lon, lat, p in grid.get("coords", []):
+        lon = lon - 360 if lon > 180 else lon
+        if p > best and in_boxes(lat, lon, boxes):
+            best = p
+    return {"aurora_max": best, "aurora_time": grid.get("time")}
 
 
 def forecast_3day():
@@ -415,20 +426,16 @@ def wspr(sql, label):
     return d.get("data", []) if d else None
 
 
-REGION_SQL = ("((rx_lat BETWEEN 37 AND 49.5 AND rx_lon BETWEEN -97.5 AND -80.5) OR "
-              "(tx_lat BETWEEN 37 AND 49.5 AND tx_lon BETWEEN -97.5 AND -80.5))")
-
-
 # distance classes for spots: under 100 km is mostly ground wave, so it is left out
 CLS_SQL = {"nvis": "distance>=100 AND distance<500", "reg": "distance>=500 AND distance<1300",
            "long": "distance>=1300"}
 
 
-def wspr_recent(hours=1):
+def wspr_recent(region_sql, hours=1, label=""):
     parts = ", ".join(f"countIf({c}), uniqExactIf(tx_sign, {c})" for c in CLS_SQL.values())
     sql = (f"SELECT band, {parts} FROM wspr.rx WHERE time > now() - INTERVAL {int(hours * 60)} MINUTE "
-           f"AND {REGION_SQL} GROUP BY band")
-    rows = wspr(sql, f"WSPR.live spots (last {int(hours * 60)} min)")
+           f"AND {region_sql} GROUP BY band")
+    rows = wspr(sql, f"WSPR.live spots{label} (last {int(hours * 60)} min)")
     if rows is None:
         return None
     out = {}
@@ -441,21 +448,21 @@ def wspr_recent(hours=1):
     return out
 
 
-def wspr_window(t0, t1):
+def wspr_window(region_sql, t0, t1, label=""):
     parts = ", ".join(f"countIf({c})" for c in CLS_SQL.values())
     sql = (f"SELECT band, {parts} FROM wspr.rx WHERE time >= '{t0:%Y-%m-%d %H:%M:%S}' "
-           f"AND time < '{t1:%Y-%m-%d %H:%M:%S}' AND {REGION_SQL} GROUP BY band")
-    rows = wspr(sql, "WSPR.live scorecard window")
+           f"AND time < '{t1:%Y-%m-%d %H:%M:%S}' AND {region_sql} GROUP BY band")
+    rows = wspr(sql, f"WSPR.live scorecard window{label}")
     if rows is None:
         return None
     return {int(r[0]): {"nvis": int(r[1]), "reg": int(r[2]), "long": int(r[3])} for r in rows}
 
 
-def wspr_hourly(hours=24):
+def wspr_hourly(region_sql, hours=24, label=""):
     sql = (f"SELECT toStartOfHour(time) h, band, countIf(distance>=100 AND distance<1300), countIf(distance>=1300) "
-           f"FROM wspr.rx WHERE time > now() - INTERVAL {hours} HOUR AND {REGION_SQL} "
+           f"FROM wspr.rx WHERE time > now() - INTERVAL {hours} HOUR AND {region_sql} "
            f"GROUP BY h, band ORDER BY h")
-    rows = wspr(sql, "WSPR.live hourly activity")
+    rows = wspr(sql, f"WSPR.live hourly activity{label}")
     if rows is None:
         return None
     return [(ptime(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
@@ -463,19 +470,16 @@ def wspr_hourly(hours=24):
 
 # ---------------------------------------------------------------- weather (NWS/SPC)
 
-R5_STATES = ["OH", "MI", "IN", "IL", "WI", "MN"]
-
-
-def nws_alerts():
-    d = fetch("NWS active alerts", "https://api.weather.gov/alerts/active?area=" + ",".join(R5_STATES))
+def nws_alerts(states):
+    d = fetch("NWS active alerts", "https://api.weather.gov/alerts/active?area=" + ",".join(states))
     if d is None:
         return None
     out = []
     for f in d.get("features", []):
         p = f.get("properties", {})
         ugc = p.get("geocode", {}).get("UGC", [])
-        states = sorted({u[:2] for u in ugc if u[:2] in R5_STATES})
-        out.append({"event": p.get("event"), "severity": p.get("severity"), "states": states,
+        sts = sorted({u[:2] for u in ugc if u[:2] in states})
+        out.append({"event": p.get("event"), "severity": p.get("severity"), "states": sts,
                     "ends": ptime((p.get("ends") or p.get("expires") or "")[:19]),
                     "headline": p.get("headline")})
     return out

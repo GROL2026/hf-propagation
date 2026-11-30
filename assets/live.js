@@ -1,10 +1,13 @@
 // Live tiles for hf.fairclouds.com: refresh space-weather and WSPR values every 5 minutes
-// between the twice-daily reports. Every source here sends CORS headers.
+// between hourly updates. Every source here sends CORS headers.
 (function () {
   "use strict";
   var SWPC = "https://services.swpc.noaa.gov";
   var BANDS = [["160 m", 1], ["80 m", 3], ["60 m", 5], ["40 m", 7], ["30 m", 10], ["20 m", 14], ["17 m", 18], ["15 m", 21], ["12 m", 24], ["10 m", 28], ["6 m", 50]];
-  var REGION = "((rx_lat BETWEEN 37 AND 49.5 AND rx_lon BETWEEN -97.5 AND -80.5) OR (tx_lat BETWEEN 37 AND 49.5 AND tx_lon BETWEEN -97.5 AND -80.5))";
+  var B = document.body;
+  var REGION = B.getAttribute("data-box");
+  var TZ = B.getAttribute("data-tz") || "America/New_York", TZL = B.getAttribute("data-tzl") || "ET";
+  var RN = Number(B.getAttribute("data-region") || 0);
   function $(id) { return document.getElementById(id); }
   function set(id, v) { var e = $(id); if (e && v != null) e.textContent = v; }
   function j(url) { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); }
@@ -13,7 +16,7 @@
     for (var i = 0; i < L.length; i++) if (f >= L[i][1]) return L[i][0] + (f / L[i][1]).toFixed(1);
     return "A0.0";
   }
-  function hhmm(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }); }
+  function hhmm(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
 
   function swpc() {
     j(SWPC + "/json/planetary_k_index_1m.json").then(function (d) {
@@ -41,10 +44,11 @@
       var n = d["0"];
       set("t-sc", "R" + (n.R.Scale || 0) + " S" + (n.S.Scale || 0) + " G" + (n.G.Scale || 0));
     }).catch(function () {});
-    set("live-age", "live · updated " + hhmm(new Date()) + " ET");
+    set("live-age", "live · updated " + hhmm(new Date()) + " " + TZL);
   }
 
   function wspr() {
+    if (!REGION || !$("wspr-bars")) return;
     var q = "SELECT band, count() FROM wspr.rx WHERE time > now() - INTERVAL 30 MINUTE AND distance >= 100 AND " + REGION + " GROUP BY band FORMAT JSONCompact";
     j("https://db1.wspr.live/?query=" + encodeURIComponent(q)).then(function (d) {
       var m = {}, mx = 1;
@@ -55,14 +59,12 @@
         return '<div class="wb"><span class="wl">' + b[0] + '</span><span class="wbar"><i style="width:' + Math.round(100 * n / mx) + '%"></i></span><span class="wn">' + n + "</span></div>";
       }).join("");
       $("wspr-bars").innerHTML = h;
-      set("w-age", "· " + hhmm(new Date()) + " ET");
+      set("w-age", "· " + hhmm(new Date()) + " " + TZL);
     }).catch(function () {});
   }
 
   function newer() {
-    var root = document.body.getAttribute("data-root") || "";
-    if (root) return; // archived copies don't nag
-    j("data/latest.json").then(function (d) {
+    j("/data/latest.json").then(function (d) {
       if (d.slot_id && d.slot_id !== document.body.getAttribute("data-report-id")) $("newer").hidden = false;
     }).catch(function () {});
   }
@@ -72,7 +74,24 @@
     if (img) img.src = img.src.split("?")[0] + "?t=" + Date.now();
   }
 
+  // Remember the region a visitor last opened; the overview offers a shortcut back to it.
+  function remember() {
+    var nick = { 1: "New England", 2: "NY, NJ & Caribbean", 3: "Mid-Atlantic", 4: "Southeast", 5: "Great Lakes",
+      6: "South Central", 7: "Heartland", 8: "Rocky Mountains & Plains", 9: "Pacific Southwest", 10: "Pacific NW & Alaska" };
+    try {
+      if (RN) { localStorage.setItem("hf-region", String(RN)); return; }
+      var r = Number(localStorage.getItem("hf-region"));
+      var el = $("myregion");
+      if (r >= 1 && r <= 10 && el) {
+        el.innerHTML = '<a href="/r' + r + '/">Your region: ' + r + " · " + nick[r] + ' →</a> <button type="button" aria-label="Forget my region">×</button>';
+        el.hidden = false;
+        el.querySelector("button").onclick = function () { try { localStorage.removeItem("hf-region"); } catch (e) {} el.hidden = true; };
+      }
+    } catch (e) {}
+  }
+
   function tick() { swpc(); wspr(); newer(); }
+  remember();
   tick();
   setInterval(tick, 5 * 60 * 1000);
   setInterval(map, 15 * 60 * 1000);
