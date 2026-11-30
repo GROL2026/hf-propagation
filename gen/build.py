@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Build the hf.fairclouds.com HF conditions report.
 
-Run every hour by .github/workflows/report.yml. The 7 AM and 7 PM ET updates are also archived.
+Run every hour by .github/workflows/report.yml, which publishes the built site straight to GitHub Pages.
     python gen/build.py            # scheduled: builds once per hour (skips if this hour is already built)
     python gen/build.py --force    # always build (manual runs)
 
-Writes: index.html, data/latest.json, data/history.json, archive/<date>-<am|pm>.html, archive/index.html
+Writes the site (index.html, data/latest.json, assets/) into _site/ for publishing, and keeps
+data/latest.json and data/history.json (the scorecard's memory) in the repository.
 """
 import argparse
 import json
 import os
+import shutil
 import statistics
 import sys
 from datetime import datetime, timedelta, timezone
@@ -24,7 +26,7 @@ import charts as C  # noqa: E402
 ET = ZoneInfo("America/New_York")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SITE = "https://hf.fairclouds.com"
-ARCHIVE_DAYS = 60
+HISTORY_KEEP = 72   # hourly updates kept for the scorecard (3 days)
 
 REF = {"code": "AL945", "name": "Alpena, MI", "lat": 45.07, "lon": -83.56}
 FALLBACK_IONOSONDES = [("MHJ45", "Millstone Hill, MA", 42.6, -71.5),
@@ -75,11 +77,6 @@ def load_json(path, default):
             return json.load(f)
     except (OSError, ValueError):
         return default
-
-
-def archive_slot(now_et):
-    """The 7 AM and 7 PM ET updates are kept in the archive."""
-    return {7: "am", 19: "pm"}.get(now_et.hour)
 
 
 # ------------------------------------------------------------------ ionosphere
@@ -334,7 +331,7 @@ def render(ctx, root=""):
 </head><body data-report-id="{c['report_id']}" data-root="{root}">
 <header class="top"><div class="wrap">
 <div class="brand"><span class="dot"></span>HF Conditions <span class="muted">· Great Lakes / FEMA Region 5</span></div>
-<div class="stamp">{escape(c['slot_name'])} · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="{root}archive/">archive</a> · <a href="#about">how it's made</a></div>
+<div class="stamp">{escape(c['slot_name'])} · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="#about">how it's made</a></div>
 </div></header>
 <main class="wrap">
 <div id="newer" class="newer" hidden>A newer report is available. <a href="{root}./">Reload</a></div>
@@ -491,9 +488,9 @@ def render(ctx, root=""):
     srcs = ", ".join(f"{escape(k)} ({et(v)})" for k, v in sorted(c["fetched"].items()))
     errs = "".join(f"<li>{escape(k)}: unavailable this run</li>" for k, _ in c["errors"])
     about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
-    a(about.replace('href="data/', f'href="{root}data/').replace('href="archive/', f'href="{root}archive/'))
+    a(about.replace('href="data/', f'href="{root}data/'))
     a(f'''</main>
-<footer class="wrap foot">Updated automatically every hour for amateur and MARS operators in the Great Lakes region · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="{root}archive/">past reports</a> · <a href="{root}data/latest.json">data (JSON)</a></footer>
+<footer class="wrap foot">Updated automatically every hour for amateur and MARS operators in the Great Lakes region · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="{root}data/latest.json">data (JSON)</a></footer>
 <script src="{root}assets/live.js" defer></script>
 </body></html>''')
     return "".join(out)
@@ -526,8 +523,10 @@ GLOSSARY = '''<section class="card"><details><summary><h2>What these numbers mea
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--out", default=ROOT)
+    ap.add_argument("--out", default=ROOT, help="repository root (data/ lives here)")
+    ap.add_argument("--site", default=None, help="folder to write the publishable site into (default <out>/_site)")
     args = ap.parse_args()
+    site = args.site or os.path.join(args.out, "_site")
     now = datetime.now(timezone.utc).replace(microsecond=0)
     now_et = now.astimezone(ET)
     latest_path = os.path.join(args.out, "data", "latest.json")
@@ -536,8 +535,6 @@ def main():
     if not args.force and prev_latest.get("slot_id") == slot_id:
         print("This hour's update already exists; nothing to do.")
         return 0
-    slot = archive_slot(now_et)
-    archive_id = f"{now_et:%Y-%m-%d}-{slot}" if slot else None
 
     # ---- collect
     sf = S.solar_flux(); si = S.solar_indices(); kpd = S.kp(); xr = S.xray(); pr = S.protons()
@@ -739,8 +736,7 @@ def main():
     score_hist = (round(100 * sum(s["hit"] for s in scored) / max(1, sum(s["tot"] for s in scored))), len(scored)) if len(scored) >= 2 else None
 
     next_t = (now_et + timedelta(hours=1)).replace(minute=0)
-    ctx = {"now": now, "report_id": slot_id,
-           "slot_name": {"am": "Morning report", "pm": "Evening report"}.get(slot, "Hourly update"),
+    ctx = {"now": now, "report_id": slot_id, "slot_name": "Hourly update",
            "title_time": now_et.strftime("%a %b %-d, %Y %-I:%M %p"), "next_time": next_t.strftime("%-I %p"),
            "rating": (word, reasons), "summary": summary, "banners": bans, "live0": live0,
            "now_table": now_table, "windows": windows, "paths": paths, "iono": iono,
@@ -751,21 +747,14 @@ def main():
            "chart_wspr": chart_wspr, "spc1": spc1, "spc2": spc2, "spc_txt": spc_txt, "wx_by_state": wx_by_state,
            "sun": sun, "score": score, "score_hist": score_hist, "fetched": S.FETCHED, "errors": S.ERRORS}
 
-    # ---- write
+    # ---- write: history and latest stay in the repo; the page goes into the site folder
     os.makedirs(os.path.join(args.out, "data"), exist_ok=True)
-    os.makedirs(os.path.join(args.out, "archive"), exist_ok=True)
-    with open(os.path.join(args.out, "index.html"), "w") as f:
-        f.write(render(ctx, ""))
-    if archive_id:
-        with open(os.path.join(args.out, "archive", f"{archive_id}.html"), "w") as f:
-            f.write(render(ctx, "../").replace('<div id="newer" class="newer" hidden>', '<div class="newer">This is an archived report. <a href="../">See the latest</a>.</div><div hidden>'))
-
     preds = {k: {str(code): now_table[k]["bands"][code]["status"] for _n, _f, code in P.BANDS} for k, *_ in P.CLASSES}
-    reps.append({"id": slot_id, "archive": archive_id, "time": now.isoformat(), "rating": word, "sfi": sf.get("sfi"), "kp_max24": kpmax24,
+    reps.append({"id": slot_id, "time": now.isoformat(), "rating": word, "sfi": sf.get("sfi"), "kp_max24": kpmax24,
                  "fof2": cur.get("foF2"), "preds": preds})
-    history["reports"] = reps[-400:]
+    history["reports"] = reps[-HISTORY_KEEP:]
     with open(os.path.join(args.out, "data", "history.json"), "w") as f:
-        json.dump(history, f, indent=1)
+        json.dump(history, f, separators=(",", ":"))
     latest = {"slot_id": slot_id, "generated": now.isoformat(), "rating": word, "reasons": reasons,
               "sfi": sf.get("sfi"), "kp_now": kpn, "kp_max24": kpmax24, "scales": sc,
               "ionosonde": {"station": iono["station"]["name"], "time": lt.get("t").isoformat() if lt.get("t") else None,
@@ -775,23 +764,16 @@ def main():
     with open(latest_path, "w") as f:
         json.dump(latest, f, indent=1)
 
-    # ---- archive index + pruning
-    adir = os.path.join(args.out, "archive")
-    cutoff = (now_et - timedelta(days=ARCHIVE_DAYS)).strftime("%Y-%m-%d")
-    files = sorted((x for x in os.listdir(adir) if x.endswith(".html") and x != "index.html"), reverse=True)
-    for x in files:
-        if x[:10] < cutoff:
-            os.remove(os.path.join(adir, x))
-    files = [x for x in files if x[:10] >= cutoff]
-    by_id = {r.get("archive"): r for r in reps if r.get("archive")}
-    items = "".join(
-        f'<li><a href="{x}">{datetime.strptime(x[:10], "%Y-%m-%d"):%a %b %-d} · {"morning" if x[11:13] == "am" else "evening"}</a>'
-        f' <span class="muted small">{escape(by_id.get(x[:-5], {}).get("rating", ""))}</span></li>' for x in files)
-    with open(os.path.join(adir, "index.html"), "w") as f:
-        f.write(f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Past reports · HF Conditions</title><link rel="stylesheet" href="../assets/site.css"></head><body>
-<header class="top"><div class="wrap"><div class="brand"><span class="dot"></span>HF Conditions <span class="muted">· past reports</span></div><div class="stamp"><a href="../">latest report</a></div></div></header>
-<main class="wrap"><section class="card"><h2>Past reports <span class="muted small">last {ARCHIVE_DAYS} days</span></h2><ul class="archive">{items}</ul></section></main></body></html>''')
+    if os.path.isdir(site):
+        shutil.rmtree(site)
+    os.makedirs(os.path.join(site, "data"))
+    with open(os.path.join(site, "index.html"), "w") as f:
+        f.write(render(ctx, ""))
+    shutil.copy(latest_path, os.path.join(site, "data", "latest.json"))
+    shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(site, "assets"))
+    for extra in ("CNAME", ".nojekyll"):
+        if os.path.exists(os.path.join(ROOT, extra)):
+            shutil.copy(os.path.join(ROOT, extra), os.path.join(site, extra))
 
     print(f"Built {slot_id}. Rating {word}. Unavailable: {[k for k, _ in S.ERRORS] or 'none'}")
     return 0
