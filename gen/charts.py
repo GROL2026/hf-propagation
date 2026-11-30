@@ -4,7 +4,8 @@ import math
 from html import escape
 from zoneinfo import ZoneInfo
 
-ET = ZoneInfo("America/New_York")
+ET = ZoneInfo("America/New_York")   # set per region by build.py
+TZL = "ET"
 
 
 def _fmt_t(t):
@@ -69,7 +70,7 @@ def line_chart(series, t0, t1, ymin=None, ymax=None, hlines=(), unit="", w=520, 
         labels.append([ly + 4, lab])
         for t, v in pts[:: max(1, len(pts) // 120)]:
             o.append(f'<circle class="hit" cx="{X(t):.1f}" cy="{Y(v):.1f}" r="6"><title>{escape(lab)} '
-                     f'{v:.1f}{unit} · {_fmt_t(t)} ET</title></circle>')
+                     f'{v:.1f}{unit} · {_fmt_t(t)} {TZL}</title></circle>')
     labels.sort()
     for i in range(1, len(labels)):
         labels[i][0] = max(labels[i][0], labels[i - 1][0] + 14)
@@ -102,7 +103,7 @@ def kp_bars(kp3, t0, t1, w=520, h=180):
         cls = "bar-storm" if k >= 5 else ("bar-active" if k >= 4 else "bar")
         y = Y(max(k, 0.15))
         o.append(f'<rect class="{cls}" x="{X(t) + 1:.1f}" y="{y:.1f}" width="{bw:.1f}" '
-                 f'height="{h - pad_b - y:.1f}" rx="2"><title>Kp {k:.2f} · {_fmt_t(t)} ET</title></rect>')
+                 f'height="{h - pad_b - y:.1f}" rx="2"><title>Kp {k:.2f} · {_fmt_t(t)} {TZL}</title></rect>')
     o.append(f'<line class="axis" x1="{pad_l}" x2="{w - pad_r}" y1="{h - pad_b}" y2="{h - pad_b}"/></svg>')
     return "".join(o)
 
@@ -125,7 +126,7 @@ def heatmap(hourly, bands, hours, w=520):
             n = counts.get((t, code), 0)
             step = 0 if n == 0 else min(6, 1 + int(5 * math.log10(n) / math.log10(max(mx, 10))))
             o.append(f'<rect class="hm{step}" x="{pad_l + c * cw + 1:.1f}" y="{y + 1}" width="{cw - 2:.1f}" '
-                     f'height="{cell_h - 2}" rx="2"><title>{name} · {_fmt_t(t)} ET · {n} spots</title></rect>')
+                     f'height="{cell_h - 2}" rx="2"><title>{name} · {_fmt_t(t)} {TZL} · {n} spots</title></rect>')
     for c, t in enumerate(hours):
         lt = t.astimezone(ET)
         if lt.hour % 6 == 0:
