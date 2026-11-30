@@ -226,6 +226,7 @@ def solar_wind():
         if rows:
             out["speed"], out["density"], out["wind_time"] = rows[-1][1], rows[-1][2], rows[-1][0]
             out["speed_max3h"] = max(r[1] for r in rows if now - r[0] < timedelta(hours=3))
+            out["speed_series"] = [(r[0], r[1]) for r in rows[::5]]
     return out
 
 
@@ -521,3 +522,100 @@ def spc_category(geo, lat, lon):
                 if best is None or order.index(lab) > order.index(best):
                     best = lab
     return best
+
+
+# ------------------------------------------------------------ added for the full solar panel
+
+def hamqsl():
+    """N0NBH / HAMQSL.com solar XML: their calculated HF/VHF conditions plus 304 A, aurora, etc."""
+    t = fetch("HAMQSL (N0NBH) solar data", "https://www.hamqsl.com/solarxml.php", "text")
+    out = {"bands": {}, "vhf": []}
+    if not t:
+        return out
+
+    def tag(name):
+        m = re.search(rf"<{name}>(.*?)</{name}>", t, re.S)
+        return m.group(1).strip() if m else None
+    for k in ("updated", "solarflux", "aindex", "kindex", "kindexnt", "xray", "sunspots", "heliumline",
+              "protonflux", "electonflux", "aurora", "normalization", "latdegree", "solarwind",
+              "magneticfield", "geomagfield", "signalnoise", "fof2", "muffactor", "muf"):
+        out[k] = tag(k)
+    for m in re.finditer(r'<band name="([^"]+)" time="(day|night)">([^<]*)</band>', t):
+        out["bands"].setdefault(m.group(1), {})[m.group(2)] = m.group(3).strip()
+    for m in re.finditer(r'<phenomenon name="([^"]+)" location="([^"]+)">([^<]*)</phenomenon>', t):
+        out["vhf"].append((m.group(1), m.group(2), m.group(3).strip()))
+    return out
+
+
+def electrons():
+    d = fetch("SWPC GOES electrons", f"{SWPC}/json/goes/primary/integral-electrons-1-day.json")
+    out = {}
+    if d:
+        e2 = [r for r in d if r.get("energy") == ">=2 MeV" and r.get("flux") is not None]
+        if e2:
+            out["e2"] = float(e2[-1]["flux"])
+            out["e2_max24"] = max(float(r["flux"]) for r in e2)
+            out["series"] = [(ptime(r["time_tag"]), float(r["flux"])) for r in e2[::3]]
+    return out
+
+
+def hemi_power():
+    t = fetch("SWPC aurora hemispheric power", f"{SWPC}/text/aurora-nowcast-hemi-power.txt", "text")
+    rows = []
+    if t:
+        for l in t.splitlines():
+            p = l.split()
+            if len(p) >= 4 and p[0][:2] == "20":
+                try:
+                    rows.append((ptime(p[0].replace("_", "T")), int(p[2]), int(p[3])))
+                except ValueError:
+                    pass
+    return {"north": rows[-1][1], "south": rows[-1][2], "time": rows[-1][0]} if rows else {}
+
+
+def flare_probs():
+    d = fetch("SWPC flare probabilities", f"{SWPC}/json/solar_probabilities.json")
+    if not d:
+        return {}
+    r = max(d, key=lambda x: x.get("date", ""))
+    return {"date": r.get("date", "")[:10],
+            "C": [r.get(f"c_class_{i}_day") for i in (1, 2, 3)],
+            "M": [r.get(f"m_class_{i}_day") for i in (1, 2, 3)],
+            "X": [r.get(f"x_class_{i}_day") for i in (1, 2, 3)],
+            "P": [r.get(f"10mev_protons_{i}_day") for i in (1, 2, 3)],
+            "pca": r.get("polar_cap_absorption")}
+
+
+def xray_series():
+    d = fetch("SWPC GOES X-ray flux (24 h)", f"{SWPC}/json/goes/primary/xrays-1-day.json")
+    if not d:
+        return []
+    long = [r for r in d if r.get("energy") == "0.1-0.8nm" and r.get("flux")]
+    return [(ptime(r["time_tag"]), float(r["flux"])) for r in long[::4]]
+
+
+def aurora_edge(grid, lon0=-130, lon1=-60, pmin=10):
+    """Lowest latitude over North America where OVATION aurora probability reaches pmin %."""
+    lats = [lat for lon, lat, p in grid.get("coords", [])
+            if p >= pmin and 0 < lat < 90 and lon0 <= (lon - 360 if lon > 180 else lon) <= lon1]
+    return min(lats) if lats else None
+
+
+def wwv():
+    """The WWV/WWVH Geophysical Alert Message (the numbers hams hear at :18 and :45 past the hour)."""
+    t = fetch("SWPC WWV geophysical alert", f"{SWPC}/text/wwv.txt", "text")
+    out = {}
+    if not t:
+        return out
+    m = re.search(r":Issued:\s*(\d{4} \w{3} \d{1,2} \d{4}) UTC", t)
+    if m:
+        out["issued"] = datetime.strptime(m.group(1), "%Y %b %d %H%M").replace(tzinfo=timezone.utc)
+    m = re.search(r"Solar flux (\d+) and estimated planetary A-index (\d+)", t)
+    if m:
+        out["sfi"], out["a"] = int(m.group(1)), int(m.group(2))
+    m = re.search(r"planetary K-index at (\d{4}) UTC on [^.]* was (\d+(?:\.\d+)?)", t)
+    if m:
+        out["k_time"], out["k"] = m.group(1), float(m.group(2))
+    body = [l.strip() for l in t.splitlines() if l.strip() and not l.startswith((":", "#"))]
+    out["text"] = " ".join(body[1:]) if len(body) > 1 else ""
+    return out

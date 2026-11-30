@@ -18,26 +18,40 @@
   }
   function hhmm(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
 
+  // turn a hero gauge's needle (see gen/panels.py gauge())
+  function gauge(id, v, text) {
+    var n = $(id + "-n");
+    if (!n || isNaN(v)) return;
+    var lo = Number(n.getAttribute("data-min")), hi = Number(n.getAttribute("data-max"));
+    var f = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+    n.setAttribute("transform", "rotate(" + (180 * f).toFixed(1) + " 60 58)");
+    n.style.opacity = "";
+    set(id + "-v", text);
+  }
+
   function swpc() {
     j(SWPC + "/json/planetary_k_index_1m.json").then(function (d) {
       var k = Math.max.apply(null, d.slice(-60).map(function (r) { return Number(r.estimated_kp) || 0; }));
+      gauge("g-kp", k, k.toFixed(1));
       set("t-kp", k.toFixed(1));
       set("t-kp-s", k < 3 ? "quiet" : k < 4 ? "unsettled" : k < 5 ? "active" : "storm");
     }).catch(function () {});
     j(SWPC + "/products/summary/solar-wind-mag-field.json").then(function (d) {
       var r = Array.isArray(d) ? d[0] : d, bz = Number(r.bz_gsm);
+      gauge("g-bz", bz, (bz > 0 ? "+" : "") + bz.toFixed(1));
       set("t-bz", (bz > 0 ? "+" : "") + bz.toFixed(1) + " nT");
       set("t-bz-s", bz <= -10 ? "south — storm driver" : bz < 0 ? "slightly south" : "north — calm");
     }).catch(function () {});
     j(SWPC + "/products/summary/solar-wind-speed.json").then(function (d) {
       var r = Array.isArray(d) ? d[0] : d, v = Number(r.proton_speed);
+      gauge("g-sw", v, v.toFixed(0));
       set("t-sw", v.toFixed(0) + " km/s");
       set("t-sw-s", v >= 500 ? "fast stream / CME" : "normal");
     }).catch(function () {});
     j(SWPC + "/json/goes/primary/xrays-6-hour.json").then(function (d) {
       var L = d.filter(function (r) { return r.energy === "0.1-0.8nm" && r.flux; });
       var c = cls(L[L.length - 1].flux);
-      set("t-xr", c);
+      set("t-xr", c); set("t-xr2", c);
       set("t-xr-s", "AB".indexOf(c[0]) >= 0 ? "background" : "MX".indexOf(c[0]) >= 0 ? "flaring" : "low");
     }).catch(function () {});
     j(SWPC + "/products/noaa-scales.json").then(function (d) {
@@ -69,9 +83,66 @@
     }).catch(function () {});
   }
 
+  // refresh the live images (KC2G MUF map, SDO sun, coronagraph, aurora oval)
   function map() {
-    var img = $("kc2g");
-    if (img) img.src = img.src.split("?")[0] + "?t=" + Date.now();
+    var imgs = document.querySelectorAll("#kc2g, #sunimg, img.live-img");
+    for (var i = 0; i < imgs.length; i++) imgs[i].src = imgs[i].src.split("?")[0] + "?t=" + Date.now();
+  }
+
+  // sun image wavelength buttons
+  function suntabs() {
+    var bs = document.querySelectorAll(".suntabs button"), img = $("sunimg");
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+      for (var k = 0; k < bs.length; k++) bs[k].className = "";
+      this.className = "on";
+      img.src = this.getAttribute("data-src");
+      set("sunnote", this.getAttribute("data-note"));
+    };
+  }
+
+  // live day/night veil on the FEMA map: same Albers projections as gen/make_map.py
+  function sunEl(t, lat, lon) {
+    var R = Math.PI / 180, n = t / 86400000 + 2440587.5 - 2451545.0;
+    var L = (280.460 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * R;
+    var lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * R, eps = (23.439 - 0.0000004 * n) * R;
+    var ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam)), dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    var gmst = (18.697374558 + 24.06570982441908 * n) % 24, ha = (gmst * 15 + lon) * R - ra, la = lat * R;
+    return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / R;
+  }
+  function albers(p) {
+    var R = Math.PI / 180, lon0 = p[0], n = (Math.sin(p[2] * R) + Math.sin(p[3] * R)) / 2;
+    var c = Math.pow(Math.cos(p[2] * R), 2) + 2 * n * Math.sin(p[2] * R), rho0 = Math.sqrt(c - 2 * n * Math.sin(p[1] * R)) / n;
+    return function (lon, lat) {
+      var th = n * (lon - lon0) * R, rho = Math.sqrt(Math.max(0, c - 2 * n * Math.sin(lat * R))) / n;
+      return [p[5] + rho * Math.sin(th) * p[4], p[6] - (rho0 - rho * Math.cos(th)) * p[4]];
+    };
+  }
+  function night() {
+    var svg = document.querySelector(".usmap[data-proj]");
+    if (!svg) return;
+    var P = JSON.parse(svg.getAttribute("data-proj")), now = Date.now(), dk = [], tw = [];
+    Object.keys(P).forEach(function (k) {
+      var p = P[k], f = albers(p), lo0 = p[7], lo1 = p[8], la0 = p[9], la1 = p[10], st = p[11], dl = st / 2;
+      for (var lon = lo0; lon < lo1; lon += st) {
+        // night (sun below -6 deg) gets the dark veil; civil twilight (-6 to 0 deg) a lighter one
+        [[function (e) { return e < -6; }, dk], [function (e) { return e >= -6 && e < -0.833; }, tw]].forEach(function (b) {
+          var run = null;
+          for (var lat = la0; lat <= la1 + 1e-9; lat += dl) {
+            var inside = b[0](sunEl(now, lat + dl / 2, lon + st / 2)), last = lat + dl > la1;
+            if (inside && run === null) run = lat;
+            if (run !== null && (!inside || last)) {
+              var top = inside ? lat + dl : lat, a = f(lon, run), bb = f(lon + st, run), cc = f(lon + st, top), d = f(lon, top);
+              b[1].push("M" + a[0].toFixed(1) + "," + a[1].toFixed(1) + "L" + bb[0].toFixed(1) + "," + bb[1].toFixed(1) +
+                        "L" + cc[0].toFixed(1) + "," + cc[1].toFixed(1) + "L" + d[0].toFixed(1) + "," + d[1].toFixed(1) + "Z");
+              run = null;
+            }
+          }
+        });
+      }
+    });
+    var g = svg.querySelector(".night");
+    g.querySelector(".dark").setAttribute("d", dk.join(""));
+    g.querySelector(".twi").setAttribute("d", tw.join(""));
   }
 
   // Remember the region a visitor last opened; the overview offers a shortcut back to it.
@@ -92,6 +163,8 @@
 
   function tick() { swpc(); wspr(); newer(); }
   remember();
+  suntabs();
+  try { night(); setInterval(night, 60 * 1000); } catch (e) {}
   tick();
   setInterval(tick, 5 * 60 * 1000);
   setInterval(map, 15 * 60 * 1000);
