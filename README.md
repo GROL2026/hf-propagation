@@ -2,7 +2,7 @@
 
 Live at **https://hf.fairclouds.com**
 
-A twice-daily HF propagation report (about 7 AM and 7 PM ET) for operators in Michigan, Ohio, Indiana, Illinois, Wisconsin and Minnesota. Built automatically by GitHub Actions and served by GitHub Pages.
+An HF propagation report, refreshed every hour, for operators in Michigan, Ohio, Indiana, Illinois, Wisconsin and Minnesota. Built automatically by GitHub Actions and served by GitHub Pages.
 
 ## What it shows
 
@@ -17,9 +17,9 @@ A twice-daily HF propagation report (about 7 AM and 7 PM ET) for operators in Mi
 
 ## How it runs
 
-`.github/workflows/report.yml` runs `gen/build.py` on a schedule. The script only builds inside the 7 AM / 7 PM ET windows and once per slot, so daylight saving time is handled. A manual run (Actions → HF report → Run workflow) always builds.
+`.github/workflows/report.yml` runs `gen/build.py` at 7 minutes past every hour (GitHub may start it late when busy). The script builds once per hour; the 7 AM and 7 PM ET updates are also saved to the archive. A manual run (Actions → HF report → Run workflow) always builds.
 
-`gen/build.py` writes `index.html`, `data/latest.json`, `data/history.json` and `archive/` (60 days kept). Standard-library Python only; no packages to install.
+`gen/build.py` writes `index.html`, `data/latest.json`, `data/history.json` and `archive/` (7 AM and 7 PM reports, 60 days kept). Standard-library Python only; no packages to install.
 
 | File | Purpose |
 |---|---|
