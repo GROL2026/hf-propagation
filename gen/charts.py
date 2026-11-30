@@ -21,13 +21,16 @@ def line_chart(series, t0, t1, ymin=None, ymax=None, hlines=(), unit="", w=520, 
         return '<p class="muted">No data available.</p>'
     lo = min(vals + [hl[0] for hl in hlines]) if ymin is None else ymin
     hi = max(vals + [hl[0] for hl in hlines]) if ymax is None else ymax
-    hi = math.ceil(hi / 2) * 2 + (2 if ymax is None else 0)
-    lo = math.floor(lo / 2) * 2 if ymin is None else lo
+    raw = (hi - lo) / 5 or 1                      # a "nice" grid step: 1, 2 or 5 x 10^k
+    mag = 10 ** math.floor(math.log10(raw))
+    nice = next(m * mag for m in (1, 2, 5, 10) if m * mag >= raw)
+    hi = math.ceil(hi / nice) * nice if ymax is None else hi
+    lo = math.floor(lo / nice) * nice if ymin is None else lo
     span_t = (t1 - t0).total_seconds() or 1
     X = lambda t: pad_l + (w - pad_l - pad_r) * (t - t0).total_seconds() / span_t
     Y = lambda v: pad_t + (h - pad_t - pad_b) * (1 - (v - lo) / ((hi - lo) or 1))
     o = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">']
-    step = max(1, round((hi - lo) / 5))
+    step = nice
     v = lo
     while v <= hi + 1e-9:
         o.append(f'<line class="grid" x1="{pad_l}" x2="{w - pad_r}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/>'

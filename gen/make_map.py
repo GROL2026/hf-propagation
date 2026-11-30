@@ -107,11 +107,21 @@ def main(src, dst):
         d = path_d(code, f["geometry"])
         by_region[STATE_REGION[code]].append(d)
         borders.append(d)
-    o = ['<svg class="usmap" viewBox="20 45 920 505" role="img" aria-label="Map of the 10 FEMA regions, colored by current HF conditions">']
+    # projection parameters, so assets/live.js can draw the live day/night shading on the map
+    proj = {"L48": [-96, 37.5, 29.5, 45.5, S, OX, OY, -127, -65, 24, 50, 0.5]}
+    for code, (lon0, lat0, p1, p2), box in (("AK", (-154, 50, 55, 65), (-180, -129, 51, 72, 1.0)),
+                                             ("HI", (-157, 3, 8, 18), (-161, -154, 18.5, 22.5, 0.2)),
+                                             ("PR", (-66, 18, 8, 18), (-68, -64.4, 17.6, 18.8, 0.1))):
+        sc, (ox, oy) = INSETS[code][1], INSETS[code][2]
+        proj[code] = [lon0, lat0, p1, p2, round(sc, 3), round(ox, 2), round(oy, 2), *box]
+    o = ['<svg class="usmap" viewBox="20 45 920 505" role="img" aria-label="Map of the 10 FEMA regions, colored by current HF conditions"'
+         f" data-proj='{json.dumps(proj, separators=(',', ':'))}'>",
+         '<defs><clipPath id="land">' + "".join(f'<use href="#rp{r["id"]}"/>' for r in REGIONS) + '</clipPath></defs>']
     for r in REGIONS:
         n = r["id"]
         o.append(f'<a class="reg {{{{R{n}}}}}" href="r{n}/" aria-label="Region {n}, {r["nick"]}">'
-                 f'<title>Region {n} · {r["nick"]}</title><path d="{"".join(by_region[n])}"/></a>')
+                 f'<title>Region {n} · {r["nick"]}</title><path id="rp{n}" d="{"".join(by_region[n])}"/></a>')
+    o.append('<g class="night" clip-path="url(#land)" aria-hidden="true"><path class="twi"/><path class="dark"/></g>')
     o.append(f'<path class="borders" d="{"".join(borders)}"/>')
     for n, (lat, lon) in LABELS.items():
         x, y = project("XX", lon, lat)
