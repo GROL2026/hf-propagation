@@ -24,6 +24,7 @@ import sources as S  # noqa: E402
 import physics as P  # noqa: E402
 import charts as C  # noqa: E402
 import regions as RG  # noqa: E402
+import panels as PN  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HERE = os.path.dirname(__file__)
@@ -42,6 +43,7 @@ def set_tz(name):
     ET = ZoneInfo(name)
     TZL = TZ_LABEL.get(name, "local")
     C.ET, C.TZL = ET, TZL
+    PN.ET, PN.TZL = ET, TZL
 
 
 # ------------------------------------------------------------------- helpers
@@ -176,6 +178,16 @@ def band_table(iono_vals, sun_el, haf, kp, observed=None):
             col["bands"][code] = {"pred": st, "status": final, "why": why, "heard": heard}
         out[ckey] = col
     return out
+
+
+def next_gl(hub, now):
+    """Next sunrise or sunset at the region HQ, whichever comes first (gray-line time)."""
+    ev = P.sun_events(hub[1], hub[2], now)
+    c = [(t, w) for w, t in (("sunrise", ev.get("sunrise")), ("sunset", ev.get("sunset"))) if t]
+    if not c:
+        return "—"
+    t, w = min(c)
+    return f"{et(t)} {'↑' if w == 'sunrise' else '↓'}"
 
 
 def best_bands(col):
@@ -335,7 +347,10 @@ def collect_shared(now):
     sh = {"sf": S.solar_flux(), "si": S.solar_indices(), "kpd": S.kp(), "xr": S.xray(), "pr": S.protons(),
           "sc": S.scales(), "sw": S.solar_wind(), "f3": S.forecast_3day(), "o27": S.outlook_27(), "al": S.alerts(),
           "drap": S.drap_grid(), "aur": S.aurora_grid(), "wx": S.nws_alerts(RG.ALL_STATES),
-          "spc1": S.spc_outlook(1), "spc2": S.spc_outlook(2)}
+          "spc1": S.spc_outlook(1), "spc2": S.spc_outlook(2),
+          "hq": S.hamqsl(), "el": S.electrons(), "hp": S.hemi_power(), "fp": S.flare_probs(),
+          "xrs": S.xray_series(), "ww": S.wwv()}
+    sh["aurora_edge"] = S.aurora_edge(sh["aur"])
     kpd = sh["kpd"]
     sh["kpn"] = kpd.get("kp_now") or 0
     kp3 = kpd.get("kp3", [])
@@ -478,14 +493,15 @@ def tiles_html(l, iono_name=None, wspr_label="the U.S."):
 </section>"""
 
 
-def shared_sections(sh, rows):
-    """Space weather, alerts, forecasts and trends: the same for every page."""
+def shared_sections(sh):
+    """NOAA alerts and the 3-day / 27-day outlooks: the same for every page."""
     o = []
     a = o.append
-    a('<section class="grid2"><div class="card"><h2>Space weather</h2><table class="kv">')
-    for k, v in rows:
-        a(f'<tr><th>{k}</th><td>{v}</td></tr>')
-    a('</table></div><div class="card"><h2>NOAA alerts in effect</h2>')
+    a('<h2 class="sect">Outlook</h2><section class="grid2"><div class="card"><h2>3-day outlook</h2><div class="days">')
+    for d in sh["days3"]:
+        a(f'<div class="day d-{d["word"].lower()}"><div class="dd">{d["label"]}</div><div class="dw">{d["word"]}</div>'
+          f'<div class="ts">Kp max {d["kp"]}<br>R1–R2 {d["r12"]} · R3+ {d["r3"]}<br>S1+ {d["s1"]}</div></div>')
+    a(f'</div><p class="note">{escape(sh["f3"].get("geo_rationale", ""))}</p></div><div class="card"><h2>NOAA alerts in effect</h2>')
     if sh["al"]:
         a('<ul class="alerts">')
         for al in sh["al"][:8]:
@@ -496,11 +512,8 @@ def shared_sections(sh, rows):
     else:
         a('<p class="muted">No SWPC alerts, warnings or watches in effect.</p>')
     a('</div></section>')
-    a('<section class="grid2"><div class="card"><h2>3-day outlook</h2><div class="days">')
-    for d in sh["days3"]:
-        a(f'<div class="day d-{d["word"].lower()}"><div class="dd">{d["label"]}</div><div class="dw">{d["word"]}</div>'
-          f'<div class="ts">Kp max {d["kp"]}<br>R1–R2 {d["r12"]} · R3+ {d["r3"]}<br>S1+ {d["s1"]}</div></div>')
-    a(f'</div><p class="note">{escape(sh["f3"].get("geo_rationale", ""))}</p></div>')
+    a('<section class="grid2"><div class="card"><h2>Solar flux, last 30 days <span class="muted small">' + escape(sh["sfi_trend"]) + '</span></h2>' + sfi_chart(sh) +
+      '<p class="note">Higher flux supports 15 m and up. Under 90 is low; over 150 is high.</p></div>')
     a('<div class="card"><h2>27-day outlook <span class="muted small">storm dates repeat with the sun\'s rotation</span></h2><div class="tablewrap"><table class="mini"><thead><tr><th>Date</th><th>Flux</th><th>Ap</th><th>Kp max</th></tr></thead><tbody>')
     today = datetime.now(ET).date()
     for d, flux, ap, kpm in [r for r in sh["o27"] if r[0] >= today][:14]:
@@ -508,6 +521,13 @@ def shared_sections(sh, rows):
         a(f'<tr{cls}><td>{d:%a %b %-d}</td><td class="num">{flux}</td><td class="num">{ap}</td><td class="num">{kpm}{" ⚠" if kpm >= 5 else ""}</td></tr>')
     a('</tbody></table></div></div></section>')
     return "".join(o)
+
+
+def sfi_chart(sh):
+    now = datetime.now(timezone.utc)
+    s30 = sh["sf"].get("sfi_30", [])
+    return C.line_chart([("SFI", "--s1", s30)], now - timedelta(days=30), now, hlines=[(90, "low")],
+                        title="Solar flux, last 30 days", gap_s=3 * 86400, tick_every=7) if s30 else '<p class="muted">No data.</p>'
 
 
 def trends_section(sh, now):
@@ -682,6 +702,8 @@ def build_region(R, sh, hist, now, slot_id):
                + (f", foF2 {cur['foF2']:.1f} MHz" if cur.get("foF2") else "") + ("" if not iono["approx"] else " (approx.)") + ".")
     if sh["kp12"] is not None:
         summary += f" Forecast Kp max next 12 h: {sh['kp12']:.0f}" + (" — storm expected." if sh["kp12"] >= 5 else ".")
+    hero_sub = (f"{day} in Region {n}." + (f" foF2 {cur['foF2']:.1f} MHz at {iono['station']['name']}" + (" (approx.)" if iono["approx"] else "") + "." if cur.get("foF2") else "")
+                + (f" Forecast Kp max next 12 h: {sh['kp12']:.0f}" + (" — storm expected." if sh["kp12"] >= 5 else ".") if sh["kp12"] is not None else ""))
 
     sun = []
     for name, lat, lon in R["sun"]:
@@ -703,8 +725,13 @@ def build_region(R, sh, hist, now, slot_id):
     scored = [r["score"] for r in reps[-48:] if r.get("score")]
     score_hist = (round(100 * sum(s["hit"] for s in scored) / max(1, sum(s["tot"] for s in scored))), len(scored)) if len(scored) >= 2 else None
 
-    haf_txt = f"up to {dr['haf']:.1f} MHz over the region" + (f" <span class='muted small'>({escape(dr.get('xray_msg', ''))})</span>" if dr.get("xray_msg") else "")
-    rows = sw_rows(sh, haf_txt) + [("Aurora in the region", f"{au.get('aurora_max', '—')}% max probability (OVATION)")]
+    region_chips = [("foF2 · " + iono["station"]["name"].split(",")[0], f"{cur['foF2']:.1f}" if cur.get("foF2") else "—",
+                     "MHz" + (" · approx." if iono["approx"] else "")),
+                    ("MUF(3000)", f"{cur['MUF(D)']:.1f}" if cur.get("MUF(D)") else "—", "MHz, ~1,900 mi hop"),
+                    ("Absorption", f"{dr['haf']:.0f} MHz" if dr["haf"] >= 1 else "none", "D-RAP, highest affected"),
+                    ("Aurora here", f"{au.get('aurora_max', 0)}%", "max probability in region"),
+                    ("WSPR spots (1 h)", f"{sum(sum(v.get(k, 0) for k in ('nvis', 'reg', 'long')) for v in (obs or {}).values()):,}" if obs is not None else "—", "paths touching region"),
+                    ("Next gray line", next_gl(hub, now), f"at {hub[0].split(',')[0]}")]
     lt = iono["latest"] or {}
     l = live0(sh, iono, obs30, now)
 
@@ -717,13 +744,14 @@ def build_region(R, sh, hist, now, slot_id):
                    f"FEMA Region {n} · {escape(R['nick'])}",
                    f"Hourly update · {now.astimezone(ET):%a %b %-d, %-I:%M %p} {TZL} · next ~{nt:%-I %p}", n)]
     a = o.append
-    a(f"""<section class="verdict v-{word.lower()}">
-<div class="vword"><span class="vlabel">Region {n}</span>{word}</div>
-<div class="vtext"><p class="lead">{summary}</p>
-<p class="muted small">{escape('; '.join(reasons).capitalize() + '.' if reasons else 'Quiet sun-Earth conditions.')} {escape(states_txt)} · HQ {escape(hub[0])}</p></div></section>""")
+    title = (f"Best now: <b>{nb or 'none'}</b> in-state · <b>{rb or 'none'}</b> regional · <b>{lb or 'none'}</b> long haul")
+    a(PN.hero(sh, f'<span class="live-dot"></span>FEMA Region {n} · {escape(R["nick"])} · {day.lower()} · <span id="live-age">live every 5 min</span>',
+              word, title, hero_sub + f' <span class="hmuted">{escape("; ".join(reasons).capitalize() + "." if reasons else "Quiet sun-Earth conditions.")} '
+              f'{escape(states_txt)} · HQ {escape(hub[0])}</span>', region_chips, extra_first=True))
     for sev, head, text in bans:
         a(f'<div class="alert a-{sev}"><strong>{escape(head)}.</strong> {escape(text)}</div>')
-    a(tiles_html(l, iono["station"]["name"], f"Region {n}"))
+    a(PN.wwv_card(sh))
+    a(f'<h2 class="sect">HF in Region {n}</h2>')
 
     bt = now_table
     a('<section class="card"><h2>Best bands now</h2><div class="best3">')
@@ -762,8 +790,6 @@ def build_region(R, sh, hist, now, slot_id):
         a(f'<tr><th>{escape(p["name"])}</th><td class="num">{p["mi"]:,} mi</td>' + "".join(f'<td>{escape(x)}</td>' for x in p["cells"]) + '</tr>')
     a('</tbody></table></div><p class="note">Best band first, then other usable bands. Short paths (under ~300 mi) need a band below foF2 (NVIS); longer paths can use up to about 85% of the path MUF.</p></section>')
 
-    a(shared_sections(sh, rows))
-
     cs = lt.get("cs")
     conf = "manual scaling" if cs == 999 else (f"{cs}% ({'good' if cs >= 70 else 'fair' if cs >= 40 else 'low'})" if cs is not None and cs >= 0 else "unknown")
     hr = iono["hour_range"]
@@ -781,7 +807,9 @@ def build_region(R, sh, hist, now, slot_id):
     a('''<figure class="map"><img id="kc2g" src="https://prop.kc2g.com/renders/current/mufd-normal-now.svg" alt="Map of current MUF(3000) over North America and the world from KC2G" loading="lazy">
 <figcaption>Live MUF(3000) map from <a href="https://prop.kc2g.com/">KC2G</a> (ionosondes + IRI model), refreshed every 15 min.</figcaption></figure></section>''')
 
-    a(f'<section class="card"><h2>On the air: what WSPR heard <span class="muted small">last 24 h, paths touching Region {n}</span></h2>{chart_wspr}'
+    a(f'<section class="card"><h2>On the air: what WSPR heard <span class="muted small">paths touching Region {n}</span></h2>'
+      f'<h3>Last 30 minutes <span class="muted small" id="w-age"></span></h3><div id="wspr-bars" class="wbars">{l["wspr_html"]}</div>'
+      f'<h3>Last 24 hours</h3>{chart_wspr}'
       f'<div class="legend"><span class="hm1 sw"></span>few<span class="hm3 sw"></span><span class="hm5 sw"></span>many spots per hour</div>'
       f'<p class="note">Each cell is one hour on one band. WSPR beacons run 24/7 at low power, so this shows when each band actually opened and closed. Source: <a href="https://wspr.live/">WSPR.live</a> (WSPRnet data).</p></section>')
 
@@ -804,8 +832,6 @@ def build_region(R, sh, hist, now, slot_id):
         a(f'<tr><th>{escape(s["name"])}</th><td>{s["rise"]}</td><td>{s["set"]}</td><td>{s["gl_dawn"]}</td><td>{s["gl_dusk"]}</td></tr>')
     a('</tbody></table></div><p class="note">Gray line = civil twilight to ~30 min after sunrise, and ~30 min before sunset to civil dusk. Low bands (160/80/40 m) often reach unusually far along it.</p></section>')
 
-    a(trends_section(sh, now))
-
     a('<section class="card"><h2>How did the last update do?</h2>')
     if score:
         t0 = datetime.fromisoformat(score["window"][0])
@@ -816,6 +842,11 @@ def build_region(R, sh, hist, now, slot_id):
     else:
         a('<p class="muted">The scorecard starts once an update is 3 hours old.</p>')
     a('</section>')
+    a('<h2 class="sect">Space weather</h2>')
+    a(PN.hamqsl_panel(sh))
+    a(PN.sun_section(sh, now))
+    a(PN.field_section(sh, now))
+    a(shared_sections(sh))
     srcs, errs = fetched_lists(S.FETCHED, S.ERRORS)
     a(tail_sections(srcs, errs))
 
@@ -835,7 +866,7 @@ def build_region(R, sh, hist, now, slot_id):
 
 def build_overview(sh, summaries, now, slot_id):
     set_tz("America/New_York")
-    l = live0(sh, None, S.wspr_recent(NATIONAL_SQL, 0.5, " U.S."), now)
+    l = live0(sh, None, None, now)
     score_v, reasons = sh["space"]
     word = word_for(score_v)
     o = [page_head("HF Conditions · United States by FEMA region",
@@ -845,22 +876,38 @@ def build_overview(sh, summaries, now, slot_id):
                    f"Hourly update · {now.astimezone(ET):%a %b %-d, %-I:%M %p} ET · next ~{(now.astimezone(ET) + timedelta(hours=1)):%-I} {(now.astimezone(ET) + timedelta(hours=1)):%p}", 0)]
     a = o.append
     a('<div id="myregion" class="myregion" hidden></div>')
-    a(f"""<section class="verdict v-{word.lower()}">
-<div class="vword"><span class="vlabel">Space weather</span>{word}</div>
-<div class="vtext"><p class="lead">SFI {sh['sf'].get('sfi', '—')}, Kp {sh['kpn']:.1f}, NOAA scales {l['sc']}.""" +
-      (f" Forecast Kp max next 12 h: {sh['kp12']:.0f}." if sh["kp12"] is not None else "") +
-      f"""</p><p class="muted small">{escape('; '.join(reasons).capitalize() + '.' if reasons else 'Quiet sun-Earth conditions.')} Pick a region on the map for its band guidance.</p></div></section>""")
+    mufs = [s_["MUF3000"] for s_ in summaries if s_.get("MUF3000") and not s_["stale"]]
+    def mode(key):
+        vals = [s_["best"][key] for s_ in summaries if s_["best"][key]]
+        return max(set(vals), key=vals.count) if vals else "—"
+    storm = next((d for d, _f, _a, k in sh["o27"] if k >= 5 and d >= now.astimezone(ET).date()), None)
+    xtra = [("MUF(3000)", f"{min(mufs):.0f}–{max(mufs):.0f}" if mufs else "—", "MHz, U.S. range"),
+            ("NOAA scales", l["sc"], "R · S · G now", "t-sc"),
+            ("Regions good", f"{sum(1 for s_ in summaries if s_['rating'] == 'Good')} of {len(summaries)}", "FEMA regions"),
+            ("Typical in-state", mode("nvis"), "in most regions"),
+            ("Typical long haul", mode("long"), "in most regions"),
+            ("Next storm risk", f"{storm:%a %b %-d}" if storm else "none", "Kp 5+, 27-day outlook")]
+    sub = (escape("; ".join(reasons).capitalize() + "." if reasons else "Quiet sun-Earth conditions.")
+           + (f" Forecast Kp max next 12 h: {sh['kp12']:.0f}." if sh["kp12"] is not None else "")
+           + " Pick your region on the map below for band-by-band guidance.")
+    a(PN.hero(sh, '<span class="live-dot"></span>Space weather now · <span id="live-age">live every 5 min</span>', word,
+              f"Solar flux <b>{sh['sf'].get('sfi', '—')}</b> · Kp <b>{sh['kpn']:.1f}</b> · X-ray <b>{escape(sh['xr'].get('xray_class', '—'))}</b>", sub, xtra))
     for sev, head, text in sh["space_banners"]:
         a(f'<div class="alert a-{sev}"><strong>{escape(head)}.</strong> {escape(text)}</div>')
+    a(PN.wwv_card(sh))
+    a('<h2 class="sect">HF across the U.S.</h2>')
 
     svg = MAP_SVG
     for s_ in summaries:
         svg = svg.replace("{{R%d}}" % s_["id"], f"b{s_['step']} v-{s_['rating'].lower()}")
         svg = svg.replace(f'href="r{s_["id"]}/"', f'href="/r{s_["id"]}/"')
+    a('<div class="mapgrid">')
     a(f'''<section class="card"><h2>Best regional band right now <span class="muted small">300–800 mi paths · tap a region</span></h2>
 <div class="mapwrap">{svg}</div>
-<div class="legend"><span class="b1 sw"></span>160 m<span class="b2 sw"></span>80 m<span class="b3 sw"></span>60 m<span class="b4 sw"></span>40 m<span class="b5 sw"></span>30 m<span class="b6 sw"></span>20 m and up<span class="b0 sw"></span>none open</div>
-<p class="note">Shading follows the legend: the further right, the higher the bands that are open. The day–night line sweeps across the map through the day. The number is the FEMA region.</p></section>''')
+<div class="legend"><span class="b1 sw"></span>160 m<span class="b2 sw"></span>80 m<span class="b3 sw"></span>60 m<span class="b4 sw"></span>40 m<span class="b5 sw"></span>30 m<span class="b6 sw"></span>20 m and up<span class="b0 sw"></span>none open<span class="li"><span class="sw nt"></span>night</span><span class="li"><span class="sw gl"></span>gray line (live)</span></div>
+<p class="note">Shading follows the legend: the further right, the higher the bands that are open. The dark veil is night and the amber band is the gray line (civil twilight); both move live. The number is the FEMA region.</p></section>''')
+    a(PN.hamqsl_panel(sh))
+    a('</div>')
 
     a('<section class="cards">')
     for s_ in summaries:
@@ -873,9 +920,10 @@ def build_overview(sh, summaries, now, slot_id):
 <div class="muted small">{escape(s_["day"])} · ionosonde {io}{f" · scorecard {s_['score']}%" if s_["score"] is not None else ""}</div>{f'<div class="tags">{tags}</div>' if tags else ""}
 </a>''')
     a('</section>')
-    a(tiles_html(l, None, "the U.S."))
-    a(shared_sections(sh, sw_rows(sh)))
-    a(trends_section(sh, now))
+    a('<h2 class="sect">Space weather</h2>')
+    a(PN.sun_section(sh, now))
+    a(PN.field_section(sh, now))
+    a(shared_sections(sh))
     srcs, errs = fetched_lists(S.FETCHED, S.ERRORS)
     a(tail_sections(srcs, errs))
     return "".join(o)
