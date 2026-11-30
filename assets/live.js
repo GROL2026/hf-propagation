@@ -58,7 +58,7 @@
       var n = d["0"];
       set("t-sc", "R" + (n.R.Scale || 0) + " S" + (n.S.Scale || 0) + " G" + (n.G.Scale || 0));
     }).catch(function () {});
-    set("live-age", "live · updated " + hhmm(new Date()) + " " + TZL);
+    set("live-age", "gauges live · checked " + hhmm(new Date()) + " " + TZL);
   }
 
   function wspr() {
