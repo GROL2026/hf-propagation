@@ -17,7 +17,7 @@ An HF propagation report, refreshed every hour, for all 10 FEMA regions. The fro
 
 ## How it runs
 
-`.github/workflows/report.yml` runs `gen/build.py` at 7 minutes past every hour (GitHub may start it late when busy). The script builds once per hour into `_site/`, and the workflow publishes that folder straight to GitHub Pages; only `data/latest.json` and `data/history.json` (the scorecard's 3-day memory) are committed back. A manual run (Actions → HF report → Run workflow) always builds.
+Every hour at :05 ET, a cron-job.org job calls GitHub's "run workflow" API for `.github/workflows/report.yml`, which runs `gen/build.py`. The workflow's own cron (:07, :22, :37, :52) is a backup; the build skips if the hour is already done. The script builds once per hour into `_site/`, and the workflow publishes that folder straight to GitHub Pages; only `data/latest.json` and `data/history.json` (the scorecard's 3-day memory) are committed back. A manual run (Actions → HF report → Run workflow) always builds.
 
 Standard-library Python only; no packages to install.
 
@@ -33,6 +33,10 @@ Standard-library Python only; no packages to install.
 | `assets/` | Stylesheet and the live-update script. |
 
 Run locally: `python3 gen/build.py --force` (add `--regions 5` to build just one region).
+
+## Architecture & Support Guide
+
+[`docs/hf-fairclouds-guide.pdf`](docs/hf-fairclouds-guide.pdf) (also at https://hf.fairclouds.com/guide.pdf): system diagrams, health check, troubleshooting and procedures. Its source is `docs/guide.html`; the **Docs PDF** workflow rebuilds the PDF whenever that file changes.
 
 ## Data sources
 

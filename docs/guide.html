@@ -1,0 +1,778 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>hf.fairclouds.com — Architecture &amp; Support Guide</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; color: #1b1f2a; font-size: 10.5pt; }
+.page { width: 11in; height: 8.5in; padding: 0.45in 0.55in 0.4in; position: relative; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+.hdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1b1f2a; padding-bottom: 6px; margin-bottom: 12px; }
+.hdr h1 { font-size: 20pt; margin: 0; letter-spacing: -.01em; }
+.hdr .k { font-size: 9pt; color: #5b6475; text-transform: uppercase; letter-spacing: .12em; }
+.foot { position: absolute; bottom: 0.22in; left: 0.55in; right: 0.55in; font-size: 8pt; color: #7a8293; display: flex; justify-content: space-between; }
+p { margin: 0 0 6px; line-height: 1.4; }
+.lead { font-size: 11pt; color: #333a48; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+h2 { font-size: 13pt; margin: 10px 0 6px; }
+h3 { font-size: 10.5pt; margin: 8px 0 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #dfe3ea; vertical-align: top; }
+thead th { background: #f1f3f7; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #4a5263; }
+code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; }
+.pill { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 8pt; font-weight: 700; }
+.box { border: 1px solid #dfe3ea; border-radius: 10px; padding: 10px 12px; }
+.note { font-size: 8.5pt; color: #5b6475; }
+ul { margin: 2px 0 6px 16px; padding: 0; } li { margin: 2px 0; line-height: 1.35; }
+/* cover */
+.cover { background: radial-gradient(ellipse at 14% 30%, rgba(255,122,24,.35) 0, rgba(255,122,24,0) 40%), linear-gradient(160deg, #0c1022 0%, #070912 60%, #04050a 100%); color: #eef1f7; }
+.cover .sun { position: absolute; left: 0.9in; top: 1.7in; width: 2.6in; height: 2.6in; border-radius: 50%;
+  background: radial-gradient(circle at 45% 42%, #ffd27a 0, #ff9a2e 30%, #e2531a 62%, #8a1f08 80%, rgba(0,0,0,0) 71%);
+  box-shadow: 0 0 80px 20px rgba(255,130,40,.35); }
+.cover .t { position: absolute; left: 4.1in; top: 1.9in; right: 0.7in; }
+.cover h1 { font-size: 34pt; margin: 0 0 6px; letter-spacing: -.02em; }
+.cover .sub { font-size: 14pt; color: #c6cde0; margin-bottom: 22px; }
+.cover .chain { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11pt; }
+.cover .chain span.n { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); padding: 6px 12px; border-radius: 10px; }
+.cover .chain span.a { color: #ff9f2e; font-weight: 800; }
+.cover .meta { position: absolute; left: 4.1in; top: 5.0in; font-size: 10pt; color: #a9b1c6; line-height: 1.6; }
+.cover .toc { position: absolute; left: 0.9in; bottom: 0.9in; font-size: 10pt; color: #c6cde0; line-height: 1.7; }
+svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
+</style></head><body>
+
+<!-- ============================== COVER -->
+<section class="page cover">
+  <div class="sun"></div>
+  <div class="t">
+    <h1>hf.fairclouds.com</h1>
+    <div class="sub">Architecture &amp; Support Guide — how the HF Conditions site is built, hosted, kept up to date, and fixed when something goes wrong</div>
+    <div class="chain"><span class="n">Visitor</span><span class="a">→</span><span class="n">GoDaddy DNS</span><span class="a">→</span><span class="n">GitHub Pages</span><span class="a">←</span><span class="n">GitHub Actions</span><span class="a">←</span><span class="n">cron-job.org (:05 hourly)</span><span class="a">←</span><span class="n">NOAA · GIRO · WSPR · NASA …</span></div>
+    <div class="chain" style="margin-top:10px"><span class="n">www.fairclouds.com</span><span class="a">→</span><span class="n">Google Sites</span></div>
+    <div class="chain" style="margin-top:10px"><span class="n">Claude</span><span class="a">→</span><span class="n">writes &amp; maintains the code in GitHub (not in the hourly loop)</span></div>
+  </div>
+  <div class="toc"><b style="color:#fff">Part A · Architecture</b><br>A1 · The whole system on one page<br>A2 · Domain, DNS and hosting<br>A3 · The hourly build pipeline<br>A4 · Inside the build, and in your browser<br>A5 · Roles, reliability and cost<br><br><b style="color:#fff">Part B · Support</b><br>B1 · Quick reference<br>B2 · Two-minute health check<br>B3 · Troubleshooting<br>B4 · How-to procedures<br>B5 · Accounts, credentials, change log</div>
+  <div class="meta">Version 1.1 · November 30, 2026<br>Owner: Wayne Harris · Repository: github.com/GROL2026/hf-propagation</div>
+</section>
+
+<!-- ============================== PAGE 1: BIG PICTURE -->
+<section class="page">
+  <div class="hdr"><h1>A1 · The whole system on one page</h1><span class="k">hf.fairclouds.com architecture</span></div>
+  <svg viewBox="0 0 1000 600" width="100%" height="6.25in">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker>
+      <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e2731a"/></marker>
+      <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+      <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f8a3a"/></marker>
+    </defs>
+    <style>
+      .b { stroke-width: 1.5; rx: 12; }
+      .t1 { font-size: 15px; font-weight: 800; fill: #1b1f2a; }
+      .t2 { font-size: 11.5px; fill: #3b4252; }
+      .t3 { font-size: 10.5px; fill: #5b6475; }
+      .lab { font-size: 11px; font-weight: 700; fill: #1b1f2a; }
+      .labs { font-size: 10px; fill: #3b4252; }
+      .num { font-size: 11px; font-weight: 800; fill: #fff; }
+      .ln { fill: none; stroke: #3b4252; stroke-width: 1.6; }
+      .lo { fill: none; stroke: #e2731a; stroke-width: 1.8; stroke-dasharray: 6 4; }
+      .lb { fill: none; stroke: #257de0; stroke-width: 1.8; }
+      .lg { fill: none; stroke: #1f8a3a; stroke-width: 1.8; }
+    </style>
+
+    <!-- Claude -->
+    <rect x="10" y="10" width="215" height="170" class="b" fill="#fff4ea" stroke="#e2731a" stroke-dasharray="6 4"/>
+    <text x="24" y="34" class="t1">Claude (AI assistant)</text>
+    <text x="24" y="54" class="t2">Designed and wrote the code</text>
+    <text x="24" y="72" class="t2">• pushes files to GitHub</text>
+    <text x="34" y="86" class="t3">  through the GitHub connector</text>
+    <text x="24" y="104" class="t2">• edits the workflow and starts</text>
+    <text x="34" y="118" class="t3">  manual runs in Wayne's browser</text>
+    <text x="24" y="136" class="t2">• scheduled check-ins</text>
+    <text x="24" y="162" class="t3" font-style="italic">Not needed for hourly updates</text>
+
+    <!-- GoDaddy DNS -->
+    <rect x="265" y="10" width="300" height="170" class="b" fill="#fff8e6" stroke="#d99a00"/>
+    <text x="280" y="34" class="t1">GoDaddy — domain &amp; DNS</text>
+    <text x="280" y="52" class="t3">fairclouds.com · name servers ns33 / ns34.domaincontrol.com</text>
+    <rect x="280" y="62" width="270" height="104" rx="6" fill="#fff" stroke="#ead7a6"/>
+    <text x="290" y="80" class="mono" font-size="10.5" fill="#1b1f2a">hf    CNAME  grol2026.github.io</text>
+    <text x="290" y="98" class="mono" font-size="10.5" fill="#1b1f2a">www   CNAME  ghs.googlehosted.com</text>
+    <text x="290" y="116" class="mono" font-size="10.5" fill="#1b1f2a">@     A      GoDaddy forwarding</text>
+    <text x="290" y="134" class="t3">                 (fairclouds.com → www)</text>
+    <text x="290" y="156" class="t3">TTL 1 hour · managed in GoDaddy's DNS panel</text>
+
+    <!-- Google Sites -->
+    <rect x="610" y="10" width="200" height="120" class="b" fill="#eaf6ee" stroke="#1f8a3a"/>
+    <text x="624" y="34" class="t1">Google Sites</text>
+    <text x="624" y="54" class="t2">www.fairclouds.com</text>
+    <text x="624" y="72" class="t3">Wayne's main website</text>
+    <text x="624" y="90" class="t3">Served by ghs.googlehosted.com</text>
+    <text x="624" y="108" class="t3">Can link to hf.fairclouds.com</text>
+
+    <!-- Visitor -->
+    <rect x="10" y="220" width="215" height="150" class="b" fill="#eef6ff" stroke="#257de0"/>
+    <text x="24" y="244" class="t1">Visitor's browser</text>
+    <text x="24" y="262" class="t3">phone, tablet or PC</text>
+    <text x="24" y="284" class="t2">Opens https://hf.fairclouds.com</text>
+    <text x="24" y="302" class="t2">or /r1 … /r10 (FEMA regions)</text>
+    <text x="24" y="324" class="t3">Runs live.js: gauges, live</text>
+    <text x="24" y="338" class="t3">numbers, WSPR bars and the</text>
+    <text x="24" y="352" class="t3">moving day/night map veil</text>
+
+    <!-- Live in browser -->
+    <rect x="10" y="410" width="215" height="180" class="b" fill="#f3f0ff" stroke="#6b55c8"/>
+    <text x="24" y="434" class="t1">Fetched live by the page</text>
+    <text x="24" y="454" class="t2">every 5 min (data)</text>
+    <text x="24" y="472" class="t3">• NOAA SWPC JSON: Kp, Bz, wind, X-ray</text>
+    <text x="24" y="488" class="t3">• WSPR.live: spots in last 30 min</text>
+    <text x="24" y="504" class="t3">• /data/latest.json "newer update?"</text>
+    <text x="24" y="526" class="t2">every 15 min (images)</text>
+    <text x="24" y="544" class="t3">• NASA SDO sun · SOHO coronagraph</text>
+    <text x="24" y="560" class="t3">• NOAA aurora oval · KC2G MUF map</text>
+    <text x="24" y="578" class="t3">Gray line is computed on the device</text>
+
+    <!-- GitHub group -->
+    <rect x="265" y="200" width="560" height="390" rx="16" fill="#f6f7fa" stroke="#8a93a6" stroke-width="1.5"/>
+    <text x="545" y="582" class="t3" text-anchor="middle" font-weight="700">GitHub · account GROL2026 · free for public repositories</text>
+
+    <!-- Pages (left, next to the visitor) -->
+    <rect x="280" y="240" width="230" height="130" class="b" fill="#fff" stroke="#3b4252"/>
+    <text x="294" y="263" class="t1">GitHub Pages</text>
+    <text x="294" y="281" class="t2">hosts hf.fairclouds.com</text>
+    <text x="294" y="299" class="t3">Global CDN 185.199.108–111.153</text>
+    <text x="294" y="315" class="t3">Free HTTPS certificate (enforced)</text>
+    <text x="294" y="333" class="t3">Serves: /  /r1…/r10  /assets</text>
+    <text x="294" y="349" class="t3">and /data/latest.json</text>
+
+    <!-- Repo (right) -->
+    <rect x="560" y="240" width="250" height="130" class="b" fill="#fff" stroke="#3b4252"/>
+    <text x="574" y="263" class="t1">Repository</text>
+    <text x="574" y="279" class="t3">GROL2026/hf-propagation (public)</text>
+    <text x="574" y="299" class="mono" font-size="10" fill="#1b1f2a">gen/      Python build code</text>
+    <text x="574" y="315" class="mono" font-size="10" fill="#1b1f2a">assets/   site.css, live.js</text>
+    <text x="574" y="331" class="mono" font-size="10" fill="#1b1f2a">data/     latest + history</text>
+    <text x="574" y="347" class="mono" font-size="10" fill="#1b1f2a">.github/  report.yml</text>
+    <text x="574" y="363" class="t3">Built pages are not stored here</text>
+
+    <!-- Actions -->
+    <rect x="280" y="400" width="530" height="160" class="b" fill="#fff" stroke="#3b4252"/>
+    <text x="294" y="423" class="t1">GitHub Actions — "HF report" workflow</text>
+    <text x="294" y="441" class="t3">Fresh Ubuntu computer in GitHub's cloud · Python 3.12 · standard library only · ~45 s per run</text>
+    <g font-size="10.5">
+      <rect x="294" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
+      <text x="340" y="472" text-anchor="middle" class="lab">A · Trigger</text>
+      <text x="340" y="488" text-anchor="middle" class="labs">:05 cron-job.org</text>
+      <text x="340" y="502" text-anchor="middle" class="labs">backup · manual</text>
+      <rect x="396" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
+      <text x="442" y="472" text-anchor="middle" class="lab">B · Fetch</text>
+      <text x="442" y="488" text-anchor="middle" class="labs">~35 data feeds</text>
+      <text x="442" y="502" text-anchor="middle" class="labs">from 10 agencies</text>
+      <rect x="498" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
+      <text x="544" y="472" text-anchor="middle" class="lab">C · Build</text>
+      <text x="544" y="488" text-anchor="middle" class="labs">11 HTML pages</text>
+      <text x="544" y="502" text-anchor="middle" class="labs">band calls, charts</text>
+      <rect x="600" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
+      <text x="646" y="472" text-anchor="middle" class="lab">D · Save</text>
+      <text x="646" y="488" text-anchor="middle" class="labs">commit data/</text>
+      <text x="646" y="502" text-anchor="middle" class="labs">scorecard memory</text>
+      <rect x="702" y="452" width="96" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
+      <text x="750" y="472" text-anchor="middle" class="lab">E · Publish</text>
+      <text x="750" y="488" text-anchor="middle" class="labs">upload _site,</text>
+      <text x="750" y="502" text-anchor="middle" class="labs">deploy to Pages</text>
+      <path d="M386,483 h8" class="ln" marker-end="url(#ar)"/><path d="M488,483 h8" class="ln" marker-end="url(#ar)"/>
+      <path d="M590,483 h8" class="ln" marker-end="url(#ar)"/><path d="M692,483 h8" class="ln" marker-end="url(#ar)"/>
+    </g>
+    <text x="294" y="534" class="t3">Builds at most once per clock hour; later tries in the same hour stop early.</text>
+    <text x="294" y="548" class="t3">A failed source never stops the build — the page lists it as "unavailable this run".</text>
+
+    <!-- Data sources -->
+    <rect x="845" y="200" width="145" height="390" class="b" fill="#eef6ff" stroke="#257de0"/>
+    <text x="858" y="224" class="t1">Data sources</text>
+    <text x="858" y="240" class="t3">public, free</text>
+    <g class="t2" font-size="11">
+      <text x="858" y="266">NOAA SWPC</text><text x="858" y="280" class="t3">sun, Kp, wind, alerts</text>
+      <text x="858" y="302">Lowell GIRO</text><text x="858" y="316" class="t3">U.S. ionosondes</text>
+      <text x="858" y="338">HAMQSL (N0NBH)</text><text x="858" y="352" class="t3">band &amp; VHF ratings</text>
+      <text x="858" y="374">WSPR.live</text><text x="858" y="388" class="t3">on-air spots</text>
+      <text x="858" y="410">NWS · SPC</text><text x="858" y="424" class="t3">alerts, storm outlook</text>
+      <text x="858" y="446">WWV message</text><text x="858" y="460" class="t3">SFI, A, K broadcast</text>
+      <text x="858" y="482">PublicaMundi</text><text x="858" y="496" class="t3">state outlines (map)</text>
+      <text x="858" y="518">NASA SDO · SOHO</text><text x="858" y="532" class="t3">images (browser)</text>
+      <text x="858" y="554">KC2G</text><text x="858" y="568" class="t3">MUF map (browser)</text>
+    </g>
+
+    <!-- visitor flow (blue, numbered) -->
+    <path d="M225,250 C245,230 245,150 265,120" class="lb" marker-end="url(#ab)"/>
+    <circle cx="246" cy="200" r="9" fill="#257de0"/><text x="246" y="204" class="num" text-anchor="middle">1</text>
+    <path d="M395,180 V238" class="lb" marker-end="url(#ab)"/>
+    <circle cx="395" cy="212" r="9" fill="#257de0"/><text x="395" y="216" class="num" text-anchor="middle">2</text>
+    <path d="M225,285 H278" class="lb" marker-end="url(#ab)"/>
+    <path d="M280,325 H227" class="lb" marker-end="url(#ab)"/>
+    <circle cx="252" cy="270" r="9" fill="#257de0"/><text x="252" y="274" class="num" text-anchor="middle">3</text>
+    <circle cx="252" cy="340" r="9" fill="#257de0"/><text x="252" y="344" class="num" text-anchor="middle">4</text>
+    <path d="M118,370 V408" class="lb" marker-end="url(#ab)" marker-start="url(#ab)"/>
+    <circle cx="134" cy="390" r="9" fill="#257de0"/><text x="134" y="394" class="num" text-anchor="middle">5</text>
+    <path d="M565,60 H608" class="lg" marker-end="url(#ag)"/>
+
+    <!-- pipeline arrows (dark) -->
+    <path d="M760,370 V398" class="ln" marker-end="url(#ar)"/><text x="766" y="389" class="labs">checkout</text>
+    <path d="M640,400 V372" class="ln" marker-end="url(#ar)"/><text x="646" y="389" class="labs">D commit data</text>
+    <path d="M395,400 V372" class="ln" marker-end="url(#ar)"/><text x="401" y="389" class="labs">E deploy pages</text>
+    <path d="M812,483 H843" class="ln" marker-end="url(#ar)" marker-start="url(#ar)"/>
+    <text x="828" y="474" class="labs" text-anchor="middle">B</text>
+
+    <!-- cron-job.org timer -->
+    <rect x="845" y="10" width="145" height="170" class="b" fill="#fdeef3" stroke="#c2185b"/>
+    <text x="858" y="34" class="t1">cron-job.org</text>
+    <text x="858" y="52" class="t3">free external timer</text>
+    <text x="858" y="74" class="t2">Every hour at :05 ET</text>
+    <text x="858" y="92" class="t3">POST to GitHub's</text>
+    <text x="858" y="106" class="t3">"run workflow" API</text>
+    <text x="858" y="124" class="t3">with a fine-grained</text>
+    <text x="858" y="138" class="t3">token (this repo,</text>
+    <text x="858" y="152" class="t3">Actions only)</text>
+    <text x="858" y="170" class="t3" font-style="italic">GitHub timer = backup</text>
+    <path d="M917,180 V192 H836 V428 H812" fill="none" stroke="#c2185b" stroke-width="1.8" marker-end="url(#ar)"/>
+    <text x="829" y="300" class="labs" fill="#c2185b" transform="rotate(-90 829 300)" text-anchor="middle">A · start the update</text>
+
+    <!-- Claude (orange dashed) -->
+    <path d="M225,165 C240,192 250,192 270,192 L700,192 Q712,192 712,204 L712,238" class="lo" marker-end="url(#ao)"/>
+    <text x="600" y="188" class="labs" fill="#b35a12">push code (GitHub connector)</text>
+  </svg>
+  <div class="cols3" style="margin-top:2px;font-size:8.6pt">
+    <div><b style="color:#257de0">Visitor (1–5):</b> DNS lookup at GoDaddy; CNAME to GitHub's CDN; page fetched over HTTPS; then live numbers and images straight from NOAA, WSPR.live and NASA.</div>
+    <div><b>Update (A–E):</b> at :05 each hour cron-job.org asks GitHub to start a throw-away computer that fetches data, builds 11 pages, saves scorecard data and publishes. Nothing runs on Wayne's PC.</div>
+    <div><b style="color:#b35a12">Claude (dashed):</b> changes code and workflow; GitHub then runs it alone. The site keeps updating without Claude.</div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>2</span></div>
+</section>
+
+<!-- ============================== PAGE 2: DNS + HOSTING -->
+<section class="page">
+  <div class="hdr"><h1>A2 · Domain, DNS and hosting</h1><span class="k">GoDaddy · Google Sites · GitHub Pages</span></div>
+  <div class="cols" style="grid-template-columns: 1.05fr 1fr">
+    <div>
+      <p class="lead">One domain, two hosts. GoDaddy is only the <b>phone book</b>: its DNS records send each name to the right host. Google Sites hosts the main website; GitHub Pages hosts the HF site. They never talk to each other.</p>
+      <h2>DNS records for fairclouds.com</h2>
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Points to</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">hf</td><td>CNAME</td><td class="mono">grol2026.github.io</td><td>The HF Conditions site on GitHub Pages</td></tr>
+          <tr><td class="mono">www</td><td>CNAME</td><td class="mono">ghs.googlehosted.com</td><td>Main website on Google Sites</td></tr>
+          <tr><td class="mono">@ (bare)</td><td>A</td><td class="mono">15.197.225.128, 3.33.251.168</td><td>GoDaddy forwarding service: sends fairclouds.com to www</td></tr>
+          <tr><td class="mono">NS</td><td>—</td><td class="mono">ns33/ns34.domaincontrol.com</td><td>GoDaddy is authoritative for the domain</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:4px">Values checked live on Nov 30, 2026. Other records (mail, bourbon.fairclouds.com, verification TXT) may exist and are not affected.</p>
+      <h2>How the pieces prove ownership</h2>
+      <ul>
+        <li><b>GitHub side:</b> the repository's Pages settings hold the custom domain <span class="mono">hf.fairclouds.com</span> (a <span class="mono">CNAME</span> file is published with the site). "Enforce HTTPS" is on.</li>
+        <li><b>DNS side:</b> the <span class="mono">hf</span> CNAME at GoDaddy points at <span class="mono">grol2026.github.io</span>. Both halves must match, or GitHub shows a 404.</li>
+        <li><b>Certificate:</b> GitHub requests and renews a free Let's Encrypt certificate for hf.fairclouds.com automatically. <span class="mono">http://</span> is redirected to <span class="mono">https://</span>.</li>
+        <li><b>Google Sites</b> keeps its own mapping for <span class="mono">www</span>; nothing in this project changes it.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 style="margin-top:0">What happens when someone opens the site</h2>
+      <svg viewBox="0 0 470 470" width="100%">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker></defs>
+        <style>.hd{font-size:11.5px;font-weight:800;fill:#1b1f2a}.m{font-size:10.5px;fill:#1b1f2a}.s{font-size:9.5px;fill:#5b6475}.ll{stroke:#3b4252;stroke-width:1.4;fill:none}</style>
+        <g>
+          <rect x="5" y="5" width="100" height="40" rx="8" fill="#eef6ff" stroke="#257de0"/><text x="55" y="30" text-anchor="middle" class="hd">Browser</text>
+          <rect x="125" y="5" width="100" height="40" rx="8" fill="#fff8e6" stroke="#d99a00"/><text x="175" y="23" text-anchor="middle" class="hd">DNS</text><text x="175" y="37" text-anchor="middle" class="s">GoDaddy</text>
+          <rect x="245" y="5" width="100" height="40" rx="8" fill="#f6f7fa" stroke="#3b4252"/><text x="295" y="23" text-anchor="middle" class="hd">GitHub</text><text x="295" y="37" text-anchor="middle" class="s">Pages CDN</text>
+          <rect x="365" y="5" width="100" height="40" rx="8" fill="#f3f0ff" stroke="#6b55c8"/><text x="415" y="23" text-anchor="middle" class="hd">Live sources</text><text x="415" y="37" text-anchor="middle" class="s">NOAA, NASA…</text>
+          <path d="M55,45 V465 M175,45 V465 M295,45 V465 M415,45 V465" stroke="#c7ceda" stroke-dasharray="4 4"/>
+        </g>
+        <path d="M55,75 H173" class="ll" marker-end="url(#a2)"/><text x="60" y="70" class="m">① hf.fairclouds.com?</text>
+        <path d="M175,105 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="100" class="m">② CNAME grol2026.github.io</text>
+        <text x="64" y="118" class="s">→ 185.199.108–111.153</text>
+        <path d="M55,145 H293" class="ll" marker-end="url(#a2)"/><text x="60" y="140" class="m">③ HTTPS GET /  (TLS cert for hf.fairclouds.com)</text>
+        <path d="M295,175 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="170" class="m">④ index.html (pre-built, ~130 KB)</text>
+        <path d="M55,205 H293" class="ll" marker-end="url(#a2)"/><text x="60" y="200" class="m">⑤ /assets/site.css, /assets/live.js</text>
+        <path d="M295,230 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="225" class="m">⑥ styles and script</text>
+        <path d="M55,262 H413" class="ll" marker-end="url(#a2)"/><text x="60" y="257" class="m">⑦ sun, coronagraph, aurora, MUF images</text>
+        <path d="M55,294 H413" class="ll" marker-end="url(#a2)"/><text x="60" y="289" class="m">⑧ every 5 min: Kp, Bz, wind, X-ray, WSPR</text>
+        <path d="M415,318 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="313" class="m">⑨ gauges and numbers update in place</text>
+        <path d="M55,350 H293" class="ll" marker-end="url(#a2)"/><text x="60" y="345" class="m">⑩ every 5 min: /data/latest.json</text>
+        <path d="M295,376 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="371" class="m">⑪ if a newer hourly build exists → "Reload"</text>
+        <rect x="8" y="396" width="455" height="66" rx="8" fill="#f6f7fa" stroke="#dfe3ea"/>
+        <text x="18" y="415" class="m"><tspan font-weight="700">No server code runs for a visit.</tspan> Pages only hands out files;</text>
+        <text x="18" y="431" class="m">everything "live" happens in the visitor's browser, so the site</text>
+        <text x="18" y="447" class="m">costs nothing to serve and cannot be overloaded by traffic.</text>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>3</span></div>
+</section>
+
+<!-- ============================== PAGE 3: PIPELINE -->
+<section class="page">
+  <div class="hdr"><h1>A3 · The hourly build pipeline</h1><span class="k">GitHub Actions · .github/workflows/report.yml</span></div>
+  <svg viewBox="0 0 1000 300" width="100%" height="3.0in">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker></defs>
+    <style>.st{fill:#fff;stroke:#3b4252;stroke-width:1.5}.sh{font-size:13px;font-weight:800;fill:#1b1f2a}.sx{font-size:10.5px;fill:#3b4252}.sy{font-size:9.5px;fill:#5b6475}</style>
+    <!-- 6 stages -->
+    <g>
+      <rect x="5" y="20" width="150" height="235" rx="12" class="st"/><rect x="5" y="20" width="150" height="34" rx="12" fill="#1b1f2a"/><rect x="5" y="40" width="150" height="14" fill="#1b1f2a"/>
+      <text x="80" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">1 · Trigger</text>
+      <text x="15" y="76" class="sx">cron-job.org at :05</text><text x="15" y="91" class="sx">(forced build)</text>
+      <text x="15" y="113" class="sx">Backup: GitHub timer</text><text x="15" y="128" class="sx">:07 :22 :37 :52</text>
+      <text x="15" y="152" class="sy">GitHub's own timer skipped</text><text x="15" y="166" class="sy">most hours, so an outside</text><text x="15" y="180" class="sy">timer now starts each run.</text><text x="15" y="194" class="sy">Or press "Run workflow".</text>
+      <text x="15" y="218" class="sy">Runs one at a time</text><text x="15" y="232" class="sy">(concurrency group).</text>
+    </g>
+    <g>
+      <rect x="170" y="20" width="150" height="235" rx="12" class="st"/><rect x="170" y="20" width="150" height="34" rx="12" fill="#1b1f2a"/><rect x="170" y="40" width="150" height="14" fill="#1b1f2a"/>
+      <text x="245" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">2 · Start up</text>
+      <text x="180" y="76" class="sx">New Ubuntu runner</text><text x="180" y="91" class="sx">checks out the repo</text>
+      <text x="180" y="113" class="sx">Sets up Python 3.12</text>
+      <text x="180" y="137" class="sx">Already built this hour?</text><text x="180" y="152" class="sx">→ stop here (no publish)</text>
+      <text x="180" y="176" class="sy">Checked against</text><text x="180" y="190" class="sy">data/latest.json slot_id,</text><text x="180" y="204" class="sy">e.g. 2026-11-30-06</text>
+    </g>
+    <g>
+      <rect x="335" y="20" width="150" height="235" rx="12" class="st"/><rect x="335" y="20" width="150" height="34" rx="12" fill="#257de0"/><rect x="335" y="40" width="150" height="14" fill="#257de0"/>
+      <text x="410" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">3 · Fetch</text>
+      <text x="345" y="76" class="sx">gen/sources.py</text>
+      <text x="345" y="98" class="sy">SWPC: flux, Kp, wind, X-ray,</text><text x="345" y="112" class="sy">protons, electrons, D-RAP,</text><text x="345" y="126" class="sy">aurora, alerts, forecasts</text>
+      <text x="345" y="142" class="sy">GIRO: 7 days per ionosonde</text><text x="345" y="156" class="sy">WSPR.live: 30 region queries</text>
+      <text x="345" y="170" class="sy">HAMQSL XML · WWV text</text><text x="345" y="184" class="sy">NWS alerts · SPC outlooks</text>
+      <text x="345" y="206" class="sx">Each source: 2 tries,</text><text x="345" y="221" class="sx">failure is recorded,</text><text x="345" y="236" class="sx">build continues</text>
+    </g>
+    <g>
+      <rect x="500" y="20" width="150" height="235" rx="12" class="st"/><rect x="500" y="20" width="150" height="34" rx="12" fill="#e2731a"/><rect x="500" y="40" width="150" height="14" fill="#e2731a"/>
+      <text x="575" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">4 · Analyze</text>
+      <text x="510" y="76" class="sx">For each FEMA region:</text>
+      <text x="510" y="96" class="sy">• pick nearest working</text><text x="510" y="110" class="sy">  ionosonde (time-shift if far)</text>
+      <text x="510" y="124" class="sy">• path MUF per distance</text><text x="510" y="138" class="sy">• sun angle, absorption, Kp</text>
+      <text x="510" y="152" class="sy">• WSPR proof overrides model</text><text x="510" y="166" class="sy">• 12-h forecast, path table</text>
+      <text x="510" y="180" class="sy">• warnings, weather, gray line</text>
+      <text x="510" y="202" class="sx">Scorecard: grade the</text><text x="510" y="217" class="sx">update from 3 h ago</text><text x="510" y="232" class="sx">against WSPR</text>
+    </g>
+    <g>
+      <rect x="665" y="20" width="150" height="235" rx="12" class="st"/><rect x="665" y="20" width="150" height="34" rx="12" fill="#6b55c8"/><rect x="665" y="40" width="150" height="14" fill="#6b55c8"/>
+      <text x="740" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">5 · Render</text>
+      <text x="675" y="76" class="sx">Writes _site/</text>
+      <text x="675" y="98" class="sy">index.html (national)</text><text x="675" y="112" class="sy">r1/ … r10/index.html</text>
+      <text x="675" y="126" class="sy">assets/ (css, js)</text><text x="675" y="140" class="sy">data/latest.json, CNAME</text>
+      <text x="675" y="162" class="sx">Charts and map are</text><text x="675" y="177" class="sx">hand-drawn SVG —</text><text x="675" y="192" class="sx">no images to store</text>
+      <text x="675" y="216" class="sy">Map outlines drawn once</text><text x="675" y="230" class="sy">per run from public data</text>
+    </g>
+    <g>
+      <rect x="830" y="20" width="165" height="235" rx="12" class="st"/><rect x="830" y="20" width="165" height="34" rx="12" fill="#1f8a3a"/><rect x="830" y="40" width="165" height="14" fill="#1f8a3a"/>
+      <text x="912" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">6 · Save + publish</text>
+      <text x="840" y="76" class="sx">Commit data/ to repo</text>
+      <text x="840" y="91" class="sy">"Data 2026-11-30 06:19 EST"</text><text x="840" y="105" class="sy">by hf-report-bot (~10 KB)</text>
+      <text x="840" y="127" class="sx">Upload _site as artifact</text>
+      <text x="840" y="149" class="sx">Deploy to GitHub Pages</text><text x="840" y="164" class="sy">live worldwide in ~1 min</text>
+      <text x="840" y="188" class="sy">Old pages are replaced,</text><text x="840" y="202" class="sy">not archived. If the build</text><text x="840" y="216" class="sy">failed, the last good site</text><text x="840" y="230" class="sy">stays up.</text>
+    </g>
+    <path d="M155,137 H168" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M320,137 H333" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M485,137 H498" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M650,137 H663" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M815,137 H828" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
+    <text x="500" y="285" text-anchor="middle" class="sx">Typical run: 40–60 seconds · about 70 web requests · nothing is installed (Python standard library only)</text>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div>
+      <h2>What lives in the repository</h2>
+      <table>
+        <thead><tr><th>Path</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">.github/workflows/report.yml</td><td>The schedule and the six steps above</td></tr>
+          <tr><td class="mono">gen/build.py</td><td>Main program: analysis and page layout</td></tr>
+          <tr><td class="mono">gen/sources.py</td><td>Every data download, with retries</td></tr>
+          <tr><td class="mono">gen/physics.py</td><td>Sun position, MUF scaling, band rules</td></tr>
+          <tr><td class="mono">gen/regions.py</td><td>The 10 regions: states, HQ, time zone, ionosondes</td></tr>
+          <tr><td class="mono">gen/panels.py · charts.py</td><td>Hero, gauges, Sun/field panels; SVG charts</td></tr>
+          <tr><td class="mono">gen/make_map.py · about.html</td><td>FEMA map drawing; "How it's made" text</td></tr>
+          <tr><td class="mono">assets/site.css · live.js</td><td>Look (light/dark) and in-browser live updates</td></tr>
+          <tr><td class="mono">data/latest.json · history.json</td><td>Last update summary; 3-day scorecard memory</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h2>A day in the life (example hour)</h2>
+      <table>
+        <thead><tr><th>Time (ET)</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>9:05:00</td><td>cron-job.org sends one HTTPS request to GitHub (answer 204 = accepted).</td></tr>
+          <tr><td>9:05:10</td><td>GitHub starts the runner; the build fetches data and makes the pages.</td></tr>
+          <tr><td>~9:06</td><td>Pages are live. Open browsers show "A newer update is available."</td></tr>
+          <tr><td>9:07 … 9:52</td><td>If GitHub's backup timer fires, it sees slot 09 is done and stops in seconds.</td></tr>
+          <tr><td>every 5 min</td><td>Visitors' gauges refresh straight from NOAA; no build needed.</td></tr>
+          <tr><td>10:05</td><td>Next hour's build. The scorecard grades the 7 AM forecast against WSPR.</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:6px">Verified Nov 30, 2026: the cron-job.org timer produced updates at 8:05, 9:05 and 10:05 exactly; GitHub's timer alone had skipped most hours since the night before.</p>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>4</span></div>
+</section>
+
+<!-- ============================== PAGE 4: INSIDE + BROWSER -->
+<section class="page">
+  <div class="hdr"><h1>A4 · Inside the build, and what runs in your browser</h1><span class="k">data → analysis → page</span></div>
+  <svg viewBox="0 0 1000 285" width="100%" height="2.85in">
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker></defs>
+    <style>.m4{fill:#fff;stroke:#3b4252;stroke-width:1.4}.h4{font-size:12.5px;font-weight:800;fill:#1b1f2a}.x4{font-size:10px;fill:#4a5263}.l4{stroke:#3b4252;stroke-width:1.4;fill:none}</style>
+    <rect x="5" y="10" width="190" height="265" rx="12" fill="#eef6ff" stroke="#257de0"/>
+    <text x="18" y="32" class="h4">Raw data</text>
+    <text x="18" y="52" class="x4">Solar flux, sunspots, Kp, Ap</text><text x="18" y="68" class="x4">Solar wind speed, Bz, Bt</text>
+    <text x="18" y="84" class="x4">X-ray flux and flares</text><text x="18" y="100" class="x4">Protons, electrons</text>
+    <text x="18" y="116" class="x4">D-RAP absorption grid</text><text x="18" y="132" class="x4">OVATION aurora grid</text>
+    <text x="18" y="148" class="x4">foF2, MUF(3000), hmF2, foEs</text><text x="18" y="164" class="x4">WSPR spots by band/distance</text>
+    <text x="18" y="180" class="x4">HAMQSL band &amp; VHF ratings</text><text x="18" y="196" class="x4">WWV A/K message</text>
+    <text x="18" y="212" class="x4">NOAA alerts, 3- and 27-day</text><text x="18" y="228" class="x4">NWS alerts, SPC outlooks</text>
+    <text x="18" y="244" class="x4">Flare probabilities</text>
+    <rect x="245" y="10" width="230" height="125" rx="12" class="m4"/>
+    <text x="258" y="32" class="h4">Shared (once per run)</text>
+    <text x="258" y="52" class="x4">Space-weather rating Good/Fair/Poor</text><text x="258" y="68" class="x4">Storm / blackout / radiation warnings</text>
+    <text x="258" y="84" class="x4">Gauges and the 24 number tiles</text><text x="258" y="100" class="x4">Sun, magnetic field, outlook panels</text>
+    <text x="258" y="116" class="x4">WWV line, HAMQSL table</text>
+    <rect x="245" y="150" width="230" height="125" rx="12" class="m4"/>
+    <text x="258" y="172" class="h4">Per region (×10)</text>
+    <text x="258" y="192" class="x4">Ionosonde choice and time shift</text><text x="258" y="208" class="x4">Band table: 11 bands × 3 distances</text>
+    <text x="258" y="224" class="x4">Next 12 h, path outlook from HQ</text><text x="258" y="240" class="x4">Region warnings, weather, gray line</text>
+    <text x="258" y="256" class="x4">Scorecard vs. WSPR</text>
+    <rect x="525" y="10" width="200" height="265" rx="12" fill="#f3f0ff" stroke="#6b55c8"/>
+    <text x="538" y="32" class="h4">Pages produced</text>
+    <text x="538" y="56" class="x4" font-weight="700">/  — national overview</text>
+    <text x="538" y="72" class="x4">Hero, FEMA map, band table,</text><text x="538" y="86" class="x4">10 region cards, Sun, field,</text><text x="538" y="100" class="x4">outlook, how it's made</text>
+    <text x="538" y="124" class="x4" font-weight="700">/r1 … /r10 — region pages</text>
+    <text x="538" y="140" class="x4">Hero with region numbers first,</text><text x="538" y="154" class="x4">best bands, 12 h, paths,</text><text x="538" y="168" class="x4">ionosphere, WSPR, weather,</text><text x="538" y="182" class="x4">gray line, scorecard, then</text><text x="538" y="196" class="x4">the shared space weather</text>
+    <text x="538" y="220" class="x4" font-weight="700">/data/latest.json</text>
+    <text x="538" y="236" class="x4">Machine-readable summary</text><text x="538" y="250" class="x4">of every region</text>
+    <rect x="775" y="10" width="220" height="265" rx="12" fill="#fff4ea" stroke="#e2731a"/>
+    <text x="788" y="32" class="h4">In the browser (live.js)</text>
+    <text x="788" y="56" class="x4">Every 5 min: needles and</text><text x="788" y="70" class="x4">numbers from NOAA SWPC</text>
+    <text x="788" y="90" class="x4">Every 5 min: WSPR bars for</text><text x="788" y="104" class="x4">the region (WSPR.live query)</text>
+    <text x="788" y="124" class="x4">Every minute: night veil and</text><text x="788" y="138" class="x4">gray line on the map (sun</text><text x="788" y="152" class="x4">position math, no download)</text>
+    <text x="788" y="172" class="x4">Every 15 min: reload sun,</text><text x="788" y="186" class="x4">coronagraph, aurora, MUF maps</text>
+    <text x="788" y="206" class="x4">Remembers "your region"</text><text x="788" y="220" class="x4">on this device only</text>
+    <text x="788" y="240" class="x4">Offers "Reload" when a new</text><text x="788" y="254" class="x4">hourly build is out</text>
+    <path d="M195,72 H243" class="l4" marker-end="url(#a4)"/><path d="M195,210 H243" class="l4" marker-end="url(#a4)"/>
+    <path d="M475,72 H523" class="l4" marker-end="url(#a4)"/><path d="M475,210 H523" class="l4" marker-end="url(#a4)"/>
+    <path d="M725,142 H773" class="l4" marker-end="url(#a4)"/>
+  </svg>
+  <h2>Where every part of the page comes from</h2>
+  <table style="font-size:8.6pt">
+    <thead><tr><th>Page element</th><th>Source</th><th>Updated</th><th>Page element</th><th>Source</th><th>Updated</th></tr></thead>
+    <tbody>
+      <tr><td>Sun image (304/193/171 Å, sunspots)</td><td>NASA SDO (browser)</td><td>~15 min</td><td>Best bands, band table</td><td>GIRO ionosonde + model + WSPR</td><td>hourly</td></tr>
+      <tr><td>Gauges: SFI, Kp, wind, Bz</td><td>NOAA SWPC</td><td>5 min live</td><td>Next 12 hours, path outlook</td><td>Ionosonde 3-day pattern + Kp forecast</td><td>hourly</td></tr>
+      <tr><td>Sunspots, A, K, X-ray, protons, electrons</td><td>SWPC, WWV message</td><td>hourly</td><td>Ionosphere chart, foF2/MUF tiles</td><td>Lowell GIRO</td><td>hourly</td></tr>
+      <tr><td>304 Å flux, day/night band ratings, VHF</td><td>HAMQSL (N0NBH)</td><td>hourly</td><td>KC2G MUF map</td><td>KC2G (browser)</td><td>15 min</td></tr>
+      <tr><td>Aurora power, reach, oval image</td><td>NOAA OVATION</td><td>hourly / 15 min</td><td>WSPR bars and 24-h heatmap</td><td>WSPR.live</td><td>5 min / hourly</td></tr>
+      <tr><td>FEMA map colors</td><td>Each region's best regional band</td><td>hourly</td><td>Weather table, severe banners</td><td>NWS alerts, SPC outlook</td><td>hourly</td></tr>
+      <tr><td>Night veil and gray line</td><td>Computed in the browser</td><td>1 min</td><td>Gray-line times</td><td>Computed (NOAA solar formulas)</td><td>hourly</td></tr>
+      <tr><td>X-ray chart, flare odds, coronagraph</td><td>GOES via SWPC; SOHO (browser)</td><td>hourly / 15 min</td><td>3-day, 27-day outlook, alerts</td><td>NOAA SWPC</td><td>hourly</td></tr>
+      <tr><td>Solar wind and Bz charts, Kp 7-day</td><td>DSCOVR/ACE, SWPC</td><td>hourly</td><td>Scorecard</td><td>Own forecasts vs. WSPR</td><td>hourly</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>5</span></div>
+</section>
+
+<!-- ============================== PAGE 5: ROLES, RELIABILITY -->
+<section class="page">
+  <div class="hdr"><h1>A5 · Roles, reliability, cost and changes</h1><span class="k">who does what</span></div>
+  <div class="cols3">
+    <div class="box" style="border-color:#d99a00;background:#fffcf2">
+      <h3 style="margin-top:0">Wayne (owner)</h3>
+      <ul>
+        <li>Owns the domain at GoDaddy and the GitHub account GROL2026</li>
+        <li>Keeps the <span class="mono">hf</span> CNAME in place</li>
+        <li>Owns the main site on Google Sites</li>
+        <li>Decides what the site shows; asks Claude for changes</li>
+        <li>Holds the cron-job.org account and the GitHub token stored in it</li>
+        <li>Can press "Run workflow" any time for a fresh update</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3 style="margin-top:0">GitHub (runs it)</h3>
+      <ul>
+        <li>Stores the code and the small data files</li>
+        <li>Runs the build when cron-job.org asks (Actions); its own timer is the backup</li>
+        <li>Hosts the pages worldwide with HTTPS (Pages)</li>
+        <li>Keeps a full history of every code change</li>
+      </ul>
+    </div>
+    <div class="box" style="border-color:#e2731a;border-style:dashed;background:#fffaf5">
+      <h3 style="margin-top:0">Claude (builds and maintains it)</h3>
+      <ul>
+        <li>Designed the site, wrote all code (~3,000 lines) and this guide</li>
+        <li>Pushes changes through the GitHub connector, checks each push byte-for-byte</li>
+        <li>Edits the workflow and starts runs in Wayne's browser</li>
+        <li>Tests pages on phone and desktop before publishing</li>
+        <li><b>Not part of the hourly loop</b> — the site does not depend on Claude to stay current</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <h2>What happens when something breaks</h2>
+      <table>
+        <thead><tr><th>Failure</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>One data source down</td><td>That part shows "unavailable this run"; the rest updates</td></tr>
+          <tr><td>Region's ionosonde offline</td><td>Next station in its list is used, time-shifted, marked "approximate"</td></tr>
+          <tr><td>All ionosondes stale</td><td>3-day typical values for the hour; banner says so</td></tr>
+          <tr><td>cron-job.org misses an hour</td><td>GitHub's backup timer tries at :07 :22 :37 :52</td></tr>
+          <tr><td>A build fails outright</td><td>Last good site stays up; failure shows in GitHub Actions</td></tr>
+          <tr><td>NOAA live feed down in browser</td><td>Gauges keep the hourly values</td></tr>
+          <tr><td>CNAME removed at GoDaddy</td><td>hf.fairclouds.com stops resolving; restore the record</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Data credits: NOAA SWPC, NWS, SPC · Lowell GIRO Data Center (CC-BY-NC-SA 4.0) · HAMQSL.com (N0NBH) · WSPR.live / WSPRnet · KC2G · NASA SDO · ESA/NASA SOHO.</p>
+    </div>
+    <div>
+      <h2>Cost</h2>
+      <table>
+        <thead><tr><th>Piece</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub repository, Actions, Pages (public repo)</td><td>Free</td></tr>
+          <tr><td>cron-job.org hourly timer</td><td>Free</td></tr>
+          <tr><td>HTTPS certificate</td><td>Free, auto-renewed</td></tr>
+          <tr><td>All data sources</td><td>Free, public</td></tr>
+          <tr><td>Domain fairclouds.com (GoDaddy)</td><td>Existing yearly registration</td></tr>
+          <tr><td>Google Sites main website</td><td>Unchanged</td></tr>
+        </tbody>
+      </table>
+      <h2>How to change things</h2>
+      <ul>
+        <li><b>Content or design:</b> ask Claude; changes land in the repo and appear at the next run (or press Run workflow).</li>
+        <li><b>A region's cities, ionosondes or states:</b> <span class="mono">gen/regions.py</span>.</li>
+        <li><b>Update timing:</b> the cron-job.org job (backup: the <span class="mono">cron</span> line in <span class="mono">report.yml</span>).</li>
+        <li><b>Turn it off:</b> disable the cron-job.org job and the workflow; the last pages stay up until Pages is turned off.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>6</span></div>
+</section>
+<style>
+.partb .hdr { border-bottom-color: #c2185b; }
+.partb .hdr .k { color: #c2185b; }
+.qr td:first-child { font-weight: 700; white-space: nowrap; width: 1.55in; }
+.qr td.mono, .qr .mono { word-break: break-all; }
+.call { border-left: 4px solid #1f8a3a; background: #f1f9f3; padding: 8px 12px; border-radius: 6px; font-size: 9.3pt; margin: 8px 0; }
+.call.warn { border-left-color: #d99a00; background: #fff9e8; }
+.call.red { border-left-color: #c62828; background: #fdeeee; }
+ol.big { counter-reset: s; list-style: none; padding: 0; margin: 4px 0; }
+ol.big > li { counter-increment: s; position: relative; padding: 6px 8px 6px 40px; margin: 0 0 6px; border: 1px solid #dfe3ea; border-radius: 8px; line-height: 1.35; font-size: 9.4pt; }
+ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: #1b1f2a; color: #fff; font-weight: 800; font-size: 9pt; text-align: center; line-height: 22px; }
+.ok { color: #1f7a33; font-weight: 700; } .bad { color: #c62828; font-weight: 700; }
+.ts td, .ts th { font-size: 8.3pt; padding: 2.5px 6px; line-height: 1.25; }
+.ts td:first-child { font-weight: 700; width: 1.9in; }
+.proc { border: 1px solid #dfe3ea; border-radius: 10px; padding: 8px 12px; break-inside: avoid; }
+.proc h3 { margin: 0 0 4px; font-size: 10.5pt; }
+.proc ol { margin: 2px 0 0 16px; padding: 0; } .proc li { font-size: 9pt; margin: 2px 0; }
+.proc .when { font-size: 8.5pt; color: #5b6475; margin-bottom: 3px; }
+.grid2p { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #f4f5f8; border: 1px solid #e3e6ec; border-radius: 6px; padding: 5px 8px; display: block; margin: 3px 0; white-space: pre-wrap; }
+.tag { display: inline-block; font-size: 7.8pt; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #eef1f6; color: #3b4252; margin-right: 4px; }
+</style>
+
+<!-- ============================== B1 QUICK REFERENCE -->
+<section class="page partb">
+  <div class="hdr"><h1>B1 · Quick reference</h1><span class="k">Part B · Support</span></div>
+  <p class="lead">Everything you need to find, check or fix the site. Bookmark the links in the first table.</p>
+  <table class="qr">
+    <thead><tr><th>What</th><th>Where</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Live site</td><td class="mono">https://hf.fairclouds.com</td><td>National overview; regions at <span class="mono">/r1/</span> … <span class="mono">/r10/</span></td></tr>
+      <tr><td>Last update (data)</td><td class="mono">https://hf.fairclouds.com/data/latest.json</td><td><span class="mono">slot_id</span> should be today's date and the current hour, e.g. <span class="mono">2026-11-30-10</span></td></tr>
+      <tr><td>Code repository</td><td class="mono">github.com/GROL2026/hf-propagation</td><td>Public. Owner account: <b>GROL2026</b></td></tr>
+      <tr><td>Update runs (history)</td><td class="mono">github.com/GROL2026/hf-propagation/actions</td><td>One green run per hour = healthy. Workflow name: <b>HF report</b></td></tr>
+      <tr><td>Hosting settings</td><td class="mono">…/hf-propagation/settings/pages</td><td>Source: GitHub Actions · Custom domain: hf.fairclouds.com · Enforce HTTPS: on</td></tr>
+      <tr><td>Hourly timer</td><td class="mono">console.cron-job.org → Cronjobs</td><td>Job <b>"HF report hourly (hf.fairclouds.com)"</b> · crontab <span class="mono">5 * * * *</span> · America/New_York</td></tr>
+      <tr><td>Timer's access token</td><td class="mono">github.com/settings/personal-access-tokens</td><td>Fine-grained token <b>"hf-cron hourly trigger"</b> · repo hf-propagation only · Actions read/write · no expiration</td></tr>
+      <tr><td>DNS</td><td>GoDaddy → My Products → fairclouds.com → DNS</td><td>Record <span class="mono">hf</span> · CNAME · <span class="mono">grol2026.github.io</span></td></tr>
+      <tr><td>Main website</td><td>Google Sites → www.fairclouds.com</td><td>Separate from this project; not affected by it</td></tr>
+      <tr><td>This guide</td><td class="mono">https://hf.fairclouds.com/guide.pdf</td><td>Also in the repository under <span class="mono">docs/</span>, with its source <span class="mono">guide.html</span>; the PDF rebuilds itself when the source changes</td></tr>
+    </tbody>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <h2>What "healthy" looks like</h2>
+      <ul>
+        <li>Page header reads <b>"Hourly update · … 10:05 AM ET · next ~11 AM"</b> — a time in the last hour, a few minutes past the hour.</li>
+        <li>The dark panel says <b>"gauges live · checked …"</b> with a time in the last 5 minutes.</li>
+        <li>GitHub Actions shows a green <b>HF report</b> run around :05 every hour ("Manually run" — that is how cron-job.org's request appears).</li>
+        <li>cron-job.org shows the last execution with status <b class="ok">204</b>.</li>
+        <li>A commit named <span class="mono">Data 2026-11-30 10:05 EST</span> appears in the repository each hour.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>The three moving parts</h2>
+      <table>
+        <thead><tr><th>Part</th><th>Does</th><th>If it stops</th></tr></thead>
+        <tbody>
+          <tr><td><b>cron-job.org</b></td><td>Rings the bell at :05</td><td>GitHub backup timer may still run, irregularly</td></tr>
+          <tr><td><b>GitHub Actions</b></td><td>Builds and publishes</td><td>Site freezes at the last good update</td></tr>
+          <tr><td><b>GitHub Pages + DNS</b></td><td>Serves the site</td><td>Site unreachable</td></tr>
+        </tbody>
+      </table>
+      <div class="call">A stale site is never a broken site: if anything upstream fails, the last good pages stay online and the live gauges keep working.</div>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>7</span></div>
+</section>
+
+<!-- ============================== B2 HEALTH CHECK -->
+<section class="page partb">
+  <div class="hdr"><h1>B2 · Two-minute health check</h1><span class="k">Part B · Support</span></div>
+  <div class="cols" style="grid-template-columns: 1.1fr 1fr">
+    <div>
+      <p class="lead">Run this whenever the site looks old, or once a week. Stop at the first step that fails and go to the matching row in B3.</p>
+      <ol class="big">
+        <li><b>Open hf.fairclouds.com.</b> Is the header's "Hourly update" time within the last ~70 minutes?<br><span class="ok">Yes</span> → healthy, you're done. <span class="bad">No</span> → step 2.</li>
+        <li><b>Open cron-job.org → Cronjobs.</b> Look at "Last execution" for the HF report job.<br>Status <span class="ok">204</span> → the request reached GitHub; go to step 3.<br>Any other status, or no run → B3 "Timer" rows.</li>
+        <li><b>Open GitHub → hf-propagation → Actions.</b> Find the run at that time.<br><span class="ok">Green check</span> → go to step 4. <span class="bad">Red X</span> → click it, note the failed step name, go to B3 "Build" rows. <b>Yellow/queued</b> for &gt;15 min → GitHub is busy; check githubstatus.com.</li>
+        <li><b>Reload the site with Ctrl+F5</b> (forces a fresh copy). Still old? Open <span class="mono">/data/latest.json</span>; if its <span class="mono">slot_id</span> is current, your browser was showing a cached page.</li>
+        <li><b>Site won't load at all,</b> or a certificate warning → B3 "Hosting" rows.</li>
+      </ol>
+      <div class="call warn"><b>Quick fix for most problems:</b> GitHub → Actions → HF report → <b>Run workflow</b> → main → <b>Run workflow</b>. A fresh update is live in about one minute.</div>
+    </div>
+    <div>
+      <h2 style="margin-top:0">Where a failure shows up</h2>
+      <svg viewBox="0 0 420 470" width="100%">
+        <defs><marker id="b2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker></defs>
+        <style>.bx{stroke-width:1.5}.bh{font-size:12.5px;font-weight:800;fill:#1b1f2a}.bt{font-size:10.5px;fill:#3b4252}.bs{font-size:9.5px;fill:#5b6475}</style>
+        <rect x="10" y="10" width="400" height="74" rx="10" fill="#fdeef3" stroke="#c2185b" class="bx"/>
+        <text x="24" y="32" class="bh">1 · cron-job.org (timer)</text>
+        <text x="24" y="52" class="bt">Shows: last execution time + HTTP status</text>
+        <text x="24" y="70" class="bs">204 good · 401 token · 403 permission · 404 address · 422 body</text>
+        <path d="M210,84 V110" stroke="#3b4252" stroke-width="1.6" marker-end="url(#b2a)"/>
+        <rect x="10" y="112" width="400" height="92" rx="10" fill="#f6f7fa" stroke="#3b4252" class="bx"/>
+        <text x="24" y="134" class="bh">2 · GitHub Actions (build)</text>
+        <text x="24" y="154" class="bt">Shows: each run, green or red, and which step failed</text>
+        <text x="24" y="172" class="bs">Steps: Build report → Save scorecard history →</text>
+        <text x="24" y="188" class="bs">Package site → Publish to GitHub Pages</text>
+        <path d="M210,204 V230" stroke="#3b4252" stroke-width="1.6" marker-end="url(#b2a)"/>
+        <rect x="10" y="232" width="400" height="74" rx="10" fill="#fff" stroke="#3b4252" class="bx"/>
+        <text x="24" y="254" class="bh">3 · GitHub Pages (hosting)</text>
+        <text x="24" y="274" class="bt">Shows: Settings → Pages (domain, HTTPS status)</text>
+        <text x="24" y="292" class="bs">Failure looks like: 404 page, certificate warning</text>
+        <path d="M210,306 V332" stroke="#3b4252" stroke-width="1.6" marker-end="url(#b2a)"/>
+        <rect x="10" y="334" width="400" height="74" rx="10" fill="#fff8e6" stroke="#d99a00" class="bx"/>
+        <text x="24" y="356" class="bh">4 · GoDaddy DNS</text>
+        <text x="24" y="376" class="bt">Shows: the hf CNAME record</text>
+        <text x="24" y="394" class="bs">Failure looks like: "site can't be reached"</text>
+        <rect x="10" y="420" width="400" height="44" rx="10" fill="#eef6ff" stroke="#257de0" class="bx"/>
+        <text x="24" y="440" class="bh">Data sources (NOAA, GIRO, WSPR …)</text>
+        <text x="24" y="456" class="bs">Failure looks like: "unavailable this run" on the page — not an outage</text>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>8</span></div>
+</section>
+
+<!-- ============================== B3 TROUBLESHOOTING -->
+<section class="page partb">
+  <div class="hdr"><h1>B3 · Troubleshooting</h1><span class="k">symptom → cause → fix</span></div>
+  <table class="ts">
+    <thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td colspan="3" style="background:#fdeef3;font-weight:800;color:#c2185b">Timer (cron-job.org)</td></tr>
+      <tr><td>Status 401 Unauthorized</td><td>Token deleted, revoked or mistyped</td><td>Make a new token and paste it into the job (B4-C).</td></tr>
+      <tr><td>Status 403 Forbidden</td><td>Token lacks <i>Actions: read and write</i>, or not granted this repo</td><td>Edit the token in GitHub settings: repository hf-propagation, Actions read/write.</td></tr>
+      <tr><td>Status 404 Not Found</td><td>Address wrong, repo/workflow renamed, or token can't see the repo</td><td>URL must be <span class="mono">https://api.github.com/repos/GROL2026/hf-propagation/actions/workflows/report.yml/dispatches</span>, method POST.</td></tr>
+      <tr><td>Status 422</td><td>Body wrong</td><td>Request body must be exactly <span class="mono">{"ref":"main"}</span>.</td></tr>
+      <tr><td>No executions listed</td><td>Job disabled, or cron-job.org account issue</td><td>Enable the job; check email from cron-job.org (cron-job.org may disable a job that keeps failing).</td></tr>
+      <tr><td colspan="3" style="background:#f1f3f7;font-weight:800">Build (GitHub Actions)</td></tr>
+      <tr><td>Red at "Build report"</td><td>Program error — usually a data source changed its format</td><td>Site stays on the last good update. Press Run workflow once; if it fails again, send Claude the run link.</td></tr>
+      <tr><td>Red at "Save scorecard history"</td><td>Two runs pushed at once</td><td>Harmless; the next hour fixes it. Re-run if you like.</td></tr>
+      <tr><td>Red at "Publish to GitHub Pages"</td><td>GitHub Pages outage or settings changed</td><td>Check githubstatus.com; confirm Settings → Pages → Source is "GitHub Actions". Re-run later.</td></tr>
+      <tr><td>Runs stay "Queued"</td><td>GitHub busy or Actions disabled</td><td>Actions tab → HF report → "Enable workflow" if shown; otherwise wait.</td></tr>
+      <tr><td colspan="3" style="background:#fff8e6;font-weight:800;color:#8a6200">Hosting and DNS</td></tr>
+      <tr><td>GitHub 404 page "There isn't a GitHub Pages site here"</td><td>Custom domain dropped from Pages settings</td><td>Settings → Pages → Custom domain: <span class="mono">hf.fairclouds.com</span> → Save. Tick Enforce HTTPS when offered.</td></tr>
+      <tr><td>"Site can't be reached"</td><td>GoDaddy <span class="mono">hf</span> CNAME missing or changed</td><td>Restore record <span class="mono">hf</span> CNAME <span class="mono">grol2026.github.io</span> (B4-F). Allow up to an hour.</td></tr>
+      <tr><td>Certificate warning</td><td>HTTPS certificate renewing or domain check failing</td><td>Settings → Pages: remove and re-add the custom domain; certificate returns within 24 h.</td></tr>
+      <tr><td colspan="3" style="background:#eef6ff;font-weight:800;color:#1757ac">Content (usually not a fault)</td></tr>
+      <tr><td>"… unavailable this run"</td><td>That agency's server was down for this hour</td><td>Nothing; it returns next hour. If it lasts more than a day, the source changed — tell Claude.</td></tr>
+      <tr><td>"Approximate ionosphere" / "No fresh ionosonde reading"</td><td>Region's nearest ionosonde is off the air (Eglin, Austin, Idaho often are)</td><td>Normal. A nearer station is used automatically when it comes back.</td></tr>
+      <tr><td>Gauges don't move</td><td>NOAA live feed slow, or browser blocks scripts</td><td>Hourly values still shown; reload later.</td></tr>
+      <tr><td>Sun / aurora / coronagraph image blank</td><td>NASA or NOAA image server</td><td>Refreshes every 15 minutes on its own.</td></tr>
+      <tr><td>WSPR counts all zero</td><td>WSPR.live outage</td><td>Band calls fall back to the ionosonde model.</td></tr>
+      <tr><td>FEMA map missing</td><td>State-outline download failed this run</td><td>Redrawn next hour.</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>9</span></div>
+</section>
+
+<!-- ============================== B4 PROCEDURES -->
+<section class="page partb">
+  <div class="hdr"><h1>B4 · How-to procedures</h1><span class="k">step by step</span></div>
+  <div class="grid2p">
+    <div class="proc"><h3>A · Run an update now</h3><div class="when">After a change, or when the site looks stale.</div>
+      <ol><li>github.com/GROL2026/hf-propagation → <b>Actions</b>.</li><li>Left list: <b>HF report</b> → <b>Run workflow</b> (right) → branch <b>main</b> → green <b>Run workflow</b>.</li><li>Wait ~1 minute; reload the site. A manual run always rebuilds, even if this hour is done.</li></ol></div>
+    <div class="proc"><h3>B · Pause or resume updates</h3><div class="when">Maintenance, or to stop the site changing.</div>
+      <ol><li>cron-job.org → Cronjobs → HF report job → switch <b>Enable job</b> off (on to resume).</li><li>Also pause GitHub's backup: Actions → HF report → <b>⋯</b> → <b>Disable workflow</b> (Enable to resume).</li><li>The site stays online with the last update.</li></ol></div>
+    <div class="proc"><h3>C · Replace the access token</h3><div class="when">Status 401/403, or if the token may have leaked.</div>
+      <ol><li>GitHub → your photo → <b>Settings</b> → <b>Developer settings</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li><li>Name it, <b>Only select repositories</b> → hf-propagation; Permissions → <b>Actions: Read and write</b>. Generate and copy.</li><li>cron-job.org → job → <b>Advanced</b> → Headers → <b>Authorization</b> value: <span class="mono">Bearer </span> + new token → <b>Save</b>.</li><li>Back in GitHub, delete the old token. Next :05 run should show 204.</li></ol></div>
+    <div class="proc"><h3>D · Change when updates happen</h3><div class="when">Different minute or frequency.</div>
+      <ol><li>cron-job.org → job → <b>Common</b> → Execution schedule → Custom → <b>Crontab expression</b>, e.g. <span class="mono">5 * * * *</span> (hourly at :05) or <span class="mono">5,35 * * * *</span> (twice an hour).</li><li>More than once an hour: ask Claude to change the "once per hour" rule in the build too.</li><li>Backup timer lives in <span class="mono">.github/workflows/report.yml</span> (<span class="mono">cron</span> line).</li></ol></div>
+    <div class="proc"><h3>E · Change a region's details</h3><div class="when">Cities, HQ, states, ionosonde order.</div>
+      <ol><li>Repository → <span class="mono">gen/regions.py</span> → pencil icon (Edit).</li><li>Each region is one block: <span class="mono">hub</span>, <span class="mono">states</span>, <span class="mono">iono</span> (first working station is used), <span class="mono">paths</span>, <span class="mono">sun</span>.</li><li><b>Commit changes</b>, then run an update (A). If the run turns red, undo the edit (G).</li></ol></div>
+    <div class="proc"><h3>F · Check or restore DNS</h3><div class="when">"Site can't be reached".</div>
+      <ol><li>GoDaddy → My Products → <b>fairclouds.com</b> → <b>DNS</b>.</li><li>Record must exist: Type <b>CNAME</b>, Name <b>hf</b>, Value <b>grol2026.github.io</b>, TTL 1 hour.</li><li>Do not change <span class="mono">www</span> (Google Sites) or the <span class="mono">@</span> forwarding.</li><li>GitHub → Settings → Pages: custom domain still <b>hf.fairclouds.com</b>, Enforce HTTPS ticked.</li></ol></div>
+    <div class="proc"><h3>G · Undo a bad change</h3><div class="when">A code edit broke the build.</div>
+      <ol><li>Repository → <b>Commits</b>: every change is listed with time and description.</li><li>Open the bad commit to see what changed; edit the file back (pencil) and commit — or ask Claude to roll back to a named commit.</li><li>Run an update (A) to confirm green.</li></ol></div>
+    <div class="proc"><h3>H · Update this guide</h3><div class="when">After the system changes.</div>
+      <ol><li>Edit <span class="mono">docs/guide.html</span> in the repository (or ask Claude).</li><li>On commit, the <b>Docs PDF</b> workflow rebuilds <span class="mono">docs/hf-fairclouds-guide.pdf</span> automatically (~1 min).</li><li>The next hourly update copies it to <b>hf.fairclouds.com/guide.pdf</b>.</li></ol></div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>10</span></div>
+</section>
+
+<!-- ============================== B5 ACCOUNTS + CHANGE LOG -->
+<section class="page partb">
+  <div class="hdr"><h1>B5 · Accounts, credentials and change log</h1><span class="k">no secrets in this document</span></div>
+  <div class="cols" style="grid-template-columns: 1.15fr 1fr">
+    <div>
+      <h2 style="margin-top:0">Accounts and access</h2>
+      <table>
+        <thead><tr><th>Account / credential</th><th>Used for</th><th>Held by · renewal</th></tr></thead>
+        <tbody>
+          <tr><td><b>GoDaddy</b> (fairclouds.com)</td><td>Domain registration and DNS</td><td>Wayne · renew the domain yearly; auto-renew recommended</td></tr>
+          <tr><td><b>Google</b> (Sites)</td><td>Main website www.fairclouds.com</td><td>Wayne · unchanged by this project</td></tr>
+          <tr><td><b>GitHub GROL2026</b></td><td>Repository, Actions, Pages</td><td>Wayne · turn on two-factor sign-in</td></tr>
+          <tr><td><b>Token "hf-cron hourly trigger"</b></td><td>Lets cron-job.org start the workflow — nothing else</td><td>Stored only inside the cron-job.org job · no expiration · revoke any time (B4-C)</td></tr>
+          <tr><td><b>cron-job.org</b> account</td><td>The hourly timer</td><td>Wayne · free; they email if a job keeps failing</td></tr>
+          <tr><td><b>Claude's GitHub connector</b></td><td>Lets Claude push code changes</td><td>Granted by Wayne in Claude settings · remove any time; the site keeps running</td></tr>
+          <tr><td>Data sources</td><td>NOAA, GIRO, HAMQSL, WSPR.live, NWS, NASA …</td><td>Public · no keys or accounts needed</td></tr>
+        </tbody>
+      </table>
+      <div class="call red"><b>Never put the token in the repository, a chat or an email.</b> The repository is public. If it is exposed, delete it in GitHub and make a new one (B4-C) — the only damage it can do is start extra updates.</div>
+      <h2>Handing over to someone else</h2>
+      <ul>
+        <li>Add them as a collaborator: repository → Settings → Collaborators.</li>
+        <li>Give them this guide; Part B is written for a non-programmer.</li>
+        <li>They can run updates and edit <span class="mono">regions.py</span> without any other access.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 style="margin-top:0">Change log</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>Nov 29, 2026</td><td>Repository created; first report (Region 5) published to hf.fairclouds.com with HTTPS</td></tr>
+          <tr><td>Nov 29</td><td>Updates moved from twice daily to hourly; "How this report is made" section added</td></tr>
+          <tr><td>Nov 29</td><td>Archive dropped; pages publish directly from GitHub Actions</td></tr>
+          <tr><td>Nov 29</td><td>All 10 FEMA regions: national overview with map, pages /r1 … /r10, region picker</td></tr>
+          <tr><td>Nov 30</td><td>Redesign: live sun, gauges, full HAMQSL data set, WWV message, live gray line on map, Sun and magnetic-field panels</td></tr>
+          <tr><td>Nov 30</td><td>GitHub timer tried 4× per hour; gauge time relabeled</td></tr>
+          <tr><td>Nov 30</td><td><b>cron-job.org added as the hourly trigger (:05)</b> — first on-time runs 8:05, 9:05, 10:05</td></tr>
+          <tr><td>Nov 30</td><td>This Architecture &amp; Support Guide v1.1 added to the repository</td></tr>
+        </tbody>
+      </table>
+      <h2>Getting help</h2>
+      <ul>
+        <li>Most fixes: B2 health check, then B3.</li>
+        <li>For code changes, ask Claude in the project conversation and include the failed run's link from GitHub Actions.</li>
+        <li>GitHub status: githubstatus.com · NOAA SWPC status: swpc.noaa.gov</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>11</span></div>
+</section>
+
+</body></html>
