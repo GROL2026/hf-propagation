@@ -334,7 +334,7 @@ def render(ctx, root=""):
 </head><body data-report-id="{c['report_id']}" data-root="{root}">
 <header class="top"><div class="wrap">
 <div class="brand"><span class="dot"></span>HF Conditions <span class="muted">· Great Lakes / FEMA Region 5</span></div>
-<div class="stamp">{escape(c['slot_name'])} · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="{root}archive/">archive</a></div>
+<div class="stamp">{escape(c['slot_name'])} · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="{root}archive/">archive</a> · <a href="#about">how it's made</a></div>
 </div></header>
 <main class="wrap">
 <div id="newer" class="newer" hidden>A newer report is available. <a href="{root}./">Reload</a></div>
@@ -490,15 +490,17 @@ def render(ctx, root=""):
     a(GLOSSARY)
     srcs = ", ".join(f"{escape(k)} ({et(v)})" for k, v in sorted(c["fetched"].items()))
     errs = "".join(f"<li>{escape(k)}: unavailable this run</li>" for k, _ in c["errors"])
-    a(f'''<section class="card sources"><h2>Sources</h2>
-<p>NOAA Space Weather Prediction Center (services.swpc.noaa.gov); Lowell GIRO Data Center DIDBase (lgdc.uml.edu), data CC-BY-NC-SA 4.0 with thanks to the ionosonde operators; KC2G (prop.kc2g.com); WSPR.live / WSPRnet; NOAA Storm Prediction Center; National Weather Service (api.weather.gov). Sun times computed with the NOAA solar position algorithm. Band and path guidance is derived from these measurements, not measured.</p>
-<p class="muted small">Fetched this run (ET): {srcs}</p>{f'<ul class="muted small">{errs}</ul>' if errs else ''}
-</section></main>
+    about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
+    a(about.replace('href="data/', f'href="{root}data/').replace('href="archive/', f'href="{root}archive/'))
+    a(f'''</main>
 <footer class="wrap foot">Updated automatically every hour for amateur and MARS operators in the Great Lakes region · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="{root}archive/">past reports</a> · <a href="{root}data/latest.json">data (JSON)</a></footer>
 <script src="{root}assets/live.js" defer></script>
 </body></html>''')
     return "".join(out)
 
+
+with open(os.path.join(os.path.dirname(__file__), "about.html")) as _f:
+    ABOUT = _f.read()
 
 GLOSSARY = '''<section class="card"><details><summary><h2>What these numbers mean</h2></summary><div class="gloss">
 <p><b>SFI (10.7 cm solar flux)</b> — overall solar activity. Under 90 low, 90–150 moderate, over 150 high. Higher SFI opens 15, 12 and 10 m more often.</p>
