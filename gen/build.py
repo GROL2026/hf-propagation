@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the hf.fairclouds.com HF conditions report.
 
-Run twice a day by .github/workflows/report.yml (about 7 AM and 7 PM ET).
-    python gen/build.py            # scheduled: only runs in the 7 AM / 7 PM windows, once per slot
+Run every hour by .github/workflows/report.yml. The 7 AM and 7 PM ET updates are also archived.
+    python gen/build.py            # scheduled: builds once per hour (skips if this hour is already built)
     python gen/build.py --force    # always build (manual runs)
 
 Writes: index.html, data/latest.json, data/history.json, archive/<date>-<am|pm>.html, archive/index.html
@@ -77,13 +77,9 @@ def load_json(path, default):
         return default
 
 
-def slot_for(now_et):
-    mins = now_et.hour * 60 + now_et.minute
-    if 6 * 60 + 40 <= mins < 10 * 60:
-        return "am"
-    if 18 * 60 + 40 <= mins < 22 * 60:
-        return "pm"
-    return None
+def archive_slot(now_et):
+    """The 7 AM and 7 PM ET updates are kept in the archive."""
+    return {7: "am", 19: "pm"}.get(now_et.hour)
 
 
 # ------------------------------------------------------------------ ionosphere
@@ -283,17 +279,16 @@ def alert_meaning(head):
 # ------------------------------------------------------------------- scorecard
 
 def scorecard(history, now):
-    """Score the previous report's 'next 3 hours' calls against what WSPR heard."""
+    """Score the update from about 3 hours ago: its 'next 3 hours' calls against what WSPR heard."""
     reps = history.get("reports", [])
-    if not reps:
+    due = [r for r in reps if "preds" in r and datetime.fromisoformat(r["time"]) + timedelta(hours=3) <= now]
+    if not due:
         return None
-    prev = reps[-1]
-    if "score" in prev or "preds" not in prev:
-        return prev.get("score")
+    prev = due[-1]
+    if "score" in prev:
+        return prev["score"]
     t0 = datetime.fromisoformat(prev["time"])
     t1 = t0 + timedelta(hours=3)
-    if t1 > now:
-        return None
     obs = S.wspr_window(t0, t1)
     if obs is None:
         return None
@@ -333,13 +328,13 @@ def render(ctx, root=""):
     a(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HF Conditions · Region 5 · {escape(c['title_time'])}</title>
-<meta name="description" content="Twice-daily HF propagation, space weather and on-air observations for the Great Lakes / FEMA Region 5 (MI, OH, IN, IL, WI, MN).">
+<meta name="description" content="Hourly HF propagation, space weather and on-air observations for the Great Lakes / FEMA Region 5 (MI, OH, IN, IL, WI, MN).">
 <link rel="stylesheet" href="{root}assets/site.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23257de0'/></svg>">
 </head><body data-report-id="{c['report_id']}" data-root="{root}">
 <header class="top"><div class="wrap">
 <div class="brand"><span class="dot"></span>HF Conditions <span class="muted">· Great Lakes / FEMA Region 5</span></div>
-<div class="stamp">{escape(c['slot_name'])} report · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="{root}archive/">archive</a></div>
+<div class="stamp">{escape(c['slot_name'])} · {escape(c['title_time'])} ET · next ~{escape(c['next_time'])} <a href="{root}archive/">archive</a></div>
 </div></header>
 <main class="wrap">
 <div id="newer" class="newer" hidden>A newer report is available. <a href="{root}./">Reload</a></div>
@@ -483,12 +478,12 @@ def render(ctx, root=""):
     a('<section class="card"><h2>How did the last report do?</h2>')
     if sc:
         t0 = datetime.fromisoformat(sc["window"][0])
-        a(f'<p>Last report\'s “next 3 hours” calls for {len(SCORE_BANDS)} bands × 3 distances, checked against WSPR from {etd(t0)} ET: <b>{sc["hit"]} of {sc["tot"]} agreed ({100 * sc["hit"] // max(1, sc["tot"])}%)</b>.')
+        a(f'<p>The {etd(t0)} ET update\'s “next 3 hours” calls for {len(SCORE_BANDS)} bands × 3 distances, checked against what WSPR heard: <b>{sc["hit"]} of {sc["tot"]} agreed ({100 * sc["hit"] // max(1, sc["tot"])}%)</b>.')
         if sc_hist:
-            a(f' Over the last {sc_hist[1]} reports: <b>{sc_hist[0]}%</b>.')
+            a(f' Over the last {sc_hist[1]} scored updates: <b>{sc_hist[0]}%</b>.')
         a('</p><p class="note">A call counts as right when a band predicted open/marginal had at least 3 WSPR spots at that distance, or a band predicted closed had fewer.</p>')
     else:
-        a('<p class="muted">The scorecard starts with the next report.</p>')
+        a('<p class="muted">The scorecard starts once an update is 3 hours old.</p>')
     a('</section>')
 
     # ---- glossary
@@ -499,7 +494,7 @@ def render(ctx, root=""):
 <p>NOAA Space Weather Prediction Center (services.swpc.noaa.gov); Lowell GIRO Data Center DIDBase (lgdc.uml.edu), data CC-BY-NC-SA 4.0 with thanks to the ionosonde operators; KC2G (prop.kc2g.com); WSPR.live / WSPRnet; NOAA Storm Prediction Center; National Weather Service (api.weather.gov). Sun times computed with the NOAA solar position algorithm. Band and path guidance is derived from these measurements, not measured.</p>
 <p class="muted small">Fetched this run (ET): {srcs}</p>{f'<ul class="muted small">{errs}</ul>' if errs else ''}
 </section></main>
-<footer class="wrap foot">Built automatically twice a day for amateur and MARS operators in the Great Lakes region · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="{root}archive/">past reports</a> · <a href="{root}data/latest.json">data (JSON)</a></footer>
+<footer class="wrap foot">Updated automatically every hour for amateur and MARS operators in the Great Lakes region · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="{root}archive/">past reports</a> · <a href="{root}data/latest.json">data (JSON)</a></footer>
 <script src="{root}assets/live.js" defer></script>
 </body></html>''')
     return "".join(out)
@@ -533,18 +528,14 @@ def main():
     args = ap.parse_args()
     now = datetime.now(timezone.utc).replace(microsecond=0)
     now_et = now.astimezone(ET)
-    slot = slot_for(now_et)
     latest_path = os.path.join(args.out, "data", "latest.json")
     prev_latest = load_json(latest_path, {})
-    if not args.force:
-        if slot is None:
-            print(f"{now_et:%H:%M} ET is outside the report windows; nothing to do.")
-            return 0
-        if prev_latest.get("slot_id") == f"{now_et:%Y-%m-%d}-{slot}":
-            print("This slot's report already exists; nothing to do.")
-            return 0
-    slot = slot or ("am" if now_et.hour < 12 else "pm")
-    slot_id = f"{now_et:%Y-%m-%d}-{slot}"
+    slot_id = f"{now_et:%Y-%m-%d-%H}"
+    if not args.force and prev_latest.get("slot_id") == slot_id:
+        print("This hour's update already exists; nothing to do.")
+        return 0
+    slot = archive_slot(now_et)
+    archive_id = f"{now_et:%Y-%m-%d}-{slot}" if slot else None
 
     # ---- collect
     sf = S.solar_flux(); si = S.solar_indices(); kpd = S.kp(); xr = S.xray(); pr = S.protons()
@@ -742,12 +733,13 @@ def main():
 
     # ---- scorecard history
     reps = history.get("reports", [])
-    scored = [r["score"] for r in reps[-14:] if r.get("score")]
+    scored = [r["score"] for r in reps[-48:] if r.get("score")]
     score_hist = (round(100 * sum(s["hit"] for s in scored) / max(1, sum(s["tot"] for s in scored))), len(scored)) if len(scored) >= 2 else None
 
-    next_t = (now_et + timedelta(hours=12)).replace(hour=7 if slot == "pm" else 19, minute=0)
-    ctx = {"now": now, "report_id": slot_id, "slot_name": "Morning" if slot == "am" else "Evening",
-           "title_time": now_et.strftime("%a %b %-d, %Y %-I:%M %p"), "next_time": next_t.strftime("%a %-I %p"),
+    next_t = (now_et + timedelta(hours=1)).replace(minute=0)
+    ctx = {"now": now, "report_id": slot_id,
+           "slot_name": {"am": "Morning report", "pm": "Evening report"}.get(slot, "Hourly update"),
+           "title_time": now_et.strftime("%a %b %-d, %Y %-I:%M %p"), "next_time": next_t.strftime("%-I %p"),
            "rating": (word, reasons), "summary": summary, "banners": bans, "live0": live0,
            "now_table": now_table, "windows": windows, "paths": paths, "iono": iono,
            "fof2_txt": f"{cur['foF2']:.1f} MHz" if cur.get("foF2") else "—",
@@ -762,13 +754,14 @@ def main():
     os.makedirs(os.path.join(args.out, "archive"), exist_ok=True)
     with open(os.path.join(args.out, "index.html"), "w") as f:
         f.write(render(ctx, ""))
-    with open(os.path.join(args.out, "archive", f"{slot_id}.html"), "w") as f:
-        f.write(render(ctx, "../").replace('<div id="newer" class="newer" hidden>', '<div class="newer">This is an archived report. <a href="../">See the latest</a>.</div><div hidden>'))
+    if archive_id:
+        with open(os.path.join(args.out, "archive", f"{archive_id}.html"), "w") as f:
+            f.write(render(ctx, "../").replace('<div id="newer" class="newer" hidden>', '<div class="newer">This is an archived report. <a href="../">See the latest</a>.</div><div hidden>'))
 
     preds = {k: {str(code): now_table[k]["bands"][code]["status"] for _n, _f, code in P.BANDS} for k, *_ in P.CLASSES}
-    reps.append({"id": slot_id, "time": now.isoformat(), "rating": word, "sfi": sf.get("sfi"), "kp_max24": kpmax24,
+    reps.append({"id": slot_id, "archive": archive_id, "time": now.isoformat(), "rating": word, "sfi": sf.get("sfi"), "kp_max24": kpmax24,
                  "fof2": cur.get("foF2"), "preds": preds})
-    history["reports"] = reps[-120:]
+    history["reports"] = reps[-400:]
     with open(os.path.join(args.out, "data", "history.json"), "w") as f:
         json.dump(history, f, indent=1)
     latest = {"slot_id": slot_id, "generated": now.isoformat(), "rating": word, "reasons": reasons,
@@ -788,7 +781,7 @@ def main():
         if x[:10] < cutoff:
             os.remove(os.path.join(adir, x))
     files = [x for x in files if x[:10] >= cutoff]
-    by_id = {r["id"]: r for r in reps}
+    by_id = {r.get("archive"): r for r in reps if r.get("archive")}
     items = "".join(
         f'<li><a href="{x}">{datetime.strptime(x[:10], "%Y-%m-%d"):%a %b %-d} · {"morning" if x[11:13] == "am" else "evening"}</a>'
         f' <span class="muted small">{escape(by_id.get(x[:-5], {}).get("rating", ""))}</span></li>' for x in files)
