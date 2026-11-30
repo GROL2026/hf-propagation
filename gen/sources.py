@@ -1,0 +1,519 @@
+"""Data collection for the hf.fairclouds.com report.
+
+Every fetcher returns plain Python data and never raises: on failure it returns
+None and records the problem in ERRORS, so one dead source never stops a report.
+Standard library only.
+"""
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+UA = "hf.fairclouds.com HF propagation report (+https://hf.fairclouds.com)"
+ERRORS = []      # [(source, message)]
+FETCHED = {}     # source label -> UTC fetch time
+
+
+def _get(url, timeout=45, tries=2):
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(2 + 3 * i)
+    raise last
+
+
+def fetch(label, url, kind="json", **kw):
+    try:
+        txt = _get(url, **kw)
+        FETCHED[label] = datetime.now(timezone.utc)
+        return json.loads(txt) if kind == "json" else txt
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append((label, f"{type(e).__name__}: {e}"[:200]))
+        return None
+
+
+def ptime(s):
+    """Parse the many SWPC/GIRO time formats to aware UTC datetimes."""
+    if s is None:
+        return None
+    s = str(s).strip().replace("Z", "").replace(" ", "T")
+    for fmt in ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
+
+
+SWPC = "https://services.swpc.noaa.gov"
+
+# ----------------------------------------------------------------- space weather
+
+def solar_flux():
+    d = fetch("SWPC 10.7 cm flux", f"{SWPC}/json/f107_cm_flux.json")
+    out = {}
+    if d:
+        rows = sorted((r for r in d if r.get("flux")), key=lambda r: r["time_tag"])
+        if rows:
+            last = rows[-1]
+            out["sfi"] = round(float(last["flux"]))
+            out["sfi_time"] = ptime(last["time_tag"])
+            out["sfi_sched"] = last.get("reporting_schedule")
+            means = [r for r in rows if r.get("ninety_day_mean")]
+            if means:
+                out["sfi_90"] = round(float(means[-1]["ninety_day_mean"]))
+    d30 = fetch("SWPC 30-day flux", f"{SWPC}/products/10cm-flux-30-day.json")
+    if d30:
+        out["sfi_30"] = [(ptime(r["time_tag"]), float(r["flux"])) for r in d30
+                         if isinstance(r, dict) and r.get("flux") is not None]
+    return out
+
+
+def solar_indices():
+    t = fetch("SWPC daily solar indices", f"{SWPC}/text/daily-solar-indices.txt", "text")
+    out = {}
+    if t:
+        rows = [l.split() for l in t.splitlines() if re.match(r"^\d{4} \d\d \d\d", l)]
+        if rows:
+            r = rows[-1]
+            out["ssn"] = int(r[4]) if r[4].lstrip("-").isdigit() else None
+            out["ssn_date"] = f"{r[0]}-{r[1]}-{r[2]}"
+    t = fetch("SWPC daily geomagnetic indices", f"{SWPC}/text/daily-geomagnetic-indices.txt", "text")
+    if t:
+        rows = [l for l in t.splitlines() if re.match(r"^\d{4} \d\d \d\d", l)]
+        hist = []
+        for l in rows:
+            toks = l.split()
+            fl = [i for i, x in enumerate(toks) if "." in x]
+            if fl:
+                try:
+                    hist.append((f"{toks[0]}-{toks[1]}-{toks[2]}", int(toks[fl[0] - 1])))
+                except ValueError:
+                    pass
+        if hist:
+            out["ap_hist"] = hist
+            good = [h for h in hist if h[1] >= 0]
+            if good:
+                out["ap"], out["ap_date"] = good[-1][1], good[-1][0]
+    return out
+
+
+def kp():
+    out = {}
+    d = fetch("SWPC planetary Kp (3-hour)", f"{SWPC}/products/noaa-planetary-k-index.json")
+    if d:
+        rows = []
+        if d and isinstance(d[0], list):           # old header-row format
+            hdr = d[0]
+            d = [dict(zip(hdr, r)) for r in d[1:]]
+        for r in d:
+            t = ptime(r.get("time_tag"))
+            k = r.get("Kp", r.get("kp_index"))
+            try:
+                rows.append((t, float(k)))
+            except (TypeError, ValueError):
+                pass
+        out["kp3"] = rows
+    d = fetch("SWPC planetary Kp (1-minute)", f"{SWPC}/json/planetary_k_index_1m.json")
+    if d:
+        # the 1-minute estimate restarts near 0 at each 3-hour block; use the max of the last 60 min
+        last = d[-60:]
+        out["kp_now"] = max(float(r.get("estimated_kp", r.get("kp_index", 0)) or 0) for r in last)
+        out["kp_now_time"] = ptime(d[-1]["time_tag"])
+    return out
+
+
+def xray():
+    out = {}
+    d = fetch("SWPC GOES X-ray flux", f"{SWPC}/json/goes/primary/xrays-6-hour.json")
+    if d:
+        long = [r for r in d if r.get("energy") == "0.1-0.8nm" and r.get("flux")]
+        if long:
+            out["xray_flux"] = float(long[-1]["flux"])
+            out["xray_time"] = ptime(long[-1]["time_tag"])
+            out["xray_class"] = flux_class(out["xray_flux"])
+    d = fetch("SWPC X-ray flares (7 day)", f"{SWPC}/json/goes/primary/xray-flares-7-day.json")
+    if d is not None:
+        now = datetime.now(timezone.utc)
+        fl = []
+        for r in d:
+            t = ptime(r.get("max_time") or r.get("begin_time"))
+            c = r.get("max_class")
+            if t and c:
+                fl.append((t, c))
+        out["flares_7d"] = fl
+        out["flares_24h"] = [f for f in fl if now - f[0] < timedelta(hours=24)]
+    return out
+
+
+def flux_class(f):
+    for letter, base in (("X", 1e-4), ("M", 1e-5), ("C", 1e-6), ("B", 1e-7), ("A", 1e-8)):
+        if f >= base:
+            return f"{letter}{f / base:.1f}"
+    return "A0.0"
+
+
+def class_rank(c):
+    try:
+        return "ABCMX".index(c[0]) * 10 + float(c[1:])
+    except (ValueError, IndexError):
+        return 0
+
+
+def protons():
+    d = fetch("SWPC GOES protons", f"{SWPC}/json/goes/primary/integral-protons-1-day.json")
+    out = {}
+    if d:
+        p10 = [r for r in d if r.get("energy") == ">=10 MeV" and r.get("flux") is not None]
+        if p10:
+            out["p10"] = float(p10[-1]["flux"])
+            out["p10_max24"] = max(float(r["flux"]) for r in p10)
+            out["p10_time"] = ptime(p10[-1]["time_tag"])
+    return out
+
+
+def scales():
+    d = fetch("SWPC NOAA scales", f"{SWPC}/products/noaa-scales.json")
+    out = {}
+    if d:
+        now = d.get("0", {})
+        out["R"] = int(now.get("R", {}).get("Scale") or 0)
+        out["S"] = int(now.get("S", {}).get("Scale") or 0)
+        out["G"] = int(now.get("G", {}).get("Scale") or 0)
+        today = d.get("1", {})
+        out["r12_prob"] = _int(today.get("R", {}).get("MinorProb"))
+        out["r3_prob"] = _int(today.get("R", {}).get("MajorProb"))
+        out["s1_prob"] = _int(today.get("S", {}).get("Prob"))
+    return out
+
+
+def _int(x):
+    try:
+        return int(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def solar_wind():
+    out = {}
+    m = fetch("SWPC solar wind magnetometer", f"{SWPC}/json/rtsw/rtsw_mag_1m.json", timeout=90)
+    w = fetch("SWPC solar wind plasma", f"{SWPC}/json/rtsw/rtsw_wind_1m.json", timeout=90)
+    now = datetime.now(timezone.utc)
+    if m:
+        rows = [(ptime(r["time_tag"]), r.get("bz_gsm"), r.get("bt")) for r in m
+                if r.get("active") and r.get("bz_gsm") is not None]
+        rows = [r for r in rows if r[0] and now - r[0] < timedelta(hours=24)]
+        rows.sort()
+        if rows:
+            out["bz"], out["bt"], out["mag_time"] = rows[-1][1], rows[-1][2], rows[-1][0]
+            last3 = [r[1] for r in rows if now - r[0] < timedelta(hours=3)]
+            out["bz_min3h"] = min(last3) if last3 else None
+            # minutes of Bz <= -10 nT in the last 3 hours: the storm driver
+            out["bz_south_min"] = sum(1 for b in last3 if b <= -10)
+            out["bz_series"] = [(r[0], r[1]) for r in rows[::5]]
+    if w:
+        rows = [(ptime(r["time_tag"]), r.get("proton_speed"), r.get("proton_density")) for r in w
+                if r.get("active") and r.get("proton_speed")]
+        rows = [r for r in rows if r[0] and now - r[0] < timedelta(hours=24)]
+        rows.sort()
+        if rows:
+            out["speed"], out["density"], out["wind_time"] = rows[-1][1], rows[-1][2], rows[-1][0]
+            out["speed_max3h"] = max(r[1] for r in rows if now - r[0] < timedelta(hours=3))
+    return out
+
+
+def drap(box=(37, 49.5, -97.5, -80.5)):
+    """Highest frequency (MHz) affected by 1 dB D-region absorption over Region 5."""
+    t = fetch("SWPC D-RAP", f"{SWPC}/text/drap_global_frequencies.txt", "text")
+    if not t:
+        return {}
+    out = {}
+    lons = None
+    best = 0.0
+    for line in t.splitlines():
+        if line.startswith("#"):
+            m = re.match(r"#\s+X-RAY Message\s*:\s*(.*)", line)
+            if m:
+                out["xray_msg"] = m.group(1).strip()
+            m = re.match(r"#\s+Proton Message\s*:\s*(.*)", line)
+            if m:
+                out["proton_msg"] = m.group(1).strip()
+            continue
+        if "|" not in line and line.strip() and lons is None and re.match(r"^\s+-?\d", line):
+            lons = [float(x) for x in line.split()]
+            continue
+        if "|" in line and lons:
+            lat_s, vals = line.split("|", 1)
+            try:
+                lat = float(lat_s)
+            except ValueError:
+                continue
+            if box[0] <= lat <= box[1]:
+                for lon, v in zip(lons, vals.split()):
+                    if box[2] <= lon <= box[3]:
+                        best = max(best, float(v))
+    out["haf"] = round(best, 1)
+    return out
+
+
+def aurora(lat_min=42, lat_max=50, lon_min=262, lon_max=280):
+    d = fetch("SWPC OVATION aurora", f"{SWPC}/json/ovation_aurora_latest.json", timeout=90)
+    if not d:
+        return {}
+    best = 0
+    for lon, lat, p in d.get("coordinates", []):
+        if lat_min <= lat <= lat_max and lon_min <= lon <= lon_max:
+            best = max(best, p)
+    return {"aurora_max": best, "aurora_time": ptime(d.get("Forecast Time"))}
+
+
+def forecast_3day():
+    t = fetch("SWPC 3-day forecast", f"{SWPC}/text/3-day-forecast.txt", "text")
+    if not t:
+        return {}
+    out = {"issued": None, "days": [], "kp_blocks": {}, "r12": [], "r3": [], "s1": []}
+    m = re.search(r":Issued:\s*(\d{4} \w{3} \d{1,2} \d{4}) UTC", t)
+    if m:
+        out["issued"] = datetime.strptime(m.group(1), "%Y %b %d %H%M").replace(tzinfo=timezone.utc)
+    year = out["issued"].year if out["issued"] else datetime.now(timezone.utc).year
+    lines = t.splitlines()
+    for i, l in enumerate(lines):
+        if l.startswith("NOAA Kp index breakdown"):
+            hdr = lines[i + 2].split()               # e.g. Nov 29 Nov 30 Dec 01
+            days = []
+            for j in range(0, len(hdr), 2):
+                d = datetime.strptime(f"{year} {hdr[j]} {hdr[j + 1]}", "%Y %b %d").date()
+                if out["issued"] and d < out["issued"].date() - timedelta(days=200):
+                    d = d.replace(year=year + 1)
+                days.append(d)
+            out["days"] = days
+            for k in range(i + 3, i + 11):
+                toks = lines[k].split()
+                if not toks or "UT" not in toks[0]:
+                    continue
+                h0 = int(toks[0][:2])
+                for d, v in zip(days, toks[1:]):
+                    try:
+                        out["kp_blocks"][(d.isoformat(), h0)] = float(v)
+                    except ValueError:
+                        pass
+        if l.startswith("R1-R2"):
+            out["r12"] = [_int(x.rstrip("%")) for x in l.split()[1:]]
+        if l.startswith("R3 or greater"):
+            out["r3"] = [_int(x.rstrip("%")) for x in l.split()[3:]]
+        if l.startswith("S1 or greater"):
+            out["s1"] = [_int(x.rstrip("%")) for x in l.split()[3:]]
+    m = re.search(r"Rationale: (.*?)\n\n", t, re.S)
+    out["geo_rationale"] = " ".join(m.group(1).split()) if m else ""
+    return out
+
+
+def outlook_27():
+    t = fetch("SWPC 27-day outlook", f"{SWPC}/text/27-day-outlook.txt", "text")
+    rows = []
+    if t:
+        for l in t.splitlines():
+            m = re.match(r"^(\d{4} \w{3} \d\d)\s+(\d+)\s+(\d+)\s+(\d+)", l)
+            if m:
+                d = datetime.strptime(m.group(1), "%Y %b %d").date()
+                rows.append((d, int(m.group(2)), int(m.group(3)), int(m.group(4))))
+    return rows
+
+
+def alerts():
+    d = fetch("SWPC alerts", f"{SWPC}/products/alerts.json")
+    out = []
+    if not d:
+        return out
+    now = datetime.now(timezone.utc)
+    for r in d:
+        msg = r.get("message", "").replace("\r", "")
+        t = ptime(r.get("issue_datetime"))
+        if not t:
+            continue
+        head = ""
+        for line in msg.split("\n"):
+            if re.match(r"^(ALERT|WARNING|WATCH|SUMMARY|EXTENDED WARNING|CANCEL)", line):
+                head = line.strip()
+                break
+        if not head:
+            continue
+        valid_to = None
+        m = re.search(r"Valid To: (\d{4} \w{3} \d{1,2} \d{4}) UTC", msg)
+        if m:
+            valid_to = datetime.strptime(m.group(1), "%Y %b %d %H%M").replace(tzinfo=timezone.utc)
+        m = re.search(r"Now Valid Until: (\d{4} \w{3} \d{1,2} \d{4}) UTC", msg)
+        if m:
+            valid_to = datetime.strptime(m.group(1), "%Y %b %d %H%M").replace(tzinfo=timezone.utc)
+        kind = head.split(":")[0]
+        # what is still relevant right now
+        if kind in ("WARNING", "EXTENDED WARNING") and valid_to and valid_to < now:
+            continue
+        if kind in ("ALERT", "SUMMARY") and now - t > timedelta(hours=12):
+            continue
+        if kind == "WATCH" and now - t > timedelta(hours=72):
+            continue
+        if kind == "CANCEL" or now - t > timedelta(hours=72):
+            continue
+        out.append({"time": t, "kind": kind.title(), "head": head.split(":", 1)[1].strip(),
+                    "valid_to": valid_to, "msg": msg})
+    out.sort(key=lambda a: a["time"], reverse=True)
+    return out
+
+
+# -------------------------------------------------------------------- ionosphere
+
+GIRO = "https://lgdc.uml.edu/fastchar/getbest"
+CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC"]
+
+
+def giro(ursi, hours, label=None):
+    now = datetime.now(timezone.utc)
+    q = {"ursiCode": ursi, "charName": ",".join(CHARS), "DMUF": "3000",
+         "fromDate": (now - timedelta(hours=hours)).strftime("%Y/%m/%d %H:%M:%S"),
+         "toDate": now.strftime("%Y/%m/%d %H:%M:%S")}
+    t = fetch(label or f"GIRO {ursi}", GIRO + "?" + urllib.parse.urlencode(q), "text", timeout=90)
+    if t is None:
+        return None
+    rows = []
+    for l in t.splitlines():
+        if not l or l.startswith("#"):
+            continue
+        toks = l.split()
+        if len(toks) < 2 + 2 * len(CHARS):
+            continue
+        tt = ptime(toks[0])
+        cs = _int(toks[1])
+        vals = {}
+        for i, name in enumerate(CHARS):
+            v = toks[2 + 2 * i]
+            try:
+                vals[name] = float(v)
+            except ValueError:
+                vals[name] = None
+        rows.append({"t": tt, "cs": cs, **vals})
+    return rows
+
+
+def kc2g_stations():
+    d = fetch("KC2G station list", "https://prop.kc2g.com/api/stations.json")
+    return d or []
+
+
+# ------------------------------------------------------------------- observations
+
+def wspr(sql, label):
+    url = "https://db1.wspr.live/?" + urllib.parse.urlencode({"query": sql + " FORMAT JSONCompact"})
+    d = fetch(label, url, timeout=60)
+    return d.get("data", []) if d else None
+
+
+REGION_SQL = ("((rx_lat BETWEEN 37 AND 49.5 AND rx_lon BETWEEN -97.5 AND -80.5) OR "
+              "(tx_lat BETWEEN 37 AND 49.5 AND tx_lon BETWEEN -97.5 AND -80.5))")
+
+
+# distance classes for spots: under 100 km is mostly ground wave, so it is left out
+CLS_SQL = {"nvis": "distance>=100 AND distance<500", "reg": "distance>=500 AND distance<1300",
+           "long": "distance>=1300"}
+
+
+def wspr_recent(hours=1):
+    parts = ", ".join(f"countIf({c}), uniqExactIf(tx_sign, {c})" for c in CLS_SQL.values())
+    sql = (f"SELECT band, {parts} FROM wspr.rx WHERE time > now() - INTERVAL {int(hours * 60)} MINUTE "
+           f"AND {REGION_SQL} GROUP BY band")
+    rows = wspr(sql, f"WSPR.live spots (last {int(hours * 60)} min)")
+    if rows is None:
+        return None
+    out = {}
+    for r in rows:
+        d = {}
+        for i, k in enumerate(CLS_SQL):
+            d[k] = int(r[1 + 2 * i])
+            d[k + "_tx"] = int(r[2 + 2 * i])
+        out[int(r[0])] = d
+    return out
+
+
+def wspr_window(t0, t1):
+    parts = ", ".join(f"countIf({c})" for c in CLS_SQL.values())
+    sql = (f"SELECT band, {parts} FROM wspr.rx WHERE time >= '{t0:%Y-%m-%d %H:%M:%S}' "
+           f"AND time < '{t1:%Y-%m-%d %H:%M:%S}' AND {REGION_SQL} GROUP BY band")
+    rows = wspr(sql, "WSPR.live scorecard window")
+    if rows is None:
+        return None
+    return {int(r[0]): {"nvis": int(r[1]), "reg": int(r[2]), "long": int(r[3])} for r in rows}
+
+
+def wspr_hourly(hours=24):
+    sql = (f"SELECT toStartOfHour(time) h, band, countIf(distance>=100 AND distance<1300), countIf(distance>=1300) "
+           f"FROM wspr.rx WHERE time > now() - INTERVAL {hours} HOUR AND {REGION_SQL} "
+           f"GROUP BY h, band ORDER BY h")
+    rows = wspr(sql, "WSPR.live hourly activity")
+    if rows is None:
+        return None
+    return [(ptime(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]
+
+
+# ---------------------------------------------------------------- weather (NWS/SPC)
+
+R5_STATES = ["OH", "MI", "IN", "IL", "WI", "MN"]
+
+
+def nws_alerts():
+    d = fetch("NWS active alerts", "https://api.weather.gov/alerts/active?area=" + ",".join(R5_STATES))
+    if d is None:
+        return None
+    out = []
+    for f in d.get("features", []):
+        p = f.get("properties", {})
+        ugc = p.get("geocode", {}).get("UGC", [])
+        states = sorted({u[:2] for u in ugc if u[:2] in R5_STATES})
+        out.append({"event": p.get("event"), "severity": p.get("severity"), "states": states,
+                    "ends": ptime((p.get("ends") or p.get("expires") or "")[:19]),
+                    "headline": p.get("headline")})
+    return out
+
+
+def spc_outlook(day):
+    return fetch(f"SPC day {day} convective outlook",
+                 f"https://www.spc.noaa.gov/products/outlook/day{day}otlk_cat.lyr.geojson")
+
+
+def point_in_poly(lon, lat, ring):
+    inside = False
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi + 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def spc_category(geo, lat, lon):
+    """Highest SPC categorical risk covering a point (TSTM < MRGL < SLGT < ENH < MDT < HIGH)."""
+    order = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"]
+    best = None
+    if not geo:
+        return None
+    for f in geo.get("features", []):
+        lab = f.get("properties", {}).get("LABEL")
+        if lab not in order:
+            continue
+        g = f.get("geometry") or {}
+        polys = g.get("coordinates", [])
+        if g.get("type") == "Polygon":
+            polys = [polys]
+        for poly in polys:
+            if poly and point_in_poly(lon, lat, poly[0]):
+                if best is None or order.index(lab) > order.index(best):
+                    best = lab
+    return best
