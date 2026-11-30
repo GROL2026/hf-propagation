@@ -17,9 +17,9 @@ An HF propagation report, refreshed every hour, for operators in Michigan, Ohio,
 
 ## How it runs
 
-`.github/workflows/report.yml` runs `gen/build.py` at 7 minutes past every hour (GitHub may start it late when busy). The script builds once per hour; the 7 AM and 7 PM ET updates are also saved to the archive. A manual run (Actions → HF report → Run workflow) always builds.
+`.github/workflows/report.yml` runs `gen/build.py` at 7 minutes past every hour (GitHub may start it late when busy). The script builds once per hour into `_site/`, and the workflow publishes that folder straight to GitHub Pages; only `data/latest.json` and `data/history.json` (the scorecard's 3-day memory) are committed back. A manual run (Actions → HF report → Run workflow) always builds.
 
-`gen/build.py` writes `index.html`, `data/latest.json`, `data/history.json` and `archive/` (7 AM and 7 PM reports, 60 days kept). Standard-library Python only; no packages to install.
+Standard-library Python only; no packages to install.
 
 | File | Purpose |
 |---|---|
@@ -27,6 +27,7 @@ An HF propagation report, refreshed every hour, for operators in Michigan, Ohio,
 | `gen/physics.py` | Sun position, path MUF scaling, band rules. |
 | `gen/charts.py` | SVG charts. |
 | `gen/build.py` | Analysis and HTML. |
+| `gen/about.html` | The "How this report is made" section (edit freely). |
 | `assets/` | Stylesheet and the live-update script. |
 
 Run locally: `python3 gen/build.py --force`
