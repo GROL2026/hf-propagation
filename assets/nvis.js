@@ -100,7 +100,7 @@
       var ns = netScore(h).map(function (s, i) { return { n: s.n, fi: s.fi, i: i }; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; });
       var top = ns[0];
       var weak = regionC.map(function (c) { return { c: c, r: relU(c, h, top.fi) }; }).sort(function (a, b) { return a.r - b.r; }).slice(0, 2);
-      return '<div class="netcard"><div class="nt">C2 net · ' + etFmtL.format(hDate(h)) + " · " + zLabel(h) + "</div>" +
+      return '<div class="netcard"><div class="nt">Net · ' + etFmtL.format(hDate(h)) + " · " + zLabel(h) + "</div>" +
         '<div class="nb">' + (top.n ? rLabel(RANGES[top.i]) + " MHz" : "No single range") + "</div>" +
         "<div>" + top.n + " of " + regionC.length + " pairs at 80%+ (best at " + fmtF(F[top.fi]) + " MHz)</div>" +
         "<ol>" + ns.slice(1, 3).filter(function (s) { return s.n > 0; }).map(function (s) { return "<li>" + rLabel(RANGES[s.i]) + " MHz · " + s.n + " pairs</li>"; }).join("") + "</ol>" +
