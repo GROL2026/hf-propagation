@@ -117,7 +117,9 @@ def ionosphere(R, now):
             "station": {"code": code, "name": name, "lat": slat, "lon": slon},
             "primary": code == R["iono"][0] and not stale, "stale": stale or latest is None,
             "shifted": shifted, "shift_h": shift_h, "dist_km": dist,
-            "approx": shifted or dist > 1000,
+            "approx": shifted or dist > 1000, "backup": code.startswith("GT"),
+            "src": "NOAA GloTEC (GPS-derived backup)" if code.startswith("GT") else f"the {name} ionosonde",
+            "at": "from NOAA GloTEC (backup)" if code.startswith("GT") else f"at {name}",
             "last_any": last_any[-1] if last_any else None,
             "hour_range": (min(r["foF2"] for r in hour), max(r["foF2"] for r in hour)) if hour else None}
 
@@ -285,10 +287,12 @@ def region_banners(R, sc, xr, pr, haf, au, iono, obs, wx_alerts, spc1):
     io = iono
     if io["stale"]:
         la = io.get("last_any")
-        b.append(("info", "No fresh ionosonde reading", f"None of this region's ionosondes has a usable reading in the last 2 hours (last: {etd(la['t']) if la else 'unknown'}). Band guidance uses the 3-day typical values for this hour."))
+        b.append(("info", "No fresh ionosphere reading", f"Neither this region's ionosondes nor the NOAA GloTEC backup has a usable reading in the last 2 hours (last: {etd(la['t']) if la else 'unknown'}). Band guidance uses the 3-day typical values for this hour."))
     elif io["approx"]:
         how = f", shifted {abs(io['shift_h']):.1f} h to this region's local solar time" if io["shifted"] else ""
         b.append(("info", "Approximate ionosphere", f"The nearest working ionosonde is {io['station']['name']}, about {io['dist_km'] / 1.609:,.0f} mi from the region's center{how}. Band calls here are approximate; the WSPR counts show what is really getting through."))
+    elif io.get("backup"):
+        b.append(("info", "Backup ionosphere data", "None of this region's ionosondes has a usable reading in the last 2 hours, so band guidance uses the backup: NOAA GloTEC, a GPS-derived ionosphere estimate updated every 10 minutes. It usually agrees with ionosondes within about 0.5 MHz on foF2, and can read high at night."))
     return b
 
 
@@ -702,7 +706,7 @@ def build_region(R, sh, hist, now, slot_id):
                + (f", foF2 {cur['foF2']:.1f} MHz" if cur.get("foF2") else "") + ("" if not iono["approx"] else " (approx.)") + ".")
     if sh["kp12"] is not None:
         summary += f" Forecast Kp max next 12 h: {sh['kp12']:.0f}" + (" — storm expected." if sh["kp12"] >= 5 else ".")
-    hero_sub = (f"{day} in Region {n}." + (f" foF2 {cur['foF2']:.1f} MHz at {iono['station']['name']}" + (" (approx.)" if iono["approx"] else "") + "." if cur.get("foF2") else "")
+    hero_sub = (f"{day} in Region {n}." + (f" foF2 {cur['foF2']:.1f} MHz {iono['at']}" + (" (approx.)" if iono["approx"] else "") + "." if cur.get("foF2") else "")
                 + (f" Forecast Kp max next 12 h: {sh['kp12']:.0f}" + (" — storm expected." if sh["kp12"] >= 5 else ".") if sh["kp12"] is not None else ""))
 
     sun = []
@@ -725,7 +729,7 @@ def build_region(R, sh, hist, now, slot_id):
     scored = [r["score"] for r in reps[-48:] if r.get("score")]
     score_hist = (round(100 * sum(s["hit"] for s in scored) / max(1, sum(s["tot"] for s in scored))), len(scored)) if len(scored) >= 2 else None
 
-    region_chips = [("foF2 · " + iono["station"]["name"].split(",")[0], f"{cur['foF2']:.1f}" if cur.get("foF2") else "—",
+    region_chips = [("foF2 · " + ("GloTEC backup" if iono["backup"] else iono["station"]["name"].split(",")[0]), f"{cur['foF2']:.1f}" if cur.get("foF2") else "—",
                      "MHz" + (" · approx." if iono["approx"] else "")),
                     ("MUF(3000)", f"{cur['MUF(D)']:.1f}" if cur.get("MUF(D)") else "—", "MHz, ~1,900 mi hop"),
                     ("Absorption", f"{dr['haf']:.0f} MHz" if dr["haf"] >= 1 else "none", "D-RAP, highest affected"),
@@ -770,7 +774,7 @@ def build_region(R, sh, hist, now, slot_id):
     approx_note = (f" <b>Approximate:</b> {escape(iono['station']['name'])} is about {iono['dist_km'] / 1.609:,.0f} mi from the region"
                    + (f" and its readings are shifted {abs(iono['shift_h']):.1f} h to local solar time" if iono["shifted"] else "") + "." if iono["approx"] else "")
     a(f'''</tbody></table></div>
-<p class="note">Predicted from the {escape(iono['station']['name'])} ionosonde (foF2 {f"{cur['foF2']:.1f} MHz" if cur.get('foF2') else '—'}, MUF(3000) {f"{cur['MUF(D)']:.1f} MHz" if cur.get('MUF(D)') else '—'}), sun angle, D-region absorption and Kp.{approx_note} The small number is <b>WSPR spots in the last hour</b> on paths touching the region at that distance (ground wave under 60 mi excluded) — what is actually getting through. On regional and long paths, a band the model calls closed but heard from 6+ different stations is shown open. Treat in-state counts on 20 m and up with care: WSPR also picks up ground wave, scatter and high-altitude balloons.</p></section>''')
+<p class="note">Predicted from {escape(iono['src'])} (foF2 {f"{cur['foF2']:.1f} MHz" if cur.get('foF2') else '—'}, MUF(3000) {f"{cur['MUF(D)']:.1f} MHz" if cur.get('MUF(D)') else '—'}), sun angle, D-region absorption and Kp.{approx_note} The small number is <b>WSPR spots in the last hour</b> on paths touching the region at that distance (ground wave under 60 mi excluded) — what is actually getting through. On regional and long paths, a band the model calls closed but heard from 6+ different stations is shown open. Treat in-state counts on 20 m and up with care: WSPR also picks up ground wave, scatter and high-altitude balloons.</p></section>''')
 
     a('<section class="card"><h2>Next 12 hours <span class="muted small">regional paths, 300–800 mi</span></h2><div class="tablewrap"><table class="bands"><thead><tr><th>Band</th>')
     for w in windows:
@@ -793,15 +797,24 @@ def build_region(R, sh, hist, now, slot_id):
     cs = lt.get("cs")
     conf = "manual scaling" if cs == 999 else (f"{cs}% ({'good' if cs >= 70 else 'fair' if cs >= 40 else 'low'})" if cs is not None and cs >= 0 else "unknown")
     hr = iono["hour_range"]
-    a(f'<section class="card"><h2>Ionosphere (measured) <span class="muted small">{escape(iono["station"]["name"])} ionosonde · GIRO</span></h2><div class="tiles">')
+    if iono["backup"]:
+        a('<section class="card"><h2>Ionosphere (GPS-derived) <span class="muted small">NOAA GloTEC · backup, no ionosonde reading</span></h2><div class="tiles">')
+    else:
+        a(f'<section class="card"><h2>Ionosphere (measured) <span class="muted small">{escape(iono["station"]["name"])} ionosonde · GIRO</span></h2><div class="tiles">')
     for labl, key, unit in (("foF2", "foF2", " MHz"), ("MUF(3000)", "MUF(D)", " MHz"), ("hmF2", "hmF2", " km"), ("foE", "foE", " MHz"), ("foEs", "foEs", " MHz"), ("TEC", "TEC", " TECU")):
         v = lt.get(key)
         a(f'<div class="tile"><div class="tl">{labl}</div><div class="tv">{(f"{v:.1f}" if isinstance(v, float) else "—")}<span class="u">{unit if v else ""}</span></div></div>')
     shift_txt = (f" Readings are shifted {abs(iono['shift_h']):.1f} h to Region {n}'s local solar time (the station is {iono['dist_km'] / 1.609:,.0f} mi away)." if iono["shifted"]
                  else (f" The station is {iono['dist_km'] / 1.609:,.0f} mi from the region's center." if iono["approx"] else ""))
     t_obs = lt.get("t_obs", lt.get("t"))
-    a(f'</div><p class="note">Reading {etd(t_obs)} {TZL} ({ago(t_obs, now)}), autoscaling confidence {conf}.'
-      + (f' In the last hour foF2 ranged {hr[0]:.1f}–{hr[1]:.1f} MHz.' if hr else "") + shift_txt + ' foE / foF1 read “—” at night.</p>')
+    if iono["backup"]:
+        a(f'</div><p class="note">Estimate for {etd(t_obs)} {TZL} ({ago(t_obs, now)}) at the region\'s center, from NOAA SWPC\'s GloTEC: GPS signals '
+          'from ground receivers and satellites, combined with the IRI model every 10 minutes. It is the backup when none of the '
+          'region\'s ionosondes has a reading in the last 2 hours. foF2 comes from GloTEC\'s peak density and MUF(3000) from its peak height. '
+          'foE and foEs are not available from GloTEC.</p>')
+    else:
+        a(f'</div><p class="note">Reading {etd(t_obs)} {TZL} ({ago(t_obs, now)}), autoscaling confidence {conf}.'
+          + (f' In the last hour foF2 ranged {hr[0]:.1f}–{hr[1]:.1f} MHz.' if hr else "") + shift_txt + ' foE / foF1 read “—” at night.</p>')
     a(chart_iono)
     a('<p class="note">foF2 sets the highest NVIS band; MUF(3000) is the limit for a ~1,900 mi hop. Dotted lines mark the 80 m, 40 m and 20 m bands.</p>')
     a('''<figure class="map"><img id="kc2g" src="https://prop.kc2g.com/renders/current/mufd-normal-now.svg" alt="Map of current MUF(3000) over North America and the world from KC2G" loading="lazy">
@@ -855,7 +868,7 @@ def build_region(R, sh, hist, now, slot_id):
     hist[str(n)]["reports"] = reps[-HISTORY_KEEP:]
     summ = {"id": n, "nick": R["nick"], "hub": hub[0], "states": R["states"], "rating": word, "reasons": reasons,
             "best": {"nvis": nb, "regional": rb, "long": lb}, "step": band_step(rb),
-            "ionosonde": iono["station"]["name"], "approx": iono["approx"], "stale": iono["stale"],
+            "ionosonde": iono["station"]["name"], "approx": iono["approx"], "stale": iono["stale"], "backup": iono["backup"],
             "foF2": lt.get("foF2"), "MUF3000": lt.get("MUF(D)"),
             "banners": [b[1] for b in bans if b not in sh["space_banners"]], "day": day,
             "score": score_hist[0] if score_hist else None}
@@ -917,7 +930,7 @@ def build_overview(sh, summaries, now, slot_id):
         a(f'''<a class="rcard v-{s_["rating"].lower()}" href="/r{s_["id"]}/">
 <div class="rc-top"><span class="rc-num">{s_["id"]}</span><span class="rc-name">{escape(s_["nick"])}<span class="muted small"> · {escape(", ".join(s_["states"]))}</span></span><span class="rc-word">{s_["rating"]}</span></div>
 <div class="rc-bands"><div><span class="muted small">in-state</span><b>{b["nvis"] or "—"}</b></div><div><span class="muted small">regional</span><b>{b["regional"] or "—"}</b></div><div><span class="muted small">long haul</span><b>{b["long"] or "—"}</b></div></div>
-<div class="muted small">{escape(s_["day"])} · ionosonde {io}{f" · scorecard {s_['score']}%" if s_["score"] is not None else ""}</div>{f'<div class="tags">{tags}</div>' if tags else ""}
+<div class="muted small">{escape(s_["day"])} · {"backup" if s_.get("backup") else "ionosonde"} {io}{f" · scorecard {s_['score']}%" if s_["score"] is not None else ""}</div>{f'<div class="tags">{tags}</div>' if tags else ""}
 </a>''')
     a('</section>')
     a('<h2 class="sect">Space weather</h2>')
