@@ -161,7 +161,20 @@
     } catch (e) {}
   }
 
+  // First visit only: a one-time welcome screen (assets/welcome.js). Visitors who already opened a region page
+  // count as returning. Add ?welcome to any page address to show it again.
+  function welcome() {
+    try {
+      var force = /[?&]welcome\b/.test(location.search);
+      if (!force && (localStorage.getItem("hf-welcome") || localStorage.getItem("hf-region"))) return;
+      var s = document.createElement("script");
+      s.src = "/assets/welcome.js";
+      document.head.appendChild(s);
+    } catch (e) { /* no storage: skip rather than show it on every visit */ }
+  }
+
   function tick() { swpc(); wspr(); newer(); }
+  welcome();
   remember();
   suntabs();
   try { night(); setInterval(night, 60 * 1000); } catch (e) {}
