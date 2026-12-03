@@ -7,7 +7,7 @@
   var GOOD = 0.8;
   var mode = "voice", watts = 100, fromCity = "All", mapTx, mapF = 1, mapH;
   var F, NF, HRS, RI, regionC, genHour, etOff;
-  var TZ = "America/New_York";
+  var TZ = "America/New_York", TZN = "Eastern", TZA = "ET";   // replaced by the region's own zone in start()
   var etFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric" });
   var etFmtL = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" });
   function $(id) { return document.getElementById(id); }
@@ -120,7 +120,7 @@
     });
     s += '<rect class="nowcol" x="' + (L + 1) + '" y="' + T + '" width="' + (cw - 2) + '" height="' + (ch * nR) + '"/>';
     RANGES.forEach(function (r, ri) { s += '<text x="' + (L - 6) + '" y="' + (T + (nR - 1 - ri) * ch + 15) + '" text-anchor="end">' + rLabel(r) + " MHz</text>"; });
-    $("window").innerHTML = s + '<text x="' + L + '" y="' + (H - 2) + '">Eastern time →</text></svg>';
+    $("window").innerHTML = s + '<text x="' + L + '" y="' + (H - 2) + '">' + TZN + " time →</text></svg>";
   }
 
   function pathOpts() {
@@ -149,7 +149,7 @@
     s += '<rect class="nowcol" x="' + (L + 1) + '" y="' + T + '" width="' + (cw - 2) + '" height="' + (ch * NF) + '"/>';
     s += '<polyline class="muf" points="' + pts.join(" ") + '"/>';
     for (var i = 0; i < NF; i++) if (F[i] % 1 === 0) s += '<text x="' + (L - 6) + '" y="' + (T + (NF - 1 - i) * ch + 9) + '" text-anchor="end">' + F[i] + "</text>";
-    $("pathmap").innerHTML = s + '<text x="' + (L - 6) + '" y="10" text-anchor="end">MHz</text><text x="' + L + '" y="' + (H - 2) + '">Eastern time →</text></svg>';
+    $("pathmap").innerHTML = s + '<text x="' + (L - 6) + '" y="10" text-anchor="end">MHz</text><text x="' + L + '" y="' + (H - 2) + '">' + TZN + " time →</text></svg>";
     var cols = HRS.filter(function (h, k) { return k % 2 === 0; }), bests = cols.map(function (h) { return best(c, h); });
     var t = "<thead><tr><th></th>" + cols.map(function (h, j) { return "<th>" + (j === 0 ? "now" : etLabel(h)) + "</th>"; }).join("") + "</tr></thead><tbody>";
     t += "<tr><th>Best MHz</th>" + bests.map(function (b) { return "<td>" + (b[1] >= .1 ? fmtF(F[b[0]]) : "—") + "</td>"; }).join("") + "</tr>";
@@ -212,7 +212,7 @@
     for (var e = 0; e < 24; e += 3) s += '<text class="tick" x="' + x(e) + '" y="' + (Hh - 8) + '" text-anchor="middle">' + (e === 0 ? "12a" : e < 12 ? e + "a" : e === 12 ? "12p" : (e - 12) + "p") + "</text>";
     function line(obj) { return Object.keys(obj).map(function (h) { return [etH(+h), obj[h]]; }).sort(function (p, q) { return p[0] - q[0]; }).map(function (p) { return x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1); }).join(" "); }
     s += '<polyline class="line-mod" points="' + line(b.model) + '"/><polyline class="line-tun" points="' + line(b.tuned) + '"/>';
-    Object.keys(b.obs).forEach(function (h) { s += '<circle class="line-obs" cx="' + x(etH(+h)).toFixed(1) + '" cy="' + y(b.obs[h]).toFixed(1) + '" r="3.5"><title>' + etH(+h) + ":00 ET measured " + b.obs[h] + " MHz</title></circle>"; });
+    Object.keys(b.obs).forEach(function (h) { s += '<circle class="line-obs" cx="' + x(etH(+h)).toFixed(1) + '" cy="' + y(b.obs[h]).toFixed(1) + '" r="3.5"><title>' + etH(+h) + ":00 " + TZA + " measured " + b.obs[h] + " MHz</title></circle>"; });
     el.innerHTML = s + '<text class="tick" x="' + L + '" y="' + T + '">MHz</text></svg>';
     var keysO = Object.keys(b.obs);
     function m(f) { return (keysO.reduce(function (p, h) { return p + Math.abs(f[h] - b.obs[h]); }, 0) / keysO.length).toFixed(1); }
@@ -233,7 +233,7 @@
       "<b>Above the MUF:</b> VOACAP still gives some reliability to frequencies just above a path's MUF, and tends to be optimistic there. The planner, the best-frequency picks and the coverage map count a frequency only when it is at or below that path's MUF on most days. Striped cells in the table show VOACAP's raw number for those.",
       "<b>Not modeled:</b> ground wave (paths under about 30–50 km), sporadic E, local noise sources, and storms or flare absorption that start after the last ionosonde reading. NOAA's absorption reading is shown at the top.",
       "<b>Public page:</b> frequencies appear only as MHz ranges and 0.5 MHz steps. No MARS channel frequencies are shown.",
-      "<b>Model:</b> VOACAP method 30 with CCIR coefficients, run with voacapl (the Linux port) in the site's hourly build. This hour's run: " + etFmtL.format(new Date(D.generated)) + " ET."
+      "<b>Model:</b> VOACAP method 30 with CCIR coefficients, run with voacapl (the Linux port) in the site's hourly build. This hour's run: " + etFmtL.format(new Date(D.generated)) + " " + TZA + "."
     ];
     $("assume").innerHTML = items.map(function (i) { return "<li>" + i + "</li>"; }).join("");
   }
@@ -247,6 +247,13 @@
 
   function start(data) {
     D = data; STATES = D.states || [];
+    TZ = D.tz || TZ;
+    TZN = { "America/New_York": "Eastern", "America/Chicago": "Central", "America/Denver": "Mountain",
+      "America/Phoenix": "Mountain", "America/Los_Angeles": "Pacific", "America/Anchorage": "Alaska" }[TZ] || "Local";
+    etFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric" });
+    etFmtL = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit" });
+    var zp = new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "short" }).formatToParts(new Date(D.generated)).filter(function (p) { return p.type === "timeZoneName"; })[0];
+    TZA = zp ? zp.value : TZN;
     F = D.freqs; NF = F.length;
     HRS = []; for (var k = 0; k < 24; k++) HRS.push((D.nowH + k) % 24);
     RI = RANGES.map(function (r) { var o = []; F.forEach(function (f, i) { if (f >= r[0] && (f < r[1] || (r[1] === 16 && f === 16))) o.push(i); }); return o; });
@@ -255,7 +262,7 @@
     var hh = +new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(genHour);
     etOff = (hh - genHour.getUTCHours() + 24) % 24;
     mapTx = D.cities[0]; mapH = D.nowH;
-    $("nv-fresh").textContent = "re-run every hour · this run " + etFmtL.format(new Date(D.generated)) + " ET";
+    $("nv-fresh").textContent = "re-run every hour · this run " + etFmtL.format(new Date(D.generated)) + " " + TZA;
     seg("mode", function (v) { mode = v; }); seg("power", function (v) { watts = +v; });
     keys(); pathOpts(); mapControls(); tuneChart(); assumptions(); all();
   }
