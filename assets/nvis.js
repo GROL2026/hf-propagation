@@ -53,6 +53,8 @@
     var html = "Reliability " + steps.map(function (s) { return '<span class="k rc' + s[0] + '">' + s[1] + "</span>"; }).join("");
     document.querySelectorAll("[data-key]").forEach(function (e) { e.innerHTML = html; });
   }
+  // where the tuning data came from: an ionosonde, or the NOAA GloTEC backup (GPS-derived) when none had a fresh reading
+  function srcName(t) { return t.backup ? "NOAA GloTEC backup" : short(t.name) + " ionosonde"; }
   function stationTxt() { return (mode === "voice" ? "voice" : "data") + ", " + (watts >= 1000 ? "1 kW" : watts + " W") + ", " + feet + " ft dipole"; }
 
   // ---------------------------------------------------------------- My station (remembered in this browser)
@@ -91,7 +93,8 @@
     var ns = netScore(now), bi = topRange(ns), hc = homeC();
     var devTxt = t ? (Math.abs(dev) < 5 ? "close to VOACAP's normal for this hour" :
       "<b>" + Math.abs(dev) + "% " + (dev < 0 ? "below" : "above") + "</b> VOACAP's normal for " + monthName() + " at this hour") : "";
-    var first = t ? "The ionosphere over the region is running " + devTxt + "." : "Not tuned this hour (no fresh ionosonde reading), so the numbers are plain VOACAP.";
+    var first = t ? "The ionosphere over the region is running " + devTxt + "." + (t.backup ? " No ionosonde near the region has a fresh reading, so this hour is tuned to the NOAA GloTEC backup (GPS-derived)." : "")
+      : "Not tuned this hour (no fresh ionosonde or backup reading), so the numbers are plain VOACAP.";
     var second;
     if (home && hc.length) {
       var hs = scoreSet(hc, now), hb = topRange(hs);
@@ -104,7 +107,7 @@
     if (home && hc.length) { var hs2 = scoreSet(hc, now), hb2 = topRange(hs2); bestTile = ["Best from " + esc(short(home)), rLabel(RANGES[hb2]), "MHz", hs2[hb2].n + "/" + hc.length + " cities ≥80%"]; }
     else bestTile = ["Best range now", rLabel(RANGES[bi]), "MHz", ns[bi].n + "/" + regionC.length + " pairs ≥80%"];
     var tiles = [
-      [(t ? esc(short(t.name)) : "Ionosonde") + " foF2", t ? t.fof2.toFixed(2) : "—", "MHz", t ? "measured " + etFmtL.format(new Date(t.obs_time)) : "no fresh reading"],
+      [(t ? (t.backup ? "GloTEC backup" : esc(short(t.name))) : "Ionosonde") + " foF2", t ? t.fof2.toFixed(2) : "—", "MHz", t ? (t.backup ? "GPS-derived " : "measured ") + etFmtL.format(new Date(t.obs_time)) : "no fresh reading"],
       ["MUF(3000)", t ? t.muf3000.toFixed(1) : "—", "MHz", "3000 km path"],
       ["Ionosphere vs normal", t ? (dev > 0 ? "+" : "") + dev : "—", t ? "%" : "", t ? "tuning applied now" : "not tuned"],
       bestTile,
@@ -279,7 +282,8 @@
   }
   function tuneChart() {
     var t = D.tune, el = $("tunechart");
-    if (!t || !t.by_d || !t.by_d["400"]) { el.innerHTML = '<p class="muted">No fresh ionosonde data this hour, so the page shows plain VOACAP.</p>'; $("tunenote").textContent = ""; return; }
+    if (!t || !t.by_d || !t.by_d["400"]) { el.innerHTML = '<p class="muted">No fresh ionosonde or backup data this hour, so the page shows plain VOACAP.</p>'; $("tunenote").textContent = ""; return; }
+    if (t.backup) $("tune-title").textContent = "Tuning check: 400 km MUF from the GloTEC backup";
     var b = t.by_d["400"], W = 640, Hh = 230, L = 36, R = 10, T = 10, B = 28;
     function etH(h) { return (h + etOff + 24) % 24; }
     var vals = [].concat(Object.values(b.obs), Object.values(b.model), Object.values(b.tuned));
@@ -296,7 +300,7 @@
     var keysO = Object.keys(b.obs);
     function m(f) { return (keysO.reduce(function (p, h) { return p + Math.abs(f[h] - b.obs[h]); }, 0) / keysO.length).toFixed(1); }
     var night = t.fof2_obs ? Math.min.apply(null, Object.values(t.fof2_obs)) : null;
-    $("tunenote").textContent = "Over the last 3 days, standard VOACAP missed the " + short(t.name) + " ionosonde by " + m(b.model) +
+    $("tunenote").textContent = "Over the last 3 days, standard VOACAP missed the " + srcName(t) + " by " + m(b.model) +
       " MHz on average; the active prediction misses by " + m(b.tuned) + " MHz." +
       (night ? " The lowest hourly foF2 was about " + night.toFixed(1) + " MHz, which is why the lowest frequencies matter most late at night." : "");
   }
@@ -312,7 +316,7 @@
     var ns = netScore(now), bi = topRange(ns), hc = homeC();
     L.push("REGION " + D.region + " HF CONDITIONS " + dtg(new Date(D.generated)));
     L.push("VOACAP ACTIVE PREDICTION. PREDICTION, NOT MEASUREMENT.");
-    if (t) L.push("TUNED TO " + upr(t.name.replace(",", "")) + " IONOSONDE. FOF2 " + t.fof2.toFixed(1) + " MHZ AT " + dtg(new Date(t.obs_time)).slice(2, 7) + ". IONOSPHERE " + Math.abs(dev) + " PCT " + (dev < 0 ? "BELOW" : "ABOVE") + " NORMAL.");
+    if (t) L.push("TUNED TO " + (t.backup ? "NOAA GLOTEC BACKUP, NO IONOSONDE READING" : upr(t.name.replace(",", "")) + " IONOSONDE") + ". FOF2 " + t.fof2.toFixed(1) + " MHZ AT " + dtg(new Date(t.obs_time)).slice(2, 7) + ". IONOSPHERE " + Math.abs(dev) + " PCT " + (dev < 0 ? "BELOW" : "ABOVE") + " NORMAL.");
     else L.push("NOT TUNED THIS HOUR, NO FRESH IONOSONDE READING.");
     L.push("STATION ASSUMED: " + upr(stationTxt()) + ".");
     L.push("NOW: " + rLabel(RANGES[bi]).replace("–", "-") + " MHZ BEST, " + ns[bi].n + " OF " + regionC.length + " CITY PAIRS AT 80 PCT OR BETTER.");
@@ -346,12 +350,13 @@
   function assumptions() {
     var t = D.tune;
     var items = [
-      "<b>What \"active\" means:</b> VOACAP is re-run every hour. Each run starts from a sunspot number of " + D.ssn + ", converted from today's 10.7 cm solar flux (" + Math.round(D.sfi) + "). VOACAP's foF2 is then multiplied hour by hour so its predicted MUF matches what " + (t ? "the " + esc(t.name) + " ionosonde" : "the region's ionosonde") + " measured: 3-day medians for each hour, worked out separately for 400 km and 3000 km paths and blended by path length. The newest reading also nudges the next few hours.",
+      "<b>What \"active\" means:</b> VOACAP is re-run every hour. Each run starts from a sunspot number of " + D.ssn + ", converted from today's 10.7 cm solar flux (" + Math.round(D.sfi) + "). VOACAP's foF2 is then multiplied hour by hour so its predicted MUF matches what " + (t ? (t.backup ? "the NOAA GloTEC backup" : "the " + esc(t.name) + " ionosonde") : "the region's ionosonde") + " measured: 3-day medians for each hour, worked out separately for 400 km and 3000 km paths and blended by path length. The newest reading also nudges the next few hours.",
       "<b>Station:</b> half-wave horizontal dipole, resonant on each frequency, over average ground, 100 W, normally 25 ft (7.6 m) high at both ends. In My station, power shifts every signal-to-noise ratio by the same number of dB, and a 15 ft or 40 ft antenna is computed by VOACAP for your end of each path (the other end stays 25 ft). The coverage map always uses 25 ft.",
       "<b>Noise:</b> residential man-made noise (−145 dBW/Hz at 3 MHz) plus VOACAP's atmospheric and galactic noise. A quiet rural station will do better than shown, and a noisy one worse.",
       "<b>Reliability:</b> VOACAP's chance the signal-to-noise ratio meets the requirement on a given day, from its median and day-to-day spread. Voice needs 48 dB-Hz; data needs 40 dB-Hz.",
       "<b>Above the MUF:</b> VOACAP still gives some reliability to frequencies just above a path's MUF, and tends to be optimistic there. The planner, the best-frequency picks and the coverage map count a frequency only when it is at or below that path's MUF on most days. Striped cells in the table show VOACAP's raw number for those.",
       "<b>Scorecard:</b> a band counts as predicted open when at least half the region's 100–1300 km city pairs would carry a signal at WSPR level (about 20 dB-Hz at 100 W, equivalent to a 5 W WSPR beacon decoded at −28 dB). Results for the last 7 days are kept with the site's data.",
+      "<b>Backup:</b> when no ionosonde near the region has a reading in the last 2 hours, the tuning uses NOAA GloTEC instead: a GPS-derived estimate of the ionosphere, updated every 10 minutes and independent of the ionosonde network. It usually agrees with ionosondes within about 0.5 MHz on foF2, and can read high at night.",
       "<b>Not modeled:</b> ground wave (paths under about 30–50 km), sporadic E, local noise sources, and storms or flare absorption that start after the last ionosonde reading. NOAA's absorption reading is shown at the top.",
       "<b>Public page:</b> frequencies appear only as MHz ranges and 0.5 MHz steps. No MARS channel frequencies are shown. My station settings stay in your browser and are never sent anywhere.",
       "<b>Model:</b> VOACAP method 30 with CCIR coefficients, run with voacapl (the Linux port) in the site's hourly build. This hour's run: " + etFmtL.format(new Date(D.generated)) + " " + TZA + "."
