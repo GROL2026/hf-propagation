@@ -25,6 +25,7 @@ import physics as P
 # Regions with the active prediction page, and their net times (local hours).
 # A region without "nets" gets the page without net cards.
 ENABLED = {
+    1: {},
     3: {},
     5: {"nets": ("America/New_York", [8, 20])},
 }
