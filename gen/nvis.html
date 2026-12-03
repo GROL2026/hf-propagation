@@ -1,0 +1,69 @@
+<div id="nv-app">
+<section class="card nv-hero">
+  <div class="nv-kick"><span class="vbadge">VOACAP active prediction</span> <span class="muted small" id="nv-fresh">re-run every hour</span></div>
+  <h1 class="nv-title">Region {{N}} NVIS planner</h1>
+  <p class="nv-what"><b>This is a prediction, not a measurement.</b> Standard VOACAP charts use a monthly-average ionosphere. This one is
+    <b>re-run every hour</b> and adjusted to what the ionosonde over the region actually measured, so it reflects today's ionosphere.
+    It predicts the chance a contact works between {{NICK}} cities with a typical MARS station: a 25 ft NVIS dipole at 100 W.</p>
+  <p class="lead" id="lead"></p>
+  <div class="tiles" id="tiles"></div>
+  <div class="controls">
+    <div><span class="clab">Mode</span><span class="seg" id="mode"><button data-v="voice" class="on">Voice (SSB)</button><button data-v="data">Data</button></span></div>
+    <div><span class="clab">Power</span><span class="seg" id="power"><button data-v="20">20 W</button><button data-v="100" class="on">100 W</button><button data-v="400">400 W</button><button data-v="1000">1 kW</button></span></div>
+  </div>
+  <p class="note" id="modenote"></p>
+</section>
+
+<h2 class="sect">Right now</h2>
+<section class="card">
+  <h2>Chance of a usable contact, by frequency range</h2>
+  <div class="chiprow" id="from"></div>
+  <div class="tablewrap"><table class="mx" id="matrix"></table></div>
+  <div class="relkey" data-key></div>
+  <p class="note">Each cell is the best VOACAP reliability at any frequency in that range: the share of days in this season a contact would meet the required signal-to-noise. The outlined cell is the best range for that path. <b>Striped cells</b> are above the path's MUF: VOACAP gives them a number, but it tends to be optimistic there, so the planner never recommends them. Ranges are MHz only. No MARS channels are shown.</p>
+</section>
+
+<h2 class="sect">Net planner</h2>
+<section class="card">
+  <h2>One frequency for the whole region</h2>
+  <div class="netcards" id="netcards"></div>
+  <h3 id="win-title">Next 24 hours: how many city pairs one frequency serves at 80% or better</h3>
+  <div class="hscroll" id="window"></div>
+  <div class="relkey" data-key></div>
+  <p class="note">For each hour and range, the count is the most city pairs any single frequency in that range serves at 80% reliability or better. Only frequencies at or below each path's MUF count. That's the number to look at when choosing a net channel. Dashed columns are the C2 nets (0800 and 2000 Eastern). Orange marks now.</p>
+</section>
+
+<h2 class="sect">Path explorer</h2>
+<section class="card">
+  <div class="controls" style="margin-top:0"><div><span class="clab">Path</span><select id="path" aria-label="Path"></select></div></div>
+  <div class="hscroll" id="pathmap" style="margin-top:10px"></div>
+  <div class="legend"><span class="li"><span class="sw" style="background:var(--s2);height:3px"></span>Highest usable frequency for this path (tuned MUF)</span><span class="li"><span class="sw" style="border:1.5px dashed var(--ink);background:none"></span>C2 net hour</span></div>
+  <div class="relkey" data-key></div>
+  <h3>Best frequency through the day</h3>
+  <div class="tablewrap"><table class="besttab" id="besttab"></table></div>
+</section>
+
+<h2 class="sect">Coverage map</h2>
+<section class="card">
+  <div class="controls" style="margin-top:0">
+    <div><span class="clab">Station at</span><select id="maptx" aria-label="Station location"></select></div>
+    <div><span class="clab">Frequency</span><span class="seg" id="mapf"></span></div>
+    <div><span class="clab">Time</span><span class="seg" id="maph"></span></div>
+  </div>
+  <div class="mapwrap" id="covmap" style="margin-top:10px"></div>
+  <div class="relkey" data-key></div>
+  <p class="note">Each square shows the predicted chance of reaching a station at that spot with the same NVIS dipole. Areas above the MUF at that frequency show as unreliable. Squares within about 30 km of the transmitter are blank because VOACAP doesn't model ground wave.</p>
+</section>
+
+<h2 class="sect">How well it's tuned</h2>
+<section class="card">
+  <h2>Highest usable frequency for a 400 km path at the ionosonde, by hour</h2>
+  <div id="tunechart"></div>
+  <div class="legend"><span class="li"><span class="sw" style="background:var(--s2);border-radius:50%;width:9px;height:9px"></span>Ionosonde measured (3-day median)</span><span class="li"><span class="sw" style="border-top:2px dashed var(--ink2);background:none;height:0"></span>Standard VOACAP (monthly average)</span><span class="li"><span class="sw" style="background:var(--s1);height:3px"></span>Active prediction, as used on this page</span></div>
+  <p class="note" id="tunenote"></p>
+</section>
+
+<details class="card" id="about"><summary><h2>How the active prediction works</h2></summary>
+  <ul class="assume" id="assume"></ul>
+</details>
+</div>
