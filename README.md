@@ -14,7 +14,7 @@ An HF propagation report, refreshed every hour, for all 10 FEMA regions. The fro
 - **On the air**: 24-hour WSPR heatmap by band.
 - **Weather**: SPC thunderstorm outlook and NWS alerts by state.
 - Gray line times, Kp and solar flux trends, and a scorecard of the last forecast against what WSPR heard.
-- **VOACAP active prediction (Region 5, `/r5/nvis/`)**: a MARS NVIS planner. VOACAP is re-run every hour for every pair of Region 5 cities (25 ft NVIS dipole, 100 W, voice and data) and tuned to the Alpena ionosonde, with a net planner for the 0800/2000 Eastern C2 nets, a path explorer and coverage maps. A summary card sits on the Region 5 page. Enable it for another region in `ENABLED` at the top of `gen/voacap.py` (with its net times).
+- **VOACAP active prediction (Region 5, `/r5/nvis/`)**: a MARS NVIS planner. VOACAP is re-run every hour for every pair of Region 5 cities (25 ft NVIS dipole, 100 W, voice and data) and tuned to the Alpena ionosonde, with a net planner for the region's scheduled nets, a path explorer and coverage maps. A summary card sits on the Region 5 page. Enable it for another region in `ENABLED` at the top of `gen/voacap.py` (with its net times).
 
 ## How it runs
 
