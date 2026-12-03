@@ -387,6 +387,9 @@ CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC"]
 
 
 def giro(ursi, hours, label=None):
+    if str(ursi).startswith("GT"):       # backup pseudo-station: NOAA GloTEC at a region's centre (gen/glotec.py)
+        import glotec
+        return glotec.rows(ursi, hours)
     now = datetime.now(timezone.utc)
     q = {"ursiCode": ursi, "charName": ",".join(CHARS), "DMUF": "3000",
          "fromDate": (now - timedelta(hours=hours)).strftime("%Y/%m/%d %H:%M:%S"),
