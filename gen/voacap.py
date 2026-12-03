@@ -26,6 +26,7 @@ import physics as P
 # A region without "nets" gets the page without net cards.
 ENABLED = {
     1: {},
+    2: {},
     3: {},
     5: {"nets": ("America/New_York", [8, 20])},
 }
