@@ -22,8 +22,12 @@ from zoneinfo import ZoneInfo
 
 import physics as P
 
-# Regions with the active prediction page, and their C2 net times (local hours)
-ENABLED = {5: {"nets": ("America/New_York", [8, 20])}}
+# Regions with the active prediction page, and their C2 net times (local hours).
+# A region without "nets" gets the page without net cards.
+ENABLED = {
+    3: {},
+    5: {"nets": ("America/New_York", [8, 20])},
+}
 
 ITSHFBC = os.path.expanduser("~/itshfbc")
 ANT = "default/nvis25ft.voa"
@@ -252,6 +256,13 @@ def _in_boxes(lat, lon, boxes):
     return any(b[0] <= lat <= b[1] and b[2] <= lon <= b[3] for b in boxes)
 
 
+def _home(p, R):
+    """An NVIS city of this region: in one of its states and on its mainland map (first box).
+    Island and Alaska cities, and cities of other regions, become long-haul paths from the hub."""
+    st = p[0].rsplit(", ", 1)[-1]
+    return st in R["states"] and _in_boxes(p[1], p[2], R["boxes"][:1])
+
+
 def net_hours(R, now):
     tzname, hrs = R.get("nets", ("America/New_York", []))
     loc = now.astimezone(ZoneInfo(tzname))
@@ -280,8 +291,8 @@ def run(R, station, rows, sfi, haf, now):
         return {h: fac[400][h] ** (1 - w) * fac[3000][h] ** w for h in range(24)}
 
     hub = R["hub"]
-    cities = [hub] + [p for p in R["paths"] if _in_boxes(p[1], p[2], R["boxes"])]
-    longs = [p for p in R["paths"] if not _in_boxes(p[1], p[2], R["boxes"])]
+    cities = [hub] + [p for p in R["paths"] if _home(p, R)]
+    longs = [p for p in R["paths"] if not _home(p, R)]
     circuits = [(a, b, "region") for i, a in enumerate(cities) for b in cities[i + 1:]] + [(hub, b, "long") for b in longs]
     hours = list(range(24))
 
@@ -336,7 +347,7 @@ def run(R, station, rows, sfi, haf, now):
     for (tx, _p), r in zip(jobs, res):
         maps.setdefault(tx[0], []).append(r)
 
-    return {"generated": now.isoformat(), "month": month, "year": year, "sfi": sfi, "ssn": ssn, "haf": haf,
+    return {"generated": now.isoformat(), "region": R["id"], "tz": R["tz"], "month": month, "year": year, "sfi": sfi, "ssn": ssn, "haf": haf,
             "power_kw": POWER_KW, "freqs": FREQS, "mapF": MAP_FREQS, "mapH": map_hours, "netH": nets,
             "nowH": now.hour, "tune": info, "fac400": [round(fac[400][h], 3) for h in hours],
             "fac3000": [round(fac[3000][h], 3) for h in hours], "cities": [c[0] for c in cities],

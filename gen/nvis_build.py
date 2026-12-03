@@ -32,15 +32,25 @@ NVIS_BODY = open(os.path.join(HERE, "nvis.html")).read()
 CSS = '<link rel="stylesheet" href="/assets/nvis.css">'
 
 
+_GIRO = {}
+
+
+def giro_rows(code):
+    """Last ~3 days only (all the tuning uses), fetched once per station per run to go easy on GIRO."""
+    if code not in _GIRO:
+        _GIRO[code] = S.giro(code, 80, f"GIRO {code} (80 h)") or []
+    return _GIRO[code]
+
+
 def station_for(R, now):
     """First ionosonde in the region's list with a fresh reading (same rule as the region page)."""
     for code in R["iono"]:
-        rows = B.giro_rows(code)
+        rows = giro_rows(code)
         if any(B.good(r) and now - r["t"] < timedelta(hours=2) for r in rows):
             break
     else:
         code = R["iono"][0]
-        rows = B.giro_rows(code)
+        rows = giro_rows(code)
     name, lat, lon = RG.IONOSONDES[code]
     return {"code": code, "name": name, "lat": lat, "lon": lon}, rows
 
@@ -97,7 +107,14 @@ def page(R, nv, now, slot_id):
                        f"FEMA Region {n} · NVIS planner",
                        f"VOACAP active prediction · {now.astimezone(B.ET):%a %b %-d, %-I:%M %p} {B.TZL} · next ~{nt:%-I %p}", n)
     head = head.replace('<link rel="stylesheet" href="/assets/site.css">', '<link rel="stylesheet" href="/assets/site.css">\n' + CSS)
-    o = [head, NVIS_BODY.replace("{{N}}", str(n)).replace("{{NICK}}", escape(R["nick"]))]
+    body = NVIS_BODY.replace("{{N}}", str(n)).replace("{{NICK}}", escape(R["nick"]))
+    if "nets" not in V.ENABLED.get(n, {}):
+        body = body.replace('<div class="netcards" id="netcards"></div>',
+                            '<p class="note">C2 net times for this region are not set yet, so there are no net cards. The 24-hour '
+                            'chart below still shows which ranges serve the most city pairs each hour.</p>'
+                            '<div class="netcards" id="netcards"></div>')
+        body = body.replace(" Dashed columns are the C2 nets (0800 and 2000 Eastern).", "")
+    o = [head, body]
     if not nv:
         o.append('<script>document.getElementById("nv-app").innerHTML = "<section class=\\"card\\"><h2>Prediction unavailable '
                  'this hour</h2><p>VOACAP could not be run in this update. It is normally re-run every hour; check back after '
