@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 import physics as P
 
-# Regions with the active prediction page, and their C2 net times (local hours).
+# Regions with the active prediction page, and their net times (local hours).
 # A region without "nets" gets the page without net cards.
 ENABLED = {
     3: {},
