@@ -3,7 +3,10 @@
 Edit here to change what a region's page shows. Coordinates are decimal degrees (west negative).
 """
 
-# GIRO ionosondes that may serve a region: code -> (name, lat, lon)
+# GIRO ionosondes that may serve a region: code -> (name, lat, lon).
+# A region's "iono" list is tried in order; the first with a reading in the last 2 hours is used. GTn is the backup,
+# NOAA GloTEC (GPS-derived) at region n's centre (gen/glotec.py). It comes after the ionosondes near the region and
+# before distant ones, whose readings would have to be shifted in time.
 IONOSONDES = {
     "AL945": ("Alpena, MI", 45.07, -83.56),
     "MHJ45": ("Millstone Hill, MA", 42.62, -71.49),
@@ -42,7 +45,7 @@ REGIONS = [
     {"id": 1, "nick": "New England", "tz": "America/New_York",
      "hub": ("Boston, MA", 42.36, -71.06), "center": (44.0, -71.5),
      "states": ["CT", "ME", "MA", "NH", "RI", "VT"],
-     "iono": ["MHJ45", "AL945"],
+     "iono": ["MHJ45", "GT1", "AL945"],
      "paths": [("Portland, ME", 43.66, -70.26), ("Bangor, ME", 44.80, -68.77), ("Burlington, VT", 44.48, -73.21),
                ("Concord, NH", 43.21, -71.54), ("Hartford, CT", 41.76, -72.68), ("Providence, RI", 41.82, -71.41),
                NYC, DC_, CHI],
@@ -55,7 +58,7 @@ REGIONS = [
     {"id": 2, "nick": "New York, New Jersey & Caribbean", "tz": "America/New_York",
      "hub": ("New York, NY", 40.71, -74.01), "center": (42.0, -75.0),
      "states": ["NJ", "NY", "PR", "VI"],
-     "iono": ["MHJ45", "AL945"],
+     "iono": ["MHJ45", "GT2", "AL945"],
      "paths": [("Albany, NY", 42.65, -73.75), ("Syracuse, NY", 43.05, -76.15), ("Buffalo, NY", 42.89, -78.88),
                ("Trenton, NJ", 40.22, -74.76), ("San Juan, PR", 18.47, -66.11), ("Boston, MA", 42.36, -71.06),
                DC_, CHI],
@@ -67,7 +70,7 @@ REGIONS = [
     {"id": 3, "nick": "Mid-Atlantic", "tz": "America/New_York",
      "hub": ("Philadelphia, PA", 39.95, -75.17), "center": (39.3, -77.8),
      "states": ["DE", "DC", "MD", "PA", "VA", "WV"],
-     "iono": ["MHJ45", "AL945"],
+     "iono": ["MHJ45", "AL945", "GT3"],
      "paths": [("Baltimore, MD", 39.29, -76.61), ("Harrisburg, PA", 40.27, -76.88), ("Pittsburgh, PA", 40.44, -80.00),
                ("Dover, DE", 39.16, -75.52), ("Richmond, VA", 37.54, -77.44), ("Norfolk, VA", 36.85, -76.29),
                ("Charleston, WV", 38.35, -81.63), NYC, ATL, CHI],
@@ -81,7 +84,7 @@ REGIONS = [
     {"id": 4, "nick": "Southeast", "tz": "America/New_York",
      "hub": ("Atlanta, GA", 33.75, -84.39), "center": (32.5, -84.5),
      "states": ["AL", "FL", "GA", "KY", "MS", "NC", "SC", "TN"],
-     "iono": ["EG931", "AU930", "AL945", "MHJ45"],
+     "iono": ["EG931", "GT4", "AU930", "AL945", "MHJ45"],
      "paths": [("Birmingham, AL", 33.52, -86.80), ("Columbia, SC", 34.00, -81.03), ("Charlotte, NC", 35.23, -80.84),
                ("Nashville, TN", 36.16, -86.78), ("Jacksonville, FL", 30.33, -81.66), ("Jackson, MS", 32.30, -90.18),
                ("Louisville, KY", 38.25, -85.76), ("Miami, FL", 25.76, -80.19), DC_, CHI, DAL],
@@ -99,7 +102,7 @@ REGIONS = [
     {"id": 5, "nick": "Great Lakes", "tz": "America/New_York",
      "hub": ("Chicago, IL", 41.88, -87.63), "center": (42.5, -87.5),
      "states": ["IL", "IN", "MI", "MN", "OH", "WI"],
-     "iono": ["AL945", "MHJ45"],
+     "iono": ["AL945", "GT5", "MHJ45"],
      "paths": [("Detroit, MI", 42.33, -83.05), ("Columbus, OH", 39.96, -83.00), ("Cleveland, OH", 41.50, -81.69),
                ("Indianapolis, IN", 39.77, -86.16), ("Madison, WI", 43.07, -89.40), ("Minneapolis, MN", 44.98, -93.27),
                ("Duluth, MN", 46.79, -92.10), DC_, ATL, DEN],
@@ -115,7 +118,7 @@ REGIONS = [
     {"id": 6, "nick": "South Central", "tz": "America/Chicago",
      "hub": ("Denton, TX", 33.21, -97.13), "center": (32.0, -97.5),
      "states": ["AR", "LA", "NM", "OK", "TX"],
-     "iono": ["AU930", "EG931", "AL945", "PA836"],
+     "iono": ["AU930", "GT6", "EG931", "AL945", "PA836"],
      "paths": [("Oklahoma City, OK", 35.47, -97.52), ("Houston, TX", 29.76, -95.37), ("San Antonio, TX", 29.42, -98.49),
                ("Little Rock, AR", 34.75, -92.29), ("Amarillo, TX", 35.22, -101.83), ("New Orleans, LA", 29.95, -90.07),
                ("Albuquerque, NM", 35.08, -106.65), ("El Paso, TX", 31.76, -106.49), ATL, KC_, DEN],
@@ -131,7 +134,7 @@ REGIONS = [
     {"id": 7, "nick": "Heartland", "tz": "America/Chicago",
      "hub": ("Kansas City, MO", 39.10, -94.58), "center": (39.8, -96.0),
      "states": ["IA", "KS", "MO", "NE"],
-     "iono": ["AL945", "AU930", "MHJ45"],
+     "iono": ["GT7", "AL945", "AU930", "MHJ45"],
      "paths": [("Des Moines, IA", 41.59, -93.62), ("Omaha, NE", 41.26, -95.94), ("Lincoln, NE", 40.81, -96.70),
                ("Wichita, KS", 37.69, -97.34), ("St. Louis, MO", 38.63, -90.20), ("Springfield, MO", 37.21, -93.29),
                ("North Platte, NE", 41.12, -100.77), CHI, DEN, DAL],
@@ -145,7 +148,7 @@ REGIONS = [
     {"id": 8, "nick": "Rocky Mountains & Plains", "tz": "America/Denver",
      "hub": ("Denver, CO", 39.74, -104.99), "center": (43.5, -106.0),
      "states": ["CO", "MT", "ND", "SD", "UT", "WY"],
-     "iono": ["IF843", "PA836", "AL945", "AU930"],
+     "iono": ["IF843", "GT8", "PA836", "AL945", "AU930"],
      "paths": [("Cheyenne, WY", 41.14, -104.82), ("Grand Junction, CO", 39.06, -108.55), ("Salt Lake City, UT", 40.76, -111.89),
                ("Rapid City, SD", 44.08, -103.23), ("Billings, MT", 45.78, -108.50), ("Sioux Falls, SD", 43.55, -96.73),
                ("Bismarck, ND", 46.81, -100.78), ("Helena, MT", 46.59, -112.04), KC_, ("Phoenix, AZ", 33.45, -112.07), SEA],
@@ -161,7 +164,7 @@ REGIONS = [
     {"id": 9, "nick": "Pacific Southwest", "tz": "America/Los_Angeles",
      "hub": ("Oakland, CA", 37.80, -122.27), "center": (36.0, -117.5),
      "states": ["AZ", "CA", "HI", "NV", "GU", "AS", "MP"],
-     "iono": ["PA836", "IF843", "AL945"],
+     "iono": ["PA836", "IF843", "GT9", "AL945"],
      "paths": [("Sacramento, CA", 38.58, -121.49), ("Reno, NV", 39.53, -119.81), ("Los Angeles, CA", 34.05, -118.24),
                ("San Diego, CA", 32.72, -117.16), ("Las Vegas, NV", 36.17, -115.14), ("Phoenix, AZ", 33.45, -112.07),
                ("Tucson, AZ", 32.22, -110.97), ("Honolulu, HI", 21.31, -157.86), SEA, DEN],
@@ -175,7 +178,7 @@ REGIONS = [
     {"id": 10, "nick": "Pacific Northwest & Alaska", "tz": "America/Los_Angeles",
      "hub": ("Bothell, WA", 47.76, -122.21), "center": (45.5, -119.0),
      "states": ["AK", "ID", "OR", "WA"],
-     "iono": ["IF843", "PA836", "GA762", "AL945"],
+     "iono": ["IF843", "GT10", "PA836", "GA762", "AL945"],
      "paths": [("Portland, OR", 45.52, -122.68), ("Eugene, OR", 44.05, -123.09), ("Spokane, WA", 47.66, -117.43),
                ("Boise, ID", 43.62, -116.20), ("Juneau, AK", 58.30, -134.42), ("Anchorage, AK", 61.22, -149.90),
                ("Fairbanks, AK", 64.84, -147.72), ("Oakland, CA", 37.80, -122.27), DEN],
@@ -189,6 +192,9 @@ REGIONS = [
 ]
 
 ALL_STATES = sorted({s for r in REGIONS for s in r["states"]})
+
+for _R in REGIONS:                       # backup pseudo-stations GT1..GT10, at each region's centre
+    IONOSONDES[f"GT{_R['id']}"] = ("NOAA GloTEC (GPS)", *_R["center"])
 
 
 def box_sql(boxes):

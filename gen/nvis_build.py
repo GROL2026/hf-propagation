@@ -26,6 +26,7 @@ import physics as P  # noqa: E402
 import regions as RG  # noqa: E402
 import make_map  # noqa: E402
 import voacap as V  # noqa: E402
+import glotec as G  # noqa: E402
 
 HERE = os.path.dirname(__file__)
 ET = ZoneInfo("America/New_York")
@@ -44,7 +45,8 @@ def giro_rows(code):
 
 
 def station_for(R, now):
-    """First ionosonde in the region's list with a fresh reading (same rule as the region page)."""
+    """First ionosonde in the region's list with a fresh reading (same rule as the region page).
+    GTn entries are the NOAA GloTEC backup at the region's centre (glotec.py)."""
     for code in R["iono"]:
         rows = giro_rows(code)
         if any(B.good(r) and now - r["t"] < timedelta(hours=2) for r in rows):
@@ -87,11 +89,13 @@ def card(n, nv):
                      f'<div class="ts">{b[1]} of {b[3]} pairs at 80%+ (best at {b[2]:g} MHz)</div></div>')
     dev = vs["dev"]
     if vs["tuned"]:
-        tuned = (f'Tuned to the {escape(nv["tune"]["name"])} ionosonde: the ionosphere is running '
+        src = ("the NOAA GloTEC backup (no fresh ionosonde reading)" if nv["tune"].get("backup")
+               else f'the {escape(nv["tune"]["name"])} ionosonde')
+        tuned = (f'Tuned to {src}: the ionosphere is running '
                  + (f"{abs(dev)}% {'below' if dev < 0 else 'above'}" if abs(dev) >= 5 else "close to")
                  + " VOACAP's normal for this hour.")
     else:
-        tuned = "Not tuned this hour (no fresh ionosonde reading), so this is plain VOACAP."
+        tuned = "Not tuned this hour (no fresh ionosonde or backup reading), so this is plain VOACAP."
     return (head + f'<div class="best3">{"".join(parts)}</div><p class="note">{tuned} Re-run every hour for '
             f'{len(nv["cities"])} Region {n} cities with a 25 ft NVIS dipole. A prediction, not a measurement. '
             f'<a href="/r{n}/nvis/"><b>Open the NVIS planner</b></a> for every city pair, the net planner, a path explorer '
@@ -120,10 +124,14 @@ def page(R, nv, now, slot_id):
         o.append('<script>document.getElementById("nv-app").innerHTML = "<section class=\\"card\\"><h2>Prediction unavailable '
                  'this hour</h2><p>VOACAP could not be run in this update. It is normally re-run every hour; check back after '
                  'the next update.</p></section>";</script>')
-    src = escape(nv["tune"]["name"]) if nv and nv.get("tune") else "region's"
+    tn = nv.get("tune") if nv else None
+    if tn and tn.get("backup"):
+        credit = "NOAA SWPC GloTEC (backup ionosphere, GPS-derived) · Lowell GIRO Data Center (region's ionosondes, CC-BY-NC-SA 4.0)"
+    else:
+        credit = f"Lowell GIRO Data Center ({escape(tn['name']) if tn else 'region' + chr(39) + 's'} ionosonde, CC-BY-NC-SA 4.0) · NOAA SWPC GloTEC (backup)"
     o.append(f"""</main>
 <footer class="wrap foot">VOACAP active prediction, recomputed every hour · <a href="/r{n}/">Region {n} HF conditions</a> · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a>{' · <a href="data.json">data (JSON)</a>' if nv else ''}<br>
-Data: Lowell GIRO Data Center ({src} ionosonde, CC-BY-NC-SA 4.0) · NOAA SWPC solar flux and D-RAP · VOACAP via voacapl (J. Watson's Linux port of the NTIA/ITS model) · state outlines: PublicaMundi.</footer>
+Data: {credit} · NOAA SWPC solar flux and D-RAP · VOACAP via voacapl (J. Watson's Linux port of the NTIA/ITS model) · state outlines: PublicaMundi.</footer>
 <script src="/assets/live.js" defer></script>
 {'<script src="/assets/nvis.js" defer></script>' if nv else ''}
 </body></html>""")
@@ -143,6 +151,7 @@ def main():
     now = datetime.now(timezone.utc).replace(microsecond=0)
     latest = B.load_json(os.path.join(args.site, "data", "latest.json"), {})
     slot_id = latest.get("slot_id", "")
+    G.update()          # keep the GloTEC backup history current every hour, even when the ionosondes are fine
     sfi = S.solar_flux().get("sfi")
     grid = S.drap_grid()
     for R in RG.REGIONS:
