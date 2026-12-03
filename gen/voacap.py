@@ -39,7 +39,8 @@ ENABLED = {
 
 ITSHFBC = os.path.expanduser("~/itshfbc")
 ANT = "default/nvis25ft.voa"
-ANT_FILE = """NVIS dipole 25ft:Half-wave horizontal dipole at 7.6 m (25 ft), resonant at each frequency
+ANT_HEIGHTS = {15: 4.57, 25: 7.62, 40: 12.19}     # "My station" antenna heights (ft -> m); 25 ft is the standard station
+ANT_TEMPLATE = """NVIS dipole {ft}ft:Half-wave horizontal dipole at {m:.1f} m ({ft} ft), resonant at each frequency
  8     8 parameters
   0.00  [ 1] Max Gain dBi..:
   23    [ 2] Antenna Type..:
@@ -47,9 +48,18 @@ ANT_FILE = """NVIS dipole 25ft:Half-wave horizontal dipole at 7.6 m (25 ft), res
 .00500  [ 4] Conductivity..:
  5.000  [ 5] Operating Freq:
   -.50  [ 6] Antenna Length:
-  7.60  [ 7] Antenna Height:
+{m:6.2f}  [ 7] Antenna Height:
    0.0  [ 8] Gain ab dipole:
 """
+
+
+def ant_name(ft):
+    return f"default/nvis{ft}ft.voa"
+
+
+# Scorecard: WSPR band code -> (label, VOACAP frequency used for it)
+SCORE_BANDS = [(1, "160 m", 2.0), (3, "80 m", 3.5), (5, "60 m", 5.5), (7, "40 m", 7.0), (10, "30 m", 10.0), (14, "20 m", 14.0)]
+WSPR_RSN = 20.0   # dB-Hz at our 100 W: a ~5 W WSPR signal decoded at -28 dB in 2.5 kHz
 FREQS = [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0]
 MAP_FREQS = [3.5, 5.0, 7.0]
 POWER_KW = 0.1          # 100 W; the page rescales SNR for other powers
@@ -69,10 +79,12 @@ def ready():
     exe = voacapl()
     if not exe or not os.path.isdir(os.path.join(ITSHFBC, "antennas", "default")):
         return None
-    path = os.path.join(ITSHFBC, "antennas", ANT)
-    if not os.path.exists(path) or open(path).read() != ANT_FILE:
-        with open(path, "w") as f:
-            f.write(ANT_FILE)
+    for ft, m in ANT_HEIGHTS.items():
+        path = os.path.join(ITSHFBC, "antennas", ant_name(ft))
+        text = ANT_TEMPLATE.format(ft=ft, m=m)
+        if not os.path.exists(path) or open(path).read() != text:
+            with open(path, "w") as f:
+                f.write(text)
     return exe
 
 
@@ -82,7 +94,7 @@ def _ll(lat, lon):
     return f"{abs(lat):5.2f}{'N' if lat >= 0 else 'S'}   {abs(lon):6.2f}{'W' if lon < 0 else 'E'}"
 
 
-def deck(tx, rx, month, year, freqs, hours, ssn, f2, rsn=48.0):
+def deck(tx, rx, month, year, freqs, hours, ssn, f2, rsn=48.0, tx_ant=ANT):
     """voacapx.dat for one circuit: one EXECUTE per UT hour, each with its own foF2 factor (FPROB).
     VOACAP cards are fixed-width Fortran fields, so the spacing below matters."""
     fl = "".join(f"{f:5.2f}" for f in freqs) + " 0.00" * (11 - len(freqs))
@@ -91,7 +103,7 @@ def deck(tx, rx, month, year, freqs, hours, ssn, f2, rsn=48.0):
            f"LABEL     {tx[0][:20]:<20}{rx[0][:20]}",
            f"CIRCUIT   {_ll(tx[1], tx[2])}    {_ll(rx[1], rx[2])}  S     0",
            f"SYSTEM     1.00{NOISE:4.0f}. 0.10  90.{rsn:5.1f} 3.00 0.10",
-           f"ANTENNA       1    1    2   30     0.000[{ANT:<21}]  0.0 {POWER_KW:9.4f}",
+           f"ANTENNA       1    1    2   30     0.000[{tx_ant:<21}]  0.0 {POWER_KW:9.4f}",
            f"ANTENNA       2    2    2   30     0.000[{ANT:<21}]  0.0    0.0000",
            f"FREQUENCY  {fl}", "METHOD       30    0"]
     for h in hours:
@@ -328,6 +340,52 @@ def run(R, station, rows, sfi, haf, now):
         circ = [c for c in ex.map(run_circuit, circuits) if c]
     if len(circ) < len(circuits) * 0.8:
         return None
+    by_name = {(a[0], b[0]): (a, b) for a, b, _k in circuits}
+
+    def height_delta(job):
+        c, ft = job
+        tx, rx = by_name[(c["tx"], c["rx"])]
+        f2 = f2_for(c["km"])
+        s = {h: [] for h in hours}
+        for chunk in (FREQS[:11], FREQS[11:]):
+            for bl in run_deck(exe, deck(tx, rx, month, year, chunk, hours, ssn, f2, tx_ant=ant_name(ft))):
+                s[bl["hour"]] += [_num(x) for x in bl["rows"]["SNR"]]
+        if any(len(s[h]) != len(FREQS) for h in hours):
+            return None
+        return [[(None if a is None or b is None else a - b) for a, b in zip(s[h], c["s"][h])] for h in hours]
+
+    # "My station": the same paths with a 15 ft or 40 ft dipole at the transmitting end (SNR change vs 25 ft)
+    for ft in (15, 40):
+        with ThreadPoolExecutor(8) as ex:
+            deltas = list(ex.map(height_delta, [(c, ft) for c in circ]))
+        for c, d in zip(circ, deltas):
+            c[f"d{ft}"] = d
+
+    # Scorecard: this hour's chance each band is open on regional paths, active (tuned) and standard VOACAP
+    now_h = now.hour
+    sf = [f for _b, _l, f in SCORE_BANDS]
+    fi = [FREQS.index(f) for f in sf]
+    reg = [c for c in circ if c["kind"] == "region" and 100 <= c["km"] <= 1300]
+
+    def std_now(c):
+        tx, rx = by_name[(c["tx"], c["rx"])]
+        bl = run_deck(exe, deck(tx, rx, month, year, sf, [now_h], ssn, {}))
+        if not bl:
+            return None
+        r = bl[0]["rows"]
+        return [(_num(r["SNR"][k]), _num(r["SNR LW"][k]), _num(r["SNR UP"][k]), _pct(r["MUFday"][k])) for k in range(len(sf))]
+
+    with ThreadPoolExecutor(8) as ex:
+        std = list(ex.map(std_now, reg))
+
+    def frac_open(vals):
+        ok = [v for v in vals if v is not None]
+        return round(sum(1 for s_, l_, u_, m_ in ok if m_ >= 50 and rel(s_, l_, u_, WSPR_RSN) >= 0.5) / len(ok), 2) if ok else None
+    score_now = {"hour": now.strftime("%Y-%m-%dT%H"), "bands": []}
+    for k, (code, label, f) in enumerate(SCORE_BANDS):
+        act = frac_open([(c["s"][now_h][fi[k]], c["l"][now_h][fi[k]], c["u"][now_h][fi[k]], c["m"][now_h][fi[k]]) for c in reg])
+        stdv = frac_open([s_[k] if s_ else None for s_ in std])
+        score_now["bands"].append({"code": code, "band": label, "active": act, "standard": stdv})
 
     nets = net_hours(R, now)
     map_hours = sorted({now.hour, *nets})
@@ -360,7 +418,7 @@ def run(R, station, rows, sfi, haf, now):
             "nowH": now.hour, "tune": info, "fac400": [round(fac[400][h], 3) for h in hours],
             "fac3000": [round(fac[3000][h], 3) for h in hours], "cities": [c[0] for c in cities],
             "ll": {c[0]: [c[1], c[2]] for c in cities + longs}, "circ": circ,
-            "grid": {"lats": lats, "lons": lons}, "maps": maps}
+            "grid": {"lats": lats, "lons": lons}, "maps": maps, "heights": sorted(ANT_HEIGHTS), "scoreNow": score_now}
 
 
 # ------------------------------------------------------------------ summary used on the region page
@@ -405,3 +463,65 @@ def summary(data):
     nets = [(h, net_best(data, h)) for h in data["netH"]]
     return {"now": now, "nets": nets, "tuned": bool(data.get("tune")),
             "dev": round((data["fac400"][data["nowH"]] - 1) * 100) if data.get("tune") else None}
+
+
+# ------------------------------------------------------------------ scorecard (VOACAP vs WSPR), kept in data/nvis-score.json
+
+def score_record(hist, region, score_now, wspr, keep_days=7):
+    """Add this hour's prediction-vs-WSPR result for one region. A band is predicted open when at least half the
+    region's 100-1300 km city pairs would carry a WSPR-level signal; it was heard open when WSPR logged 3+ spots from
+    2+ stations on 100-1300 km paths touching the region, and heard closed when it logged none on those paths while
+    the band was active on longer ones. Hours with too little WSPR activity to tell are skipped."""
+    if not score_now or wspr is None:
+        return hist
+    rows = hist.setdefault("rows", {})
+    out = []
+    for b in score_now["bands"]:
+        w = wspr.get(b["code"], {})
+        spots = w.get("nvis", 0) + w.get("reg", 0)
+        stations = w.get("nvis_tx", 0) + w.get("reg_tx", 0)
+        if spots >= 3 and stations >= 2:
+            heard = 1
+        elif spots == 0 and w.get("long", 0) > 0:
+            heard = 0
+        else:
+            heard = None
+        pa = None if b["active"] is None else int(b["active"] >= 0.5)
+        ps = None if b["standard"] is None else int(b["standard"] >= 0.5)
+        out.append([pa, ps, heard])
+    rows.setdefault(score_now["hour"], {})[str(region)] = out
+    cutoff = sorted(rows)[-24 * keep_days:]
+    hist["rows"] = {k: rows[k] for k in cutoff}
+    return hist
+
+
+def score_summary(hist, region):
+    """Per band, over the stored hours for one region: when VOACAP said the band was open on regional paths,
+    how often WSPR heard it open (active prediction, and standard VOACAP for comparison). Openings WSPR caught
+    while VOACAP said closed are counted separately: WSPR decodes 28 dB below the noise, far weaker than any
+    voice or data circuit needs."""
+    keys = [k for k, v in sorted(hist.get("rows", {}).items()) if str(region) in v]
+    rows = [hist["rows"][k][str(region)] for k in keys]
+    bands = []
+    tot = {"open": 0, "hit": 0, "open_std": 0, "hit_std": 0, "extra": 0}
+    for k, (_code, label, _f) in enumerate(SCORE_BANDS):
+        b = {"band": label, "checked": 0, "open": 0, "hit": 0, "open_std": 0, "hit_std": 0, "extra": 0}
+        for r in rows:
+            if k >= len(r):
+                continue
+            pa, ps, heard = r[k]
+            if heard is None or pa is None:
+                continue
+            b["checked"] += 1
+            if pa == 1:
+                b["open"] += 1
+                b["hit"] += heard
+            elif heard == 1:
+                b["extra"] += 1
+            if ps == 1:
+                b["open_std"] += 1
+                b["hit_std"] += heard
+        bands.append(b)
+        for key in tot:
+            tot[key] += b[key]
+    return {"hours": len(rows), "since": keys[0] if keys else None, "bands": bands, **tot}

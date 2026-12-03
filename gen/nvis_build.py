@@ -8,6 +8,7 @@ the NVIS page says the prediction is unavailable and the rest of the site is unt
 
     python gen/nvis_build.py              # after gen/build.py
     python gen/nvis_build.py --site DIR   # site folder (default <repo>/_site)
+    python gen/nvis_build.py --data DIR   # where nvis-score.json is kept (default <repo>/data, committed by the workflow)
 """
 import argparse
 import json
@@ -132,7 +133,10 @@ Data: Lowell GIRO Data Center ({src} ionosonde, CC-BY-NC-SA 4.0) · NOAA SWPC so
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default=os.path.join(B.ROOT, "_site"))
+    ap.add_argument("--data", default=os.path.join(B.ROOT, "data"))
     args = ap.parse_args()
+    score_path = os.path.join(args.data, "nvis-score.json")
+    hist = B.load_json(score_path, {})
     if not os.path.exists(os.path.join(args.site, "index.html")):
         print("No site built this hour; nothing to do.")
         return 0
@@ -154,6 +158,9 @@ def main():
             nv = V.run(cfg, station, rows, sfi, haf, now)
             if nv:
                 nv["states"] = V.outlines(R, states_geojson())
+                wspr = S.wspr_recent(RG.box_sql(R["boxes"]), 1, f" R{n} NVIS scorecard")
+                V.score_record(hist, n, nv.get("scoreNow"), wspr)
+                nv["score"] = V.score_summary(hist, n)
         except Exception as e:  # noqa: BLE001
             print(f"Region {n} VOACAP failed: {type(e).__name__}: {e}")
             nv = None
@@ -175,6 +182,10 @@ def main():
                 print(f"Region {n} page has no '{marker}' heading; summary card not added.")
         print(f"Region {n} VOACAP active prediction: {'ok' if nv else 'unavailable'}"
               + (f", tuned to {nv['tune']['code']}" if nv and nv.get("tune") else ", not tuned" if nv else ""))
+    if hist.get("rows"):
+        os.makedirs(args.data, exist_ok=True)
+        with open(score_path, "w") as f:
+            json.dump(hist, f, separators=(",", ":"))
     print("Unavailable sources:", [k for k, _ in S.ERRORS] or "none")
     return 0
 
