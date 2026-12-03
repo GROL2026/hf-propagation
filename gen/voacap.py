@@ -28,7 +28,9 @@ ENABLED = {
     1: {},
     2: {},
     3: {},
+    4: {},
     5: {"nets": ("America/New_York", [8, 20])},
+    6: {},
 }
 
 ITSHFBC = os.path.expanduser("~/itshfbc")
