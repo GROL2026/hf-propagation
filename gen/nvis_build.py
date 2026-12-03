@@ -82,7 +82,7 @@ def card(n, nv):
     gen = datetime.fromisoformat(nv["generated"]).replace(minute=0, second=0)
     for h, b in vs["nets"]:
         when = gen + timedelta(hours=(h - nv["nowH"]) % 24)
-        parts.append(f'<div class="best"><div class="bl">{when.astimezone(ET):%-I %p} ET C2 net</div><div class="bv">{rng(b)}</div>'
+        parts.append(f'<div class="best"><div class="bl">{when.astimezone(ET):%-I %p} ET net</div><div class="bv">{rng(b)}</div>'
                      f'<div class="ts">{b[1]} of {b[3]} pairs at 80%+ (best at {b[2]:g} MHz)</div></div>')
     dev = vs["dev"]
     if vs["tuned"]:
@@ -110,10 +110,10 @@ def page(R, nv, now, slot_id):
     body = NVIS_BODY.replace("{{N}}", str(n)).replace("{{NICK}}", escape(R["nick"]))
     if "nets" not in V.ENABLED.get(n, {}):
         body = body.replace('<div class="netcards" id="netcards"></div>',
-                            '<p class="note">C2 net times for this region are not set yet, so there are no net cards. The 24-hour '
+                            '<p class="note">Net times for this region are not set yet, so there are no net cards. The 24-hour '
                             'chart below still shows which ranges serve the most city pairs each hour.</p>'
                             '<div class="netcards" id="netcards"></div>')
-        body = body.replace(" Dashed columns are the C2 nets (0800 and 2000 Eastern).", "")
+        body = body.replace(" Dashed columns are the region's scheduled nets.", "")
     o = [head, body]
     if not nv:
         o.append('<script>document.getElementById("nv-app").innerHTML = "<section class=\\"card\\"><h2>Prediction unavailable '
