@@ -14,12 +14,13 @@ An HF propagation report, refreshed every hour, for all 10 FEMA regions. The fro
 - **On the air**: 24-hour WSPR heatmap by band.
 - **Weather**: SPC thunderstorm outlook and NWS alerts by state.
 - Gray line times, Kp and solar flux trends, and a scorecard of the last forecast against what WSPR heard.
+- **VOACAP active prediction (Region 5, `/r5/nvis/`)**: a MARS NVIS planner. VOACAP is re-run every hour for every pair of Region 5 cities (25 ft NVIS dipole, 100 W, voice and data) and tuned to the Alpena ionosonde, with a net planner for the 0800/2000 Eastern C2 nets, a path explorer and coverage maps. A summary card sits on the Region 5 page. Enable it for another region in `ENABLED` at the top of `gen/voacap.py` (with its net times).
 
 ## How it runs
 
 Every hour at :05 ET, a cron-job.org job calls GitHub's "run workflow" API for `.github/workflows/report.yml`, which runs `gen/build.py`. The workflow's own cron (:07, :22, :37, :52) is a backup; the build skips if the hour is already done. The script builds once per hour into `_site/`, and the workflow publishes that folder straight to GitHub Pages; only `data/latest.json` and `data/history.json` (the scorecard's 3-day memory) are committed back. A manual run (Actions → HF report → Run workflow) always builds.
 
-Standard-library Python only; no packages to install.
+Standard-library Python only; no packages to install. The one outside program is **voacapl** (the Linux port of VOACAP), which the workflow builds from source (pinned commit, cached) in its "Install VOACAP" step. The prediction runs as its own workflow step after the main build. If either step fails, the rest of the report still builds and the NVIS page says the prediction is unavailable this hour.
 
 | File | Purpose |
 |---|---|
@@ -29,8 +30,11 @@ Standard-library Python only; no packages to install.
 | `gen/regions.py` | The 10 regions: states, time zone, HQ, ionosondes, paths, WSPR boxes. |
 | `gen/make_map.py` | Rebuilds `gen/fema-map.svg` (only needed if regions change). |
 | `gen/build.py` | Analysis and HTML for the overview and each region. |
+| `gen/voacap.py` | VOACAP active prediction: runs voacapl, tunes it to the ionosonde, computes city pairs and coverage maps. |
+| `gen/nvis_build.py` | Runs after `build.py`: writes `/rN/nvis/` (page + `data.json`) and adds the summary card to the region page. |
+| `gen/nvis.html` | Page body for the NVIS planner (drawn by `assets/nvis.js`). |
 | `gen/about.html` | The "How this report is made" section (edit freely). |
-| `assets/` | Stylesheet and the live-update script. |
+| `assets/` | Stylesheet, the live-update script, `nvis.js` and `nvis.css` (NVIS planner). |
 
 Run locally: `python3 gen/build.py --force` (add `--regions 5` to build just one region).
 
