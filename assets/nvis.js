@@ -51,7 +51,7 @@
     var devTxt = t ? (Math.abs(dev) < 5 ? "close to VOACAP's normal for this hour" :
       "<b>" + Math.abs(dev) + "% " + (dev < 0 ? "below" : "above") + "</b> VOACAP's normal for " + monthName() + " at this hour")
       : "not tuned this hour (no fresh ionosonde reading), so the numbers are plain VOACAP";
-    $("lead").innerHTML = "The ionosphere over the region is running " + devTxt + ". Right now <b>" + rLabel(RANGES[bi]) +
+    $("lead").innerHTML = (t ? "The ionosphere over the region is running " + devTxt : "Not tuned this hour (no fresh ionosonde reading), so the numbers are plain VOACAP") + ". Right now <b>" + rLabel(RANGES[bi]) +
       " MHz</b> serves " + ns[bi].n + " of " + regionC.length + " city pairs at 80% or better (" + mode + ", " + watts + " W).";
     var tiles = [
       [(t ? esc(short(t.name)) : "Ionosonde") + " foF2", t ? t.fof2.toFixed(2) : "—", "MHz", t ? "measured " + etFmtL.format(new Date(t.obs_time)) : "no fresh reading"],
