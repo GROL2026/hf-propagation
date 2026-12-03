@@ -1,6 +1,7 @@
 """VOACAP active prediction for a region: NVIS city-pair reliability, net planner and coverage maps.
 
-"Active" means VOACAP is re-run every hour and adjusted to what the region's ionosonde measured,
+"Active" means VOACAP is re-run every hour and adjusted to what the region's ionosonde measured
+(or, when no ionosonde near the region has a fresh reading, the NOAA GloTEC backup - see glotec.py),
 instead of using VOACAP's monthly-average ionosphere:
   * the starting sunspot number comes from today's 10.7 cm solar flux, and
   * for every hour, VOACAP's foF2 is multiplied (FPROB card) so its predicted MUF matches the
@@ -200,7 +201,8 @@ def tune(exe, station, rows, ssn, now, month, year):
     if len(recent) < 100 or not ok or now - ok[-1]["t"] > timedelta(hours=2):
         return fac, None
     info = {"code": station["code"], "name": station["name"], "fof2": ok[-1]["foF2"], "muf3000": ok[-1]["MUF(D)"],
-            "obs_time": ok[-1]["t"].isoformat(), "n": len(recent), "by_d": {}}
+            "obs_time": ok[-1]["t"].isoformat(), "n": len(recent), "by_d": {},
+            "backup": str(station["code"]).startswith("GT")}    # NOAA GloTEC (gen/glotec.py), not an ionosonde
     now_h = now.hour
     for D in (400, 3000):
         a, b = dest(station["lat"], station["lon"], 90, D / 2), dest(station["lat"], station["lon"], 270, D / 2)
