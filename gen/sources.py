@@ -383,7 +383,8 @@ def alerts():
 # -------------------------------------------------------------------- ionosphere
 
 GIRO = "https://lgdc.uml.edu/fastchar/getbest"
-CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC"]
+CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC",
+         "foF1", "fmin", "fxI", "M(D)", "hmF1", "hmE", "yF2", "yE", "B0", "B1", "foEp", "foF1p"]
 
 
 def giro(ursi, hours, label=None):
@@ -398,19 +399,23 @@ def giro(ursi, hours, label=None):
     if t is None:
         return None
     rows = []
+    names = None
     for l in t.splitlines():
+        if l.startswith("# Time"):                 # header: Time CS name QD name QD ...
+            names = [x for x in l[1:].split()[2:] if x != "QD"]   # after Time and CS
+            continue
         if not l or l.startswith("#"):
             continue
         toks = l.split()
-        if len(toks) < 2 + 2 * len(CHARS):
+        cols = names or CHARS
+        if len(toks) < 2 + 2 * len(cols):
             continue
         tt = ptime(toks[0])
         cs = _int(toks[1])
-        vals = {}
-        for i, name in enumerate(CHARS):
-            v = toks[2 + 2 * i]
+        vals = {n: None for n in CHARS}
+        for i, name in enumerate(cols):
             try:
-                vals[name] = float(v)
+                vals[name] = float(toks[2 + 2 * i])
             except ValueError:
                 vals[name] = None
         rows.append({"t": tt, "cs": cs, **vals})
