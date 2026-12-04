@@ -601,12 +601,182 @@ GLOSSARY = '''<section class="card"><details><summary><h2>What these numbers mea
 <p><b>foF2</b> — highest frequency that reflects straight down from the F2 layer. A band works for in-state NVIS only if it is below foF2.</p>
 <p><b>MUF(3000)</b> — highest usable frequency for a ~1,900 mi single hop. Path MUF is lower for shorter paths.</p>
 <p><b>hmF2</b> — height of the F2 peak. Higher layer, longer single hop.</p>
+<p><b>fmin</b> — lowest frequency with an echo on the ionogram. It rises with D-layer absorption (daytime, flares, storms).</p>
+<p><b>fxI</b> — top of the F trace, including the X-mode echo. Normally about 0.5–0.7 MHz above foF2.</p>
+<p><b>M(3000)</b> — MUF(3000) ÷ foF2. Falls as the F2 layer rises.</p>
+<p><b>h′F, h′F2, h′E, h′Es</b> — lowest virtual height of each trace: the echo-delay height, always at or above the true height.</p>
+<p><b>FF, QF</b> — frequency and range spread of the F trace. Large values mean spread-F: a rough layer that smears and flutters signals.</p>
+<p><b>MUF by distance</b> — the highest usable frequency for a single hop of 100–3,000 km, measured by the ionosonde. Pick a band at or below ~85% of it.</p>
+<p><b>foF1, foE, hmE, yF2, B0, B1</b> — other layer values from the ionogram: F1 and E critical frequencies, E height, F2 half-thickness, and the IRI bottom-side thickness and shape.</p>
 <p><b>foEs</b> — sporadic-E. Values above ~7 MHz can open 10 m and 6 m for 500–1,300 mi.</p>
 <p><b>TEC</b> — total electrons overhead. More electrons, higher usable frequencies.</p>
 <p><b>Confidence score</b> — how sure the ionosonde's autoscaling is: 70%+ good, 40–69% fair, under 40% treat with caution.</p>
 <p><b>WSPR</b> — automated low-power beacons that report who hears whom. A spot count is direct proof a band was open on that path.</p>
 <p><b>Rules of thumb</b> — MUF(3000) above ~14 MHz: 20 m open for long paths; above ~21 MHz: 15 m too. foF2 below 3.5 MHz at night: 80 m NVIS fails, use 160 m. Kp 5+: drop a band. Sudden daytime fade with no storm: check for an M/X flare; it usually recovers within an hour.</p>
 </div></details></section>'''
+
+
+# ----------------------------------------------------- full ionosonde readout
+
+ION_GROUPS = [
+    ("F2 layer · the main HF reflector", [
+        ("foF2", "foF2", "MHz", 2, "Highest frequency reflected straight up. Sets the top NVIS band."),
+        ("foF2p", "foF2 · IRI model", "MHz", 2, "What the IRI model expects for foF2 (no-storm option). Measured well above or below it means an enhanced or depressed ionosphere."),
+        ("MUF(D)", "MUF(3000)", "MHz", 1, "Highest usable frequency for a ~1,900 mi single hop."),
+        ("M(D)", "M(3000)", "", 2, "MUF(3000) ÷ foF2. Usually 3–3.5; it falls as the layer rises."),
+        ("fxI", "fxI", "MHz", 2, "Top of the F trace. Normally about 0.5–0.7 MHz above foF2; a bigger gap suggests spread-F."),
+        ("hmF2", "hmF2", "km", 0, "True height of the F2 peak. Higher layer, longer single hop."),
+        ("h`F2", "h′F2", "km", 0, "Lowest virtual (echo-delay) height of the F2 trace."),
+        ("h`F", "h′F", "km", 0, "Lowest virtual height of any F trace."),
+        ("yF2", "yF2", "km", 0, "Half-thickness of the F2 layer (parabolic fit)."),
+    ]),
+    ("Spread-F and spread-E", [
+        ("FF", "FF", "MHz", 2, "Frequency spread between the F2 and fxI traces. Large values mean spread-F: a rough, scattering layer."),
+        ("QF", "QF", "km", 0, "Range spread of the F trace. Large values mean spread-F; signals arrive smeared and flutter."),
+        ("FE", "FE", "MHz", 2, "Frequency spread beyond foE."),
+        ("QE", "QE", "km", 0, "Range spread of the E trace."),
+    ]),
+    ("F1 layer · daytime only", [
+        ("foF1", "foF1", "MHz", 2, "F1 critical frequency. Seen by day, mostly in summer."),
+        ("foF1p", "foF1 · predicted", "MHz", 2, "Model value for this hour. Shown when no F1 trace is measured."),
+        ("hmF1", "hmF1", "km", 0, "Height of the F1 peak."),
+        ("yF1", "yF1", "km", 0, "Half-thickness of the F1 layer."),
+    ]),
+    ("E layer and sporadic-E", [
+        ("foE", "foE", "MHz", 2, "E layer critical frequency. Daytime only; sets the lowest daytime skip."),
+        ("foEp", "foE · predicted", "MHz", 2, "Model value for this hour. Shown when no E trace is measured."),
+        ("hmE", "hmE", "km", 0, "Height of the E peak."),
+        ("h`E", "h′E", "km", 0, "Lowest virtual height of the E trace."),
+        ("yE", "yE", "km", 0, "Half-thickness of the E layer."),
+        ("foEs", "foEs", "MHz", 2, "Sporadic-E. Above ~7 MHz it can open 10 m and 6 m for 500–1,300 mi."),
+        ("fbEs", "fbEs", "MHz", 2, "Blanketing frequency of sporadic-E: below it Es hides the layers above."),
+        ("h`Es", "h′Es", "km", 0, "Lowest virtual height of the sporadic-E trace."),
+    ]),
+    ("Absorption, profile and content", [
+        ("fmin", "fmin", "MHz", 2, "Lowest frequency that returns an echo. Rises with D-layer absorption: by day, in flares and storms."),
+        ("fminF", "fmin · F", "MHz", 2, "Lowest frequency of an F-layer echo."),
+        ("fminE", "fmin · E", "MHz", 2, "Lowest frequency of an E-layer echo."),
+        ("fminEs", "fmin · Es", "MHz", 2, "Lowest frequency of a sporadic-E echo."),
+        ("B0", "B0", "km", 1, "Thickness of the bottom side of the F2 layer (IRI model input)."),
+        ("B1", "B1", "", 2, "Shape of the bottom-side F2 profile (IRI model input)."),
+        ("TEC", "TEC", "TECU", 1, "Electrons in a column overhead. More electrons, higher usable frequencies."),
+    ]),
+]
+
+MUFD_KM = (100, 200, 400, 600, 800, 1000, 1500, 3000)
+
+
+def _fmtv(v, nd):
+    return "—" if v is None else (f"{v:,.{nd}f}" if nd else f"{v:,.0f}")
+
+
+def ionosonde_table(iono, now):
+    """Every scaled characteristic from the ionogram: now, last 24 h range, typical for this hour."""
+    lt, rows = iono["latest"] or {}, iono["rows"]
+    d1 = now - timedelta(hours=24)
+    o = ['<div class="tablewrap"><table class="ionotab"><thead><tr><th>Parameter</th><th>Now</th><th>Last 24 h</th><th>Typical now</th><th class="iw">What it tells you</th></tr></thead><tbody>']
+    for gname, items in ION_GROUPS:
+        o.append(f'<tr class="grp"><th colspan="5">{escape(gname)}</th></tr>')
+        for key, label, unit, nd, why in items:
+            v = lt.get(key)
+            vals = [r[key] for r in rows if r.get(key) is not None and d1 <= r["t"] <= now and (key != "foF2" or good(r))]
+            rng = f"{_fmtv(min(vals), nd)}–{_fmtv(max(vals), nd)}" if len(vals) >= 2 else "—"
+            typ = tod_median(rows, now, key)
+            if v is None and not vals and typ is None:
+                continue                                  # nothing reported in 24 h: no row
+            u = f' <span class="u">{unit}</span>' if unit and v is not None else ""
+            o.append(f'<tr><th>{escape(label)}</th><td><b>{_fmtv(v, nd)}</b>{u}</td><td>{rng}</td><td>{_fmtv(typ, nd)}</td><td class="iw">{escape(why)}</td></tr>')
+    o.append('</tbody></table></div>')
+    return "".join(o)
+
+
+def _mufd_model(iono):
+    """No measured D row (backup data, or GIRO's MUF service has nothing recent): estimate from foF2, MUF(3000) and hmF2."""
+    cur = iono["latest"] or iono.get("last_any") or {}
+    if not cur.get("foF2"):
+        return None
+    pts, o = [], ['<div class="tablewrap"><table class="ionotab mufd"><thead><tr><th>Ground distance</th><th>MUF (estimate)</th><th>Best band*</th></tr></thead><tbody>']
+    for d in MUFD_KM:
+        v = P.path_muf(cur["foF2"], cur.get("MUF(D)"), cur.get("hmF2"), d)
+        pts.append((d, v))
+        ok = [n for n, f, _c in P.BANDS if v and f <= 0.85 * v]
+        o.append(f'<tr><th>{d:,} km <span class="muted small">{round(d / 1.609):,} mi</span></th><td><b>{_fmtv(v, 1)}</b> <span class="u">MHz</span></td><td>{ok[-1] if ok else "none"}</td></tr>')
+    o.append('</tbody></table></div>')
+    bl = [(f, n) for n, f, _c in P.BANDS if n in ("80 m", "40 m", "20 m", "15 m")]
+    chart = C.dist_chart([("estimate", "--s1", "", pts)], hlines=bl)
+    return ("estimated", "".join(o) + chart + '<p class="note">An estimate, not an ionogram reading: this region has no recent multi-distance MUF from an ionosonde, so the values are scaled from foF2, MUF(3000) and layer height with the secant law. *Highest band at or below 85% of the MUF.</p>')
+
+
+def mufd_section(iono, now):
+    """Measured MUF at each ground distance (the D row at the foot of the GIRO ionogram): table and chart."""
+    lt, rows = iono["latest"] or {}, iono["rows"]
+    d1 = now - timedelta(hours=24)
+    if not any(lt.get(f"MUF{d}") for d in MUFD_KM):      # GIRO's MUF service can run minutes to hours behind the newest ionogram
+        lt = next((r for r in reversed(rows) if good(r) and r["t"] <= now and now - r["t"] < timedelta(hours=12)
+                   and any(r.get(f"MUF{d}") for d in MUFD_KM)), {})
+        if not lt:
+            return _mufd_model(iono)
+    t_src = lt.get("t_obs", lt.get("t"))
+    behind = (now - t_src) > timedelta(minutes=45)
+    o = ['<div class="tablewrap"><table class="ionotab mufd"><thead><tr><th>Ground distance</th><th>Now</th><th>Last 24 h</th><th>Typical now</th><th>Best band*</th></tr></thead><tbody>']
+    now_pts, typ_pts = [], []
+    for d in MUFD_KM:
+        k = f"MUF{d}"
+        v = lt.get(k)
+        vals = [r[k] for r in rows if r.get(k) is not None and d1 <= r["t"] <= now and good(r)]
+        typ = tod_median(rows, now, k)
+        now_pts.append((d, v))
+        typ_pts.append((d, typ))
+        best = "—"
+        if v:
+            ok = [n for n, f, _c in P.BANDS if f <= 0.85 * v]
+            best = ok[-1] if ok else "none"
+        rng = f"{min(vals):.1f}–{max(vals):.1f}" if len(vals) >= 2 else "—"
+        o.append(f'<tr><th>{d:,} km <span class="muted small">{round(d / 1.609):,} mi</span></th><td><b>{_fmtv(v, 1)}</b>{" <span class=u>MHz</span>" if v else ""}</td>'
+                 f'<td>{rng}</td><td>{_fmtv(typ, 1)}</td><td>{best}</td></tr>')
+    o.append('</tbody></table></div>')
+    bl = [(f, n) for n, f, _c in P.BANDS if n in ("80 m", "40 m", "20 m", "15 m")]
+    chart = C.dist_chart([("now", "--s1", "", now_pts), ("typical", "--s2", "5 4", typ_pts)], hlines=bl)
+    stamp = (f'<p class="note"><b>Reading {etd(t_src)} {TZL} ({ago(t_src, now)}).</b>'
+             + (' GIRO’s multi-distance MUF service is running behind the ionosonde right now; the 3,000 km value in the readout below is current.' if behind else '') + '</p>')
+    return ("measured", stamp + "".join(o) + chart + ('<p class="note">Measured by the ionosonde: the maximum usable frequency for a single hop of each ground distance (GIRO’s “D” row). '
+                                 '“Typical now” is the median at this hour over 3 days. *Highest band at or below 85% of the MUF, the usual working margin. Dotted lines mark band frequencies.</p>'))
+
+
+def iono_links(code):
+    return (f'<a href="https://lgdc.uml.edu/ionoweb/latest?&ursiCode={code}" rel="noopener">latest ionogram</a> · '
+            f'<a href="https://giro.uml.edu/didbase/" rel="noopener">archive</a>')
+
+
+def network_section(now, current=None, full=True):
+    """Latest reading from every ionosonde the site uses (and Guam), side by side."""
+    primary = {}
+    for R in RG.REGIONS:
+        primary.setdefault(R["iono"][0], []).append(R["id"])
+    codes = [c for c in RG.IONOSONDES if not c.startswith("GT")]
+    o = ['<div class="tablewrap"><table class="ionotab net"><thead><tr><th>Station</th><th>foF2</th><th>MUF 3000</th><th>hmF2</th><th>fmin</th><th>fxI</th><th>M</th><th>Conf.</th><th>Reading</th></tr></thead><tbody>']
+    for code in codes:
+        name, _la, _lo = RG.IONOSONDES[code]
+        rr = [r for r in giro_rows(code) if r.get("foF2") is not None and r["t"] <= now]
+        r = rr[-1] if rr else None
+        old = r is None or now - r["t"] > timedelta(hours=2)
+        regs = primary.get(code)
+        sub = (f' <span class="muted small">Region{"s" if len(regs) > 1 else ""} {", ".join(map(str, regs))}</span>' if regs and full else "")
+        cs = r.get("cs") if r else None
+        conf = "—" if cs is None or cs < 0 else ("manual" if cs == 999 else f"{cs}%")
+        cls = ' class="cur"' if code == current else (' class="stale"' if old else "")
+        if r is None:
+            o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th><td colspan="7" class="muted">no reading in the last 7 days</td><td class="small">{iono_links(code)}</td></tr>')
+            continue
+        o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th>'
+                 f'<td><b>{_fmtv(r.get("foF2"), 2)}</b></td><td>{_fmtv(r.get("MUF(D)"), 1)}</td><td>{_fmtv(r.get("hmF2"), 0)}</td>'
+                 f'<td>{_fmtv(r.get("fmin"), 2)}</td><td>{_fmtv(r.get("fxI"), 2)}</td><td>{_fmtv(r.get("M(D)"), 2)}</td><td>{conf}</td>'
+                 f'<td class="small">{ago(r["t"], now)}{" · stale" if old else ""}<br>{iono_links(code)}</td></tr>')
+    o.append('</tbody></table></div><p class="note">Frequencies in MHz, heights in km, M = MUF(3000) ÷ foF2. Faded rows have no reading in the last 2 hours. '
+             'Values are the stations’ own autoscaled readings (confidence under 40% is treated with caution). '
+             'Data: Lowell GIRO Data Center (CC-BY-NC-SA 4.0) and the ionosonde operators — Alpena (AL945), Millstone Hill (MHJ45), Eglin AFB (EG931), Austin (AU930), '
+             'Idaho National Lab (IF843), Pt. Arguello (PA836), Gakona (GA762) and Guam (GU513).</p>')
+    return "".join(o)
 
 
 # --------------------------------------------------------------- one region
@@ -723,6 +893,11 @@ def build_region(R, sh, hist, now, slot_id):
                                ("MUF(3000)", "--s2", [(r["t"], r.get("MUF(D)")) for r in gr])],
                               t72, now, ymin=0, hlines=[(3.6, "80 m"), (7.15, "40 m"), (14.15, "20 m")],
                               unit=" MHz", title="foF2 and MUF(3000), last 72 hours")
+    chart_hm = C.line_chart([("hmF2", "--s1", [(r["t"], r.get("hmF2")) for r in gr])], t72, now, unit=" km",
+                            title="hmF2, last 72 hours")
+    chart_fmin = C.line_chart([("fxI", "--s2", [(r["t"], r.get("fxI")) for r in gr]),
+                               ("fmin", "--s1", [(r["t"], r.get("fmin")) for r in gr])], t72, now, ymin=0, unit=" MHz",
+                              title="fmin and fxI, last 72 hours")
     hrs = [(now - timedelta(hours=h)).replace(minute=0, second=0) for h in range(23, -1, -1)]
     chart_wspr = C.heatmap(hourly, P.BANDS, hrs) if hourly is not None else '<p class="muted">WSPR data unavailable this run.</p>'
 
@@ -817,6 +992,26 @@ def build_region(R, sh, hist, now, slot_id):
           + (f' In the last hour foF2 ranged {hr[0]:.1f}–{hr[1]:.1f} MHz.' if hr else "") + shift_txt + ' foE / foF1 read “—” at night.</p>')
     a(chart_iono)
     a('<p class="note">foF2 sets the highest NVIS band; MUF(3000) is the limit for a ~1,900 mi hop. Dotted lines mark the 80 m, 40 m and 20 m bands.</p>')
+    mf = mufd_section(iono, now)
+    if mf:
+        kind, mhtml = mf
+        a(f'<h3>MUF by distance <span class="muted small">'
+          + (f'{escape(iono["station"]["name"])} · measured, 100–3,000 km' if kind == "measured" else 'estimated, 100–3,000 km') + '</span></h3>')
+        a(mhtml)
+    if not iono["backup"]:
+        a(f'<h3>Full ionosonde readout <span class="muted small">{escape(iono["station"]["name"])} · every value from the ionogram</span></h3>')
+        mdl = S.GIRO_META.get(iono["station"]["code"], {}).get("model")
+        a(f'<p class="note">{escape(iono["station"]["name"])} ({iono["station"]["code"]}) · ' + (f'{escape(mdl)} digisonde · ' if mdl else '')
+          + f'{abs(iono["station"]["lat"]):.2f}°{"N" if iono["station"]["lat"] >= 0 else "S"} {abs(iono["station"]["lon"]):.2f}°{"E" if iono["station"]["lon"] >= 0 else "W"} · autoscaling confidence {conf}.</p>')
+        a(ionosonde_table(iono, now))
+        a(f'<p class="note">“—” means the ionosonde found no trace for that value (E and F1 vanish at night). “Typical now” is the median at this time of day over the last 3 days. '
+          f'See the raw trace: {iono_links(iono["station"]["code"])}.</p>')
+        a(chart_hm)
+        a('<p class="note">hmF2: a higher F2 layer means longer single hops and a lower MUF(3000) ÷ foF2 ratio.</p>')
+        a(chart_fmin)
+        a('<p class="note">fmin: the lowest frequency that returns an echo. If it climbs toward 80 m or 40 m, those bands are being absorbed. fxI is the top of the F trace.</p>')
+        a(f'<h3>Other ionosondes right now</h3>')
+        a(network_section(now, current=iono["station"]["code"], full=False))
     a('''<figure class="map"><img id="kc2g" src="https://prop.kc2g.com/renders/current/mufd-normal-now.svg" alt="Map of current MUF(3000) over North America and the world from KC2G" loading="lazy">
 <figcaption>Live MUF(3000) map from <a href="https://prop.kc2g.com/">KC2G</a> (ionosondes + IRI model), refreshed every 15 min.</figcaption></figure></section>''')
 
@@ -933,6 +1128,10 @@ def build_overview(sh, summaries, now, slot_id):
 <div class="muted small">{escape(s_["day"])} · {"backup" if s_.get("backup") else "ionosonde"} {io}{f" · scorecard {s_['score']}%" if s_["score"] is not None else ""}</div>{f'<div class="tags">{tags}</div>' if tags else ""}
 </a>''')
     a('</section>')
+    a('<h2 class="sect">Ionosphere · every ionosonde</h2>')
+    a('<section class="card"><h2>Measured now <span class="muted small">GIRO ionosondes serving the 10 regions</span></h2>')
+    a(network_section(now))
+    a('</section>')
     a('<h2 class="sect">Space weather</h2>')
     a(PN.sun_section(sh, now))
     a(PN.field_section(sh, now))
@@ -967,6 +1166,9 @@ def main():
     hist = hist.get("regions", hist)
 
     sh = collect_shared(now)
+    from concurrent.futures import ThreadPoolExecutor   # every ionosonde at once: GIRO answers slowly, one at a time adds minutes
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(giro_rows, [c for c in RG.IONOSONDES if not c.startswith("GT")]))
     want = {int(x) for x in args.regions.split(",") if x.strip()} or {r["id"] for r in RG.REGIONS}
     pages, summaries = {}, []
     for R in RG.REGIONS:

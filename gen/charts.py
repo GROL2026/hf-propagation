@@ -137,3 +137,49 @@ def heatmap(hourly, bands, hours, w=520):
             o.append(f'<text class="tick" x="{pad_l + c * cw:.1f}" y="{h - 8}">{lab}</text>')
     o.append("</svg>")
     return "".join(o)
+
+
+def dist_chart(series, hlines=(), w=520, h=240, dmax=3000):
+    """MUF against ground distance. series: [(label, css_var, dash, [(km, MHz)])]."""
+    pad_l, pad_r, pad_t, pad_b = 34, 78, 12, 40
+    vals = [v for _l, _c, _d, pts in series for _x, v in pts if v is not None]
+    if not vals:
+        return '<p class="muted">No data available.</p>'
+    hi = max(vals + [hl[0] for hl in hlines if hl[0] <= 1.15 * max(vals)])
+    nice = next(m for m in (1, 2, 5, 10, 20) if hi / m <= 6)
+    hi = math.ceil(hi / nice) * nice
+    X = lambda d: pad_l + (w - pad_l - pad_r) * d / dmax
+    Y = lambda v: pad_t + (h - pad_t - pad_b) * (1 - v / hi)
+    o = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="MUF against distance">']
+    v = 0
+    while v <= hi + 1e-9:
+        o.append(f'<line class="grid" x1="{pad_l}" x2="{w - pad_r}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/>'
+                 f'<text class="tick" x="{pad_l - 6}" y="{Y(v) + 4:.1f}" text-anchor="end">{v:g}</text>')
+        v += nice
+    for d in (0, 500, 1000, 1500, 2000, 2500, 3000):
+        o.append(f'<line class="grid" x1="{X(d):.1f}" x2="{X(d):.1f}" y1="{pad_t}" y2="{h - pad_b}"/>'
+                 f'<text class="tick" x="{X(d):.1f}" y="{h - 24}" text-anchor="middle">{d:,}</text>')
+    o.append(f'<text class="tick" x="{pad_l + (w - pad_l - pad_r) / 2:.1f}" y="{h - 4}" text-anchor="middle">ground distance, km</text>')
+    for val, lab in hlines:
+        if val <= hi:
+            o.append(f'<line class="ref" x1="{pad_l}" x2="{w - pad_r}" y1="{Y(val):.1f}" y2="{Y(val):.1f}"/>'
+                     f'<text class="reflab" x="{pad_l + 4}" y="{Y(val) - 3:.1f}">{escape(lab)}</text>')
+    o.append(f'<line class="axis" x1="{pad_l}" x2="{w - pad_r}" y1="{h - pad_b}" y2="{h - pad_b}"/>')
+    labels = []
+    for lab, var, dash, pts in series:
+        pts = [(d, v) for d, v in pts if v is not None]
+        if not pts:
+            continue
+        d_ = " ".join(f"{'M' if i == 0 else 'L'}{X(x):.1f},{Y(y):.1f}" for i, (x, y) in enumerate(pts))
+        o.append(f'<path d="{d_}" fill="none" stroke="var({var})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
+                 + (f' stroke-dasharray="{dash}"' if dash else "") + '/>')
+        for x, y in pts:
+            o.append(f'<circle class="hit" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="6"><title>{escape(lab)} {y:.1f} MHz at {x:,} km</title></circle>')
+        labels.append([Y(pts[-1][1]) + 4, lab])
+    labels.sort()
+    for i in range(1, len(labels)):
+        labels[i][0] = max(labels[i][0], labels[i - 1][0] + 14)
+    for y, lab in labels:
+        o.append(f'<text class="dlabel" x="{w - pad_r + 6}" y="{y:.1f}">{escape(lab)}</text>')
+    o.append("</svg>")
+    return "".join(o)

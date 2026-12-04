@@ -383,7 +383,12 @@ def alerts():
 # -------------------------------------------------------------------- ionosphere
 
 GIRO = "https://lgdc.uml.edu/fastchar/getbest"
-CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC"]
+CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC",
+         "foF1", "fmin", "fxI", "M(D)", "hmF1", "hmE", "yF2", "yE", "B0", "B1", "foEp", "foF1p",
+         "h`F2", "h`F", "h`E", "h`Es", "yF1", "fbEs", "fminF", "fminE", "fminEs", "FF", "FE", "QF", "QE", "foF2p"]
+MUF_DISTS = (100, 200, 400, 600, 800, 1000, 1500, 3000)     # km: the D row at the foot of a GIRO ionogram
+GIRO_META = {}                                               # station code -> {"model": "DPS-4D"}
+GETMUF = "https://lgdc.uml.edu/fastchar/getmuf"
 
 
 def giro(ursi, hours, label=None):
@@ -397,24 +402,68 @@ def giro(ursi, hours, label=None):
     t = fetch(label or f"GIRO {ursi}", GIRO + "?" + urllib.parse.urlencode(q), "text", timeout=90)
     if t is None:
         return None
-    rows = []
     for l in t.splitlines():
+        if l.startswith("# Instrument:") and "Model: [" in l:
+            GIRO_META.setdefault(ursi, {})["model"] = l.split("Model: [", 1)[1].split("]")[0]
+    rows = []
+    names = None
+    for l in t.splitlines():
+        if l.startswith("# Time"):                 # header: Time CS name QD name QD ...
+            toks_h = [x for x in l[1:].split()[2:] if x != "QD"]
+            # GIRO clips long names in the header ("minEs" for "fminEs"): match them back to what was asked for
+            names = [x if x in CHARS else next((c for c in CHARS if c.endswith(x)), x) for x in toks_h]
+            continue
         if not l or l.startswith("#"):
             continue
         toks = l.split()
-        if len(toks) < 2 + 2 * len(CHARS):
+        cols = names or CHARS
+        if len(toks) < 2 + 2 * len(cols):
             continue
         tt = ptime(toks[0])
         cs = _int(toks[1])
-        vals = {}
-        for i, name in enumerate(CHARS):
-            v = toks[2 + 2 * i]
+        vals = {n: None for n in CHARS}
+        for i, name in enumerate(cols):
             try:
-                vals[name] = float(v)
+                vals[name] = float(toks[2 + 2 * i])
             except ValueError:
                 vals[name] = None
         rows.append({"t": tt, "cs": cs, **vals})
+    _merge_muf(ursi, rows, now, hours, label)
     return rows
+
+
+def _merge_muf(ursi, rows, now, hours, label):
+    """Measured MUF at 100-3000 km (GIRO's own D row) from the getmuf service, added as r["MUF<km>"].
+
+    GIRO sometimes answers a busy moment with nothing usable, so an answer that adds no value is asked for again.
+    """
+    q = {"ursiCode": ursi, "distances": ",".join(str(d) for d in MUF_DISTS),
+         "fromDate": (now - timedelta(hours=min(hours, 96))).strftime("%Y.%m.%dT%H:%M:%S"), "toDate": now.strftime("%Y.%m.%dT%H:%M:%S")}
+    lab = f"{label or 'GIRO ' + ursi} MUF by distance"
+    by_t = {r["t"]: r for r in rows}
+    for attempt in range(4):
+        t = fetch(lab, GETMUF + "?" + urllib.parse.urlencode(q), "text", timeout=90)
+        merged = 0
+        for l in (t or "").splitlines():
+            toks = l.split()
+            if not l or l.startswith("#") or len(toks) < 2 + len(MUF_DISTS):
+                continue
+            r = by_t.get(ptime(toks[0]))
+            if r is None:
+                continue
+            for d, v in zip(MUF_DISTS, toks[2:]):
+                try:
+                    x = float(v)
+                except ValueError:
+                    x = 0.0
+                r[f"MUF{d}"] = x if x > 0 else None          # 0.0 marks a failed scaling
+                merged += x > 0
+        if not rows or "No measurement data" in (t or ""):
+            return
+        newest = max((r["t"] for r in rows if r.get("MUF3000") is not None), default=None)
+        if merged and newest and newest >= max(r["t"] for r in rows) - timedelta(minutes=20):
+            return                       # complete: the service answered up to the newest ionogram
+        time.sleep(4 * (attempt + 1))    # empty or cut short (GIRO truncates answers under load): ask again
 
 
 def kc2g_stations():
