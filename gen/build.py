@@ -551,6 +551,7 @@ def tail_sections(srcs, errs):
     return GLOSSARY + about + f'''</main>
 <footer class="wrap foot">Updated automatically every hour for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a></footer>
 <script src="/assets/live.js" defer></script>
+<script src="/assets/iono.js" defer></script>
 </body></html>'''
 
 
@@ -670,6 +671,9 @@ def _fmtv(v, nd):
     return "—" if v is None else (f"{v:,.{nd}f}" if nd else f"{v:,.0f}")
 
 
+from explain import EXPLAIN
+
+
 def _delta(v, typ):
     """Now vs the typical value for this hour: ('+43%', 'up') / ('-12%', 'down') / ('in line', 'flat')."""
     if v is None or typ is None or typ < 1:
@@ -712,14 +716,18 @@ def ionosonde_table(iono, now):
                        f'<span class="rt">{_fmtv(lo, nd)}–{_fmtv(hi, nd)}</span>')
             else:
                 bar = "—"
-            body.append(f'<tr><th>{escape(label)}</th><td class="nw"><b>{_fmtv(v, nd)}</b> <span class="u">{unit}</span></td>'
+            ex = EXPLAIN.get(key)
+            nm = (f'<button type="button" class="xb" aria-expanded="false" title="{escape(why)}">{escape(label)}</button>' if ex else escape(label))
+            body.append(f'<tr class="pr"><th>{nm}</th><td class="nw"><b>{_fmtv(v, nd)}</b> <span class="u">{unit}</span></td>'
                         f'<td class="dl {cls}">{txt}</td><td class="rg">{bar}</td><td class="nw">{_fmtv(typ, nd)}</td><td class="iw">{escape(why)}</td></tr>')
+            if ex:
+                body.append(f'<tr class="xp" hidden><td colspan="6"><dl><dt>What it is</dt><dd>{escape(ex[0])}</dd><dt>How to read it</dt><dd>{escape(ex[1])}</dd><dt>Why it matters on HF</dt><dd>{escape(ex[2])}</dd></dl></td></tr>')
         if body:
             o.append(f'<tr class="grp"><th colspan="6">{escape(gname)}</th></tr>' + "".join(body))
     o.append('</tbody></table></div>')
     if silent:
         o.append(f'<p class="note"><b>No trace right now:</b> {", ".join(escape(x) for x in silent)}. These appear only when the ionosonde can scale them (F1 and E by day, Es when sporadic-E is present).</p>')
-    o.append('<p class="note">The bar shows where the current value sits within the last 24 h range. “vs typical” compares with the median for this hour over 3 days; within 10% is shown as in line.</p>')
+    o.append('<p class="note">Tap or click any parameter name for a full explanation. The bar shows where the current value sits within the last 24 h range. “vs typical” compares with the median for this hour over 3 days; within 10% is shown as in line.</p>')
     return "".join(o)
 
 
