@@ -45,7 +45,7 @@ def analyze(region_id, facts, slot_hour):
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=40))
-        txt = out["content"][0]["text"]
+        txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
         assert all(k in text for k in ("summary", "changes", "watch"))
     except Exception as e:
