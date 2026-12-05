@@ -40,7 +40,7 @@ def analyze(region_id, facts, slot_hour):
         _log("no ANTHROPIC_API_KEY in the build environment")
         return ent["text"] if ent else None
     try:
-        body = json.dumps({"model": MODEL, "max_tokens": 500, "system": SYSTEM,
+        body = json.dumps({"model": MODEL, "max_tokens": 2000, "thinking": {"type": "disabled"}, "system": SYSTEM,
                            "messages": [{"role": "user", "content": json.dumps(facts)}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
