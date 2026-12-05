@@ -53,6 +53,7 @@ def analyze(region_id, facts, slot_hour):
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
         _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
+    _log("ok")
     cache[str(region_id)] = {"slot": slot_hour, "text": text}
     try:
         json.dump(cache, open(CACHE, "w"), indent=1)
