@@ -672,6 +672,7 @@ def _fmtv(v, nd):
 
 
 from explain import EXPLAIN
+import analyst as AN
 
 
 def _delta(v, typ):
@@ -974,6 +975,19 @@ def build_region(R, sh, hist, now, slot_id):
     a(f'<h2 class="sect">HF in Region {n}</h2>')
 
     bt = now_table
+    try:
+        facts = {"region": f"FEMA Region {n} ({R['nick']})", "time_local": f"{et(now)} {TZL}", "daylight": "day" if sun_el > 3 else ("twilight" if sun_el > -6 else "night"),
+                 "ionosphere": {"source": iono["station"]["name"] if not iono["backup"] else "NOAA GloTEC backup (modelled, no ionosonde)",
+                                "foF2_MHz": cur.get("foF2"), "MUF3000_MHz": cur.get("MUF(D)"), "hmF2_km": cur.get("hmF2"), "fmin_MHz": cur.get("fmin")},
+                 "space": {"kp_now": kpn, "sfi": sh["sf"].get("sfi"), "d_layer_absorption_haf_MHz": round(haf, 1)},
+                 "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
+                 "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
+        ai = AN.analyze(n, facts, int(now.timestamp() // 3600))
+    except Exception:
+        ai = None
+    if ai:
+        a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 3 hours · check the tables for exact values</span></h2>'
+          f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p></section>')
     a('<section class="card"><h2>Best bands now</h2><div class="best3">')
     for ckey, labl, rng, dist, _w in P.CLASSES:
         pick, others = best_bands(bt[ckey])
