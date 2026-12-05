@@ -14,6 +14,14 @@ SYSTEM = ("You are the analyst for an HF radio propagation report used by Army M
           "\"watch\": one sentence on the main risk or uncertainty, including when the data is a backup or stale}.")
 
 
+def _log(msg):
+    """Last problem, kept in data/analyst_status.txt so it can be read without Actions logs. Never contains the key."""
+    try:
+        open(os.path.join(os.path.dirname(CACHE), "analyst_status.txt"), "w").write(msg + "\n")
+    except Exception:
+        pass
+
+
 def _load():
     try:
         return json.load(open(CACHE))
@@ -29,6 +37,7 @@ def analyze(region_id, facts, slot_hour):
         return ent["text"]
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
+        _log("no ANTHROPIC_API_KEY in the build environment")
         return ent["text"] if ent else None
     try:
         body = json.dumps({"model": MODEL, "max_tokens": 500, "system": SYSTEM,
@@ -39,7 +48,9 @@ def analyze(region_id, facts, slot_hour):
         txt = out["content"][0]["text"]
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
         assert all(k in text for k in ("summary", "changes", "watch"))
-    except Exception:
+    except Exception as e:
+        detail = getattr(e, "read", lambda: b"")()[:300]
+        _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
     cache[str(region_id)] = {"slot": slot_hour, "text": text}
     try:
