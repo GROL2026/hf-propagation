@@ -46,10 +46,11 @@ def analyze(region_id, facts, slot_hour):
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=40))
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
+        raw = txt
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
         assert all(k in text for k in ("summary", "changes", "watch"))
     except Exception as e:
-        detail = getattr(e, "read", lambda: b"")()[:300]
+        detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
         _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
     cache[str(region_id)] = {"slot": slot_hour, "text": text}
