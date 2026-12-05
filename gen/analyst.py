@@ -11,7 +11,11 @@ SYSTEM = ("You are the analyst for an HF radio propagation report used by Army M
           "Write ONLY from the JSON facts given. Never invent numbers, bands or times. Plain language, no hype. "
           "Return JSON: {\"summary\": 2-3 sentences on what is workable now and why, "
           "\"changes\": 1-2 sentences on what is changing in the next 12 hours or since the last run, "
-          "\"watch\": one sentence on the main risk or uncertainty, including when the data is a backup or stale}.")
+          "\"watch\": one sentence on the main risk or uncertainty, including when the data is a backup or stale, "
+          "\"sources\": one sentence saying whether the data sources (ionosonde, GloTEC backup, model, WSPR) agree and which to trust, "
+          "\"report_card\": one sentence explaining how the last forecast scored and, if misses are visible in the facts, why, "
+          "\"alert\": plain-English operator warning ONLY if the facts list an active NOAA watch, warning or alert, naming affected bands and timing; otherwise an empty string}. "
+          "If a fact is missing, say it is unavailable; do not guess.")
 
 
 def _log(msg):
@@ -29,7 +33,7 @@ def _load():
         return {}
 
 
-def analyze(region_id, facts, slot_hour):
+def analyze(region_id, facts, slot_hour, system=None):
     """slot_hour: integer hours since epoch for the build; returns dict or None."""
     cache = _load()
     ent = cache.get(str(region_id))
@@ -40,7 +44,7 @@ def analyze(region_id, facts, slot_hour):
         _log("no ANTHROPIC_API_KEY in the build environment")
         return ent["text"] if ent else None
     try:
-        body = json.dumps({"model": MODEL, "max_tokens": 2000, "thinking": {"type": "disabled"}, "system": SYSTEM,
+        body = json.dumps({"model": MODEL, "max_tokens": 2500, "thinking": {"type": "disabled"}, "system": system or SYSTEM,
                            "messages": [{"role": "user", "content": json.dumps(facts)}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
@@ -60,3 +64,13 @@ def analyze(region_id, facts, slot_hour):
     except Exception:
         pass
     return text
+
+
+NAT_SYSTEM = ("You write the daily summary for a US HF propagation report used by Army MARS operators. Write ONLY from the JSON facts. "
+              "Never invent numbers. Plain language. Return JSON: {\"headline\": one sentence, \"best\": 2 sentences on the best regions/bands today, "
+              "\"worst\": 1-2 sentences on the weakest areas or risks, \"ahead\": 2 sentences on the next 24 hours including any NOAA watch, "
+              "\"net_note\": one ready-to-read sentence for a net announcement}.")
+
+
+def analyze_national(facts, slot_hour):
+    return analyze("nat", facts, slot_hour, NAT_SYSTEM)

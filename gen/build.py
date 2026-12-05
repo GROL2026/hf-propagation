@@ -981,13 +981,18 @@ def build_region(R, sh, hist, now, slot_id):
                                 "foF2_MHz": cur.get("foF2"), "MUF3000_MHz": cur.get("MUF(D)"), "hmF2_km": cur.get("hmF2"), "fmin_MHz": cur.get("fmin")},
                  "space": {"kp_now": kpn, "sfi": sh["sf"].get("sfi"), "d_layer_absorption_haf_MHz": round(haf, 1)},
                  "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
+                 "last_forecast_scorecard": ({"agreed": score["hit"], "of": score["tot"]} if score else None),
+                 "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
                  "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
         ai = AN.analyze(n, facts, int(now.timestamp() // 3600))
     except Exception:
         ai = None
     if ai:
         a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 3 hours · check the tables for exact values</span></h2>'
-          f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p></section>')
+          + (f'<p class="al"><b>⚠ Alert:</b> {escape(ai["alert"])}</p>' if ai.get("alert") else '')
+          + f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p>'
+          + (f'<p><b>Sources:</b> {escape(ai["sources"])}</p>' if ai.get("sources") else '')
+          + (f'<p><b>Last forecast:</b> {escape(ai["report_card"])}</p>' if ai.get("report_card") else '') + '</section>')
     a('<section class="card"><h2>Best bands now</h2><div class="best3">')
     for ckey, labl, rng, dist, _w in P.CLASSES:
         pick, others = best_bands(bt[ckey])
@@ -1183,6 +1188,17 @@ def build_overview(sh, summaries, now, slot_id):
 <div class="muted small">{escape(s_["day"])} · {"backup" if s_.get("backup") else "ionosonde"} {io}{f" · scorecard {s_['score']}%" if s_["score"] is not None else ""}</div>{f'<div class="tags">{tags}</div>' if tags else ""}
 </a>''')
     a('</section>')
+    try:
+        nf = {"time_local": f"{et(now)} {TZL}", "space": {"sfi": sh["sf"].get("sfi"), "kp_now": sh["kpn"], "kp_max_24h": sh.get("kp_max24")},
+              "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
+              "regions": [{"region": x["id"], "name": x["nick"], "rating": x.get("rating"), "best_bands": x.get("best"), "backup_data": x.get("backup")} for x in summaries]}
+        nat = AN.analyze_national(nf, int(now.timestamp() // 3600))
+    except Exception:
+        nat = None
+    if nat:
+        a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 3 hours</span></h2>'
+          f'<p><b>{escape(nat["headline"])}</b></p><p>{escape(nat["best"])}</p><p>{escape(nat["worst"])}</p><p><b>Next 24 hours:</b> {escape(nat["ahead"])}</p>'
+          f'<p class="netnote"><b>For your net announcement:</b> “{escape(nat["net_note"])}”</p></section>')
     a('<h2 class="sect">Ionosphere · every ionosonde</h2>')
     a('<section class="card"><h2>Measured now <span class="muted small">GIRO ionosondes serving the 10 regions</span></h2>')
     a(network_section(now))
