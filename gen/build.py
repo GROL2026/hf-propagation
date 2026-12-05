@@ -11,6 +11,7 @@ Regions, cities and ionosondes are defined in gen/regions.py.
 """
 import argparse
 import json
+import re
 import os
 import shutil
 import statistics
@@ -823,6 +824,36 @@ def network_section(now, current=None, full=True):
 
 # --------------------------------------------------------------- one region
 
+FOLD = {
+    "Weather that affects radio": "thunderstorm risk and NWS alerts by state",
+    "Daylight and gray line": "sunrise, sunset and gray-line times",
+    "Path outlook from": "best band to each major city, next 9 hours",
+    "On the air: what WSPR heard": "live spots by band, last 30 minutes and 24 hours",
+    "Trends": "flux, Kp and score history",
+    "How did the last update do?": "forecast scorecard against WSPR",
+}
+
+
+def fold(html):
+    """Wrap the long reference cards in <details open>; assets/iono.js closes them on phones."""
+    out, i = [], 0
+    pat = re.compile(r'<section class="card"><h2>(.*?)</h2>')
+    while True:
+        m = pat.search(html, i)
+        if not m:
+            out.append(html[i:]); break
+        title = re.sub(r"<[^>]+>", "", m.group(1))
+        pv = next((v for k, v in FOLD.items() if title.startswith(k)), None)
+        end = html.find("</section>", m.end())
+        if pv is None or end < 0:
+            out.append(html[i:m.end()]); i = m.end(); continue
+        out.append(html[i:m.start()])
+        out.append(f'<section class="card"><details class="fd" open><summary><h2>{m.group(1)}</h2><span class="pv">{pv}</span></summary>')
+        out.append(html[m.end():end] + '</details>')
+        i = end
+    return "".join(out)
+
+
 def build_region(R, sh, hist, now, slot_id):
     n = R["id"]
     set_tz(R["tz"])
@@ -1059,7 +1090,10 @@ def build_region(R, sh, hist, now, slot_id):
           + (f'{escape(iono["station"]["name"])} · measured, 100–3,000 km' if kind == "measured" else 'estimated, 100–3,000 km') + '</span></h3>')
         a(mhtml)
     if not iono["backup"]:
-        a(f'<h3>Full ionosonde readout <span class="muted small">{escape(iono["station"]["name"])} · every value from the ionogram</span></h3>')
+        _fv = lt.get("foF2")
+        _dt = _delta(_fv, tod_median(rows_ := iono["rows"], now, "foF2"))[0] if _fv is not None else ""
+        a(f'<details class="fd" open><summary><h3>Full ionosonde readout <span class="muted small">{escape(iono["station"]["name"])} · every value from the ionogram</span></h3>'
+          f'<span class="pv">{f"foF2 {_fv:.2f} MHz · {_dt} vs typical · tap for all values" if _fv is not None else "all scaled values, with explanations"}</span></summary>')
         mdl = S.GIRO_META.get(iono["station"]["code"], {}).get("model")
         a(f'<p class="note">{escape(iono["station"]["name"])} ({iono["station"]["code"]}) · ' + (f'{escape(mdl)} digisonde · ' if mdl else '')
           + f'{abs(iono["station"]["lat"]):.2f}°{"N" if iono["station"]["lat"] >= 0 else "S"} {abs(iono["station"]["lon"]):.2f}°{"E" if iono["station"]["lon"] >= 0 else "W"} · autoscaling confidence {conf}.</p>')
@@ -1070,8 +1104,10 @@ def build_region(R, sh, hist, now, slot_id):
         a('<p class="note">hmF2: a higher F2 layer means longer single hops and a lower MUF(3000) ÷ foF2 ratio.</p>')
         a(chart_fmin)
         a('<p class="note">fmin: the lowest frequency that returns an echo. If it climbs toward 80 m or 40 m, those bands are being absorbed. fxI is the top of the F trace.</p>')
-        a(f'<h3>Other ionosondes right now</h3>')
+        a('</details>')
+        a('<details class="fd" open><summary><h3>Other ionosondes right now</h3><span class="pv">reading age and foF2 at every station</span></summary>')
         a(network_section(now, current=iono["station"]["code"], full=False))
+        a('</details>')
     a('''<figure class="map"><img id="kc2g" src="https://prop.kc2g.com/renders/current/mufd-normal-now.svg" alt="Map of current MUF(3000) over North America and the world from KC2G" loading="lazy">
 <figcaption>Live MUF(3000) map from <a href="https://prop.kc2g.com/">KC2G</a> (ionosondes + IRI model), refreshed every 15 min.</figcaption></figure></section>''')
 
@@ -1127,7 +1163,7 @@ def build_region(R, sh, hist, now, slot_id):
             "foF2": lt.get("foF2"), "MUF3000": lt.get("MUF(D)"),
             "banners": [b[1] for b in bans if b not in sh["space_banners"]], "day": day,
             "score": score_hist[0] if score_hist else None}
-    return "".join(o), summ
+    return fold("".join(o)), summ
 
 
 # ---------------------------------------------------------------- overview
@@ -1209,7 +1245,7 @@ def build_overview(sh, summaries, now, slot_id):
     a(shared_sections(sh))
     srcs, errs = fetched_lists(S.FETCHED, S.ERRORS)
     a(tail_sections(srcs, errs))
-    return "".join(o)
+    return fold("".join(o))
 
 
 # ------------------------------------------------------------------------ main

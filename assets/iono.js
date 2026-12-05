@@ -8,3 +8,8 @@ document.addEventListener("click", function (e) {
   b.setAttribute("aria-expanded", open ? "true" : "false");
   b.closest("tr").classList.toggle("on", open);
 });
+
+(function () {
+  var mq = window.matchMedia("(max-width: 639px)");
+  document.querySelectorAll("details.fd").forEach(function (d) { if (mq.matches) d.open = false; });
+})();
