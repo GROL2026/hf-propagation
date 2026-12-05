@@ -670,23 +670,56 @@ def _fmtv(v, nd):
     return "—" if v is None else (f"{v:,.{nd}f}" if nd else f"{v:,.0f}")
 
 
+def _delta(v, typ):
+    """Now vs the typical value for this hour: ('+43%', 'up') / ('-12%', 'down') / ('in line', 'flat')."""
+    if v is None or typ is None or typ < 1:
+        return "—", ""
+    pct = (v - typ) / typ * 100
+    if abs(pct) < 10:
+        return "in line", "flat"
+    return f"{pct:+.0f}%", "up" if pct > 0 else "down"
+
+
 def ionosonde_table(iono, now):
-    """Every scaled characteristic from the ionogram: now, last 24 h range, typical for this hour."""
+    """Every scaled characteristic from the ionogram: headline tiles, then now / vs typical / 24 h range bar / meaning."""
     lt, rows = iono["latest"] or {}, iono["rows"]
     d1 = now - timedelta(hours=24)
-    o = ['<div class="tablewrap"><table class="ionotab"><thead><tr><th>Parameter</th><th>Now</th><th>Last 24 h</th><th>Typical now</th><th class="iw">What it tells you</th></tr></thead><tbody>']
+    tiles = []
+    for key, label, unit, nd in (("foF2", "foF2", "MHz", 2), ("MUF(D)", "MUF 3,000 km", "MHz", 1), ("hmF2", "hmF2", "km", 0), ("fmin", "fmin", "MHz", 2)):
+        v = lt.get(key)
+        if v is None:
+            continue
+        txt, cls = _delta(v, tod_median(rows, now, key))
+        tiles.append(f'<div class="tile"><span class="tl">{label}</span><span class="tv"><b>{_fmtv(v, nd)}</b> <span class="u">{unit}</span></span><span class="dl {cls}">{txt} vs typical</span></div>')
+    o = ['<div class="tiles">' + "".join(tiles) + '</div>' if tiles else '',
+         '<div class="tablewrap"><table class="ionotab"><thead><tr><th>Parameter</th><th>Now</th><th>vs typical</th><th>Last 24 h</th><th>Typical now</th><th class="iw">What it tells you</th></tr></thead><tbody>']
+    silent = []
     for gname, items in ION_GROUPS:
-        o.append(f'<tr class="grp"><th colspan="5">{escape(gname)}</th></tr>')
+        body = []
         for key, label, unit, nd, why in items:
             v = lt.get(key)
             vals = [r[key] for r in rows if r.get(key) is not None and d1 <= r["t"] <= now and (key != "foF2" or good(r))]
-            rng = f"{_fmtv(min(vals), nd)}–{_fmtv(max(vals), nd)}" if len(vals) >= 2 else "—"
             typ = tod_median(rows, now, key)
-            if v is None and not vals and typ is None:
-                continue                                  # nothing reported in 24 h: no row
-            u = f' <span class="u">{unit}</span>' if unit and v is not None else ""
-            o.append(f'<tr><th>{escape(label)}</th><td><b>{_fmtv(v, nd)}</b>{u}</td><td>{rng}</td><td>{_fmtv(typ, nd)}</td><td class="iw">{escape(why)}</td></tr>')
+            if v is None:
+                if vals or typ is not None:
+                    silent.append(label)                  # reported earlier today, nothing right now
+                continue
+            txt, cls = _delta(v, typ)
+            if len(vals) >= 2:
+                lo, hi = min(vals), max(vals)
+                pos = 50 if hi == lo else max(0, min(100, (v - lo) / (hi - lo) * 100))
+                bar = (f'<span class="rb"><i style="left:{pos:.0f}%"></i></span>'
+                       f'<span class="rt">{_fmtv(lo, nd)}–{_fmtv(hi, nd)}</span>')
+            else:
+                bar = "—"
+            body.append(f'<tr><th>{escape(label)}</th><td class="nw"><b>{_fmtv(v, nd)}</b> <span class="u">{unit}</span></td>'
+                        f'<td class="dl {cls}">{txt}</td><td class="rg">{bar}</td><td class="nw">{_fmtv(typ, nd)}</td><td class="iw">{escape(why)}</td></tr>')
+        if body:
+            o.append(f'<tr class="grp"><th colspan="6">{escape(gname)}</th></tr>' + "".join(body))
     o.append('</tbody></table></div>')
+    if silent:
+        o.append(f'<p class="note"><b>No trace right now:</b> {", ".join(escape(x) for x in silent)}. These appear only when the ionosonde can scale them (F1 and E by day, Es when sporadic-E is present).</p>')
+    o.append('<p class="note">The bar shows where the current value sits within the last 24 h range. “vs typical” compares with the median for this hour over 3 days; within 10% is shown as in line.</p>')
     return "".join(o)
 
 
