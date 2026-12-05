@@ -37,7 +37,7 @@ def analyze(region_id, facts, slot_hour, system=None):
     """slot_hour: integer hours since epoch for the build; returns dict or None."""
     cache = _load()
     ent = cache.get(str(region_id))
-    if ent and slot_hour - ent.get("slot", -99) < REFRESH_H:
+    if ent and ent.get("v") == 2 and slot_hour - ent.get("slot", -99) < REFRESH_H:
         return ent["text"]
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
@@ -52,13 +52,13 @@ def analyze(region_id, facts, slot_hour, system=None):
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
         raw = txt
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
-        assert all(k in text for k in ("summary", "changes", "watch"))
+        assert all(k in text for k in (("headline", "net_note") if system is NAT_SYSTEM else ("summary", "changes", "watch", "sources", "report_card")))
     except Exception as e:
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
         _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
     _log("ok")
-    cache[str(region_id)] = {"slot": slot_hour, "text": text}
+    cache[str(region_id)] = {"v": 2, "slot": slot_hour, "text": text}
     try:
         json.dump(cache, open(CACHE, "w"), indent=1)
     except Exception:
