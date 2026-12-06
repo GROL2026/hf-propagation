@@ -87,6 +87,21 @@ def giro_rows(code):
     return _GIRO[code]
 
 
+HANDOFF = {}                                    # region id -> station + raw rows, for gen/nvis_build.py (same ionosphere, one fetch)
+HANDOFF_PATH = "/tmp/hf-iono-handoff.json"
+
+
+def write_handoff():
+    out = {}
+    for rid, h in HANDOFF.items():
+        out[str(rid)] = {"station": h["station"], "rows": [
+            {k: (v.isoformat() if k == "t" else v) for k, v in r.items() if v is not None and k != "t_obs"} for r in h["rows"]]}
+    try:
+        json.dump(out, open(HANDOFF_PATH, "w"), separators=(",", ":"))
+    except OSError as e:
+        print("could not write ionosphere handoff:", e)
+
+
 def ionosphere(R, now):
     """Pick the first ionosonde in the region's list with a fresh reading.
 
@@ -105,6 +120,7 @@ def ionosphere(R, now):
         code = R["iono"][0]
         rows = giro_rows(code)
     name, slat, slon = RG.IONOSONDES[code]
+    HANDOFF[R["id"]] = {"station": {"code": code, "name": name, "lat": slat, "lon": slon}, "rows": rows}
     dist = P.gc_distance(clat, clon, slat, slon)
     shift_h = (slon - clon) / 15.0
     shifted = abs(slon - clon) > 7.5
@@ -1284,6 +1300,7 @@ def main():
         html, summ = build_region(R, sh, hist, now, slot_id)
         pages[R["id"]] = html
         summaries.append(summ)
+    write_handoff()
     overview = build_overview(sh, summaries, now, slot_id)
 
     os.makedirs(os.path.join(args.out, "data"), exist_ok=True)

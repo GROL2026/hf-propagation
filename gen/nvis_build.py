@@ -44,7 +44,27 @@ def giro_rows(code):
     return _GIRO[code]
 
 
+def handoff_for(R):
+    """The ionosphere gen/build.py chose for this region this run, so the main page and the NVIS planner always agree."""
+    try:
+        h = json.load(open("/tmp/hf-iono-handoff.json")).get(str(R["id"]))
+        if not h or not h["rows"]:
+            return None
+        rows = []
+        for r in h["rows"]:
+            r = dict(r)
+            r["t"] = datetime.fromisoformat(r["t"])
+            rows.append(r)
+        return h["station"], rows
+    except Exception as e:  # noqa: BLE001
+        print(f"Region {R['id']}: no ionosphere handoff ({type(e).__name__}); fetching again")
+        return None
+
+
 def station_for(R, now):
+    shared = handoff_for(R)
+    if shared:
+        return shared
     """First ionosonde in the region's list with a fresh reading (same rule as the region page).
     GTn entries are the NOAA GloTEC backup at the region's centre (glotec.py)."""
     for code in R["iono"]:
