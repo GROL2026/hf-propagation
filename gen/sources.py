@@ -418,7 +418,10 @@ def _last_row(ursi):
         return None
     r = {n: None for n in CHARS}
     r.update(e)
-    r["t"] = ptime(e["t"])
+    try:
+        r["t"] = datetime.fromisoformat(e["t"])
+    except ValueError:
+        return None
     r.setdefault("cs", None)
     return r                                               # station code -> {"model": "DPS-4D"}
 GETMUF = "https://lgdc.uml.edu/fastchar/getmuf"
