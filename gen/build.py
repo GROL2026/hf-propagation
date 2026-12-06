@@ -809,12 +809,12 @@ def network_section(now, current=None, full=True):
         conf = "—" if cs is None or cs < 0 else ("manual" if cs == 999 else f"{cs}%")
         cls = ' class="cur"' if code == current else (' class="stale"' if old else "")
         if r is None:
-            o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th><td colspan="7" class="muted">no reading in the last 7 days</td><td class="small">{iono_links(code)}</td></tr>')
+            o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th><td colspan="7" class="muted">{"GIRO did not answer at this update (rate-limited); the station may be fine. Retrying next update." if S.GIRO_STATE.get(code) == "empty" and any(code in str(e[0]) for e in S.ERRORS) else "no reading in the last 7 days"}</td><td class="small">{iono_links(code)}</td></tr>')
             continue
         o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th>'
                  f'<td><b>{_fmtv(r.get("foF2"), 2)}</b></td><td>{_fmtv(r.get("MUF(D)"), 1)}</td><td>{_fmtv(r.get("hmF2"), 0)}</td>'
                  f'<td>{_fmtv(r.get("fmin"), 2)}</td><td>{_fmtv(r.get("fxI"), 2)}</td><td>{_fmtv(r.get("M(D)"), 2)}</td><td>{conf}</td>'
-                 f'<td class="small">{ago(r["t"], now)}{" · stale" if old else ""}<br>{iono_links(code)}</td></tr>')
+                 f'<td class="small">{ago(r["t"], now)}{" · stale" if old else ""}{"<br>GIRO unreachable now; last good reading" if S.GIRO_STATE.get(code) == "cached" else ""}<br>{iono_links(code)}</td></tr>')
     o.append('</tbody></table></div><p class="note">Frequencies in MHz, heights in km, M = MUF(3000) ÷ foF2. Faded rows have no reading in the last 2 hours. '
              'Values are the stations’ own autoscaled readings (confidence under 40% is treated with caution). '
              'Data: Lowell GIRO Data Center (CC-BY-NC-SA 4.0) and the ionosonde operators — Alpena (AL945), Millstone Hill (MHJ45), Eglin AFB (EG931), Austin (AU930), '
@@ -1008,7 +1008,7 @@ def build_region(R, sh, hist, now, slot_id):
     bt = now_table
     try:
         facts = {"region": f"FEMA Region {n} ({R['nick']})", "time_local": f"{et(now)} {TZL}", "daylight": "day" if sun_el > 3 else ("twilight" if sun_el > -6 else "night"),
-                 "ionosphere": {"source": iono["station"]["name"] if not iono["backup"] else "NOAA GloTEC backup (modelled, no ionosonde)",
+                 "ionosphere": {"ionosonde_fetch_status": {"ok": "ok", "cached": "GIRO unreachable at this build; last good reading reused, so the station itself may be working", "empty": "GIRO returned nothing at this build; the station may be fine"}.get(S.GIRO_STATE.get(iono["station"]["code"]), "unknown"), "source": iono["station"]["name"] if not iono["backup"] else "NOAA GloTEC backup (modelled, no ionosonde)",
                                 "foF2_MHz": cur.get("foF2"), "MUF3000_MHz": cur.get("MUF(D)"), "hmF2_km": cur.get("hmF2"), "fmin_MHz": cur.get("fmin")},
                  "space": {"kp_now": kpn, "sfi": sh["sf"].get("sfi"), "d_layer_absorption_haf_MHz": round(haf, 1)},
                  "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
@@ -1274,7 +1274,7 @@ def main():
 
     sh = collect_shared(now)
     from concurrent.futures import ThreadPoolExecutor   # every ionosonde at once: GIRO answers slowly, one at a time adds minutes
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         list(ex.map(giro_rows, [c for c in RG.IONOSONDES if not c.startswith("GT")]))
     want = {int(x) for x in args.regions.split(",") if x.strip()} or {r["id"] for r in RG.REGIONS}
     pages, summaries = {}, []

@@ -8,7 +8,7 @@ REFRESH_H = 3
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "analyst.json")
 
 SYSTEM = ("You are the analyst for an HF radio propagation report used by Army MARS operators in one FEMA region. "
-          "Write ONLY from the JSON facts given. Never invent numbers, bands or times. Plain language, no hype. "
+          "Write ONLY from the JSON facts given. Never invent numbers, bands or times. Never say an ionosonde is down, offline or not reporting: the facts only show whether OUR fetch from GIRO worked (ionosonde_fetch_status); if it did not, say the data could not be retrieved at this update and the station may be fine. Plain language, no hype. "
           "Return JSON: {\"summary\": 2-3 sentences on what is workable now and why, "
           "\"changes\": 1-2 sentences on what is changing in the next 12 hours or since the last run, "
           "\"watch\": one sentence on the main risk or uncertainty, including when the data is a backup or stale, "

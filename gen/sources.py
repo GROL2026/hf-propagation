@@ -5,6 +5,8 @@ None and records the problem in ERRORS, so one dead source never stops a report.
 Standard library only.
 """
 import json
+import os
+import threading
 import re
 import time
 import urllib.parse
@@ -387,7 +389,38 @@ CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC",
          "foF1", "fmin", "fxI", "M(D)", "hmF1", "hmE", "yF2", "yE", "B0", "B1", "foEp", "foF1p",
          "h`F2", "h`F", "h`E", "h`Es", "yF1", "fbEs", "fminF", "fminE", "fminEs", "FF", "FE", "QF", "QE", "foF2p"]
 MUF_DISTS = (100, 200, 400, 600, 800, 1000, 1500, 3000)     # km: the D row at the foot of a GIRO ionogram
-GIRO_META = {}                                               # station code -> {"model": "DPS-4D"}
+GIRO_META = {}
+GIRO_STATE = {}            # ursi -> "ok" | "cached" (GIRO unreachable, last good reading reused) | "empty"
+_GIRO_LAST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "giro_last.json")
+_GIRO_LOCK = threading.Lock()
+
+
+def _last_load():
+    try:
+        return json.load(open(_GIRO_LAST))
+    except Exception:
+        return {}
+
+
+def _last_save(ursi, row):
+    with _GIRO_LOCK:
+        d = _last_load()
+        d[ursi] = {**{k: v for k, v in row.items() if k != "t" and v is not None}, "t": row["t"].isoformat()}
+        try:
+            json.dump(d, open(_GIRO_LAST, "w"), indent=0, sort_keys=True)
+        except Exception:
+            pass
+
+
+def _last_row(ursi):
+    e = _last_load().get(ursi)
+    if not e:
+        return None
+    r = {n: None for n in CHARS}
+    r.update(e)
+    r["t"] = ptime(e["t"])
+    r.setdefault("cs", None)
+    return r                                               # station code -> {"model": "DPS-4D"}
 GETMUF = "https://lgdc.uml.edu/fastchar/getmuf"
 
 
@@ -401,7 +434,9 @@ def giro(ursi, hours, label=None):
          "toDate": now.strftime("%Y/%m/%d %H:%M:%S")}
     t = fetch(label or f"GIRO {ursi}", GIRO + "?" + urllib.parse.urlencode(q), "text", timeout=90)
     if t is None:
-        return None
+        last = _last_row(ursi)             # GIRO unreachable: reuse the last good reading, flagged by GIRO_STATE
+        GIRO_STATE[ursi] = "cached" if last else "empty"
+        return [last] if last else None
     for l in t.splitlines():
         if l.startswith("# Instrument:") and "Model: [" in l:
             GIRO_META.setdefault(ursi, {})["model"] = l.split("Model: [", 1)[1].split("]")[0]
@@ -429,6 +464,9 @@ def giro(ursi, hours, label=None):
                 vals[name] = None
         rows.append({"t": tt, "cs": cs, **vals})
     _merge_muf(ursi, rows, now, hours, label)
+    GIRO_STATE[ursi] = "ok" if rows else "empty"
+    if rows:
+        _last_save(ursi, rows[-1])
     return rows
 
 
