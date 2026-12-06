@@ -350,7 +350,7 @@
   function assumptions() {
     var t = D.tune;
     var items = [
-      "<b>What \"active\" means:</b> VOACAP is re-run every hour. Each run starts from a sunspot number of " + D.ssn + ", converted from today's 10.7 cm solar flux (" + Math.round(D.sfi) + "). VOACAP's foF2 is then multiplied hour by hour so its predicted MUF matches what " + (t ? (t.backup ? "the NOAA GloTEC backup" : "the " + esc(t.name) + " ionosonde") : "the region's ionosonde") + " measured: 3-day medians for each hour, worked out separately for 400 km and 3000 km paths and blended by path length. The newest reading also nudges the next few hours.",
+      "<b>What \"active\" means:</b> VOACAP is re-run every 30 minutes. Each run starts from a sunspot number of " + D.ssn + ", converted from today's 10.7 cm solar flux (" + Math.round(D.sfi) + "). VOACAP's foF2 is then multiplied hour by hour so its predicted MUF matches what " + (t ? (t.backup ? "the NOAA GloTEC backup" : "the " + esc(t.name) + " ionosonde") : "the region's ionosonde") + " measured: 3-day medians for each hour, worked out separately for 400 km and 3000 km paths and blended by path length. The newest reading also nudges the next few hours.",
       "<b>Station:</b> half-wave horizontal dipole, resonant on each frequency, over average ground, 100 W, normally 25 ft (7.6 m) high at both ends. In My station, power shifts every signal-to-noise ratio by the same number of dB, and a 15 ft or 40 ft antenna is computed by VOACAP for your end of each path (the other end stays 25 ft). The coverage map always uses 25 ft.",
       "<b>Noise:</b> residential man-made noise (−145 dBW/Hz at 3 MHz) plus VOACAP's atmospheric and galactic noise. A quiet rural station will do better than shown, and a noisy one worse.",
       "<b>Reliability:</b> VOACAP's chance the signal-to-noise ratio meets the requirement on a given day, from its median and day-to-day spread. Voice needs 48 dB-Hz; data needs 40 dB-Hz.",
@@ -359,7 +359,7 @@
       "<b>Backup:</b> when no ionosonde near the region has a reading in the last 2 hours, the tuning uses NOAA GloTEC instead: a GPS-derived estimate of the ionosphere, updated every 10 minutes and independent of the ionosonde network. It usually agrees with ionosondes within about 0.5 MHz on foF2, and can read high at night.",
       "<b>Not modeled:</b> ground wave (paths under about 30–50 km), sporadic E, local noise sources, and storms or flare absorption that start after the last ionosonde reading. NOAA's absorption reading is shown at the top.",
       "<b>Public page:</b> frequencies appear only as MHz ranges and 0.5 MHz steps. No MARS channel frequencies are shown. My station settings stay in your browser and are never sent anywhere.",
-      "<b>Model:</b> VOACAP method 30 with CCIR coefficients, run with voacapl (the Linux port) in the site's hourly build. This hour's run: " + etFmtL.format(new Date(D.generated)) + " " + TZA + "."
+      "<b>Model:</b> VOACAP method 30 with CCIR coefficients, run with voacapl (the Linux port) in the site build. This hour's run: " + etFmtL.format(new Date(D.generated)) + " " + TZA + "."
     ];
     $("assume").innerHTML = items.map(function (i) { return "<li>" + i + "</li>"; }).join("");
   }
@@ -385,7 +385,7 @@
     if (!D.heights) document.getElementById("height").parentNode.style.display = "none";
     loadStation();
     fromCity = home || "All"; mapTx = home || D.cities[0]; mapH = D.nowH;
-    $("nv-fresh").textContent = "re-run every hour · this run " + etFmtL.format(new Date(D.generated)) + " " + TZA;
+    $("nv-fresh").textContent = "re-run every 30 minutes · this run " + etFmtL.format(new Date(D.generated)) + " " + TZA;
     stationControls(); briefWire();
     keys(); pathOpts(); mapControls(); tuneChart(); scorecard(); assumptions(); all();
   }

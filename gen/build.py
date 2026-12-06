@@ -29,7 +29,7 @@ import panels as PN  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HERE = os.path.dirname(__file__)
-HISTORY_KEEP = 72          # hourly updates kept per region for the scorecard (3 days)
+HISTORY_KEEP = 144         # updates kept per region for the scorecard (3 days at two per hour)
 SCORE_BANDS = [3, 7, 10, 14, 18, 21, 28]
 HEARD_MIN = 3              # WSPR spots in a window for a band/distance to count as "heard"
 TZ_LABEL = {"America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Los_Angeles": "PT"}
@@ -550,7 +550,7 @@ def trends_section(sh, now):
 def tail_sections(srcs, errs):
     about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
     return GLOSSARY + about + f'''</main>
-<footer class="wrap foot">Updated automatically every hour for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a></footer>
+<footer class="wrap foot">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a></footer>
 <script src="/assets/live.js" defer></script>
 <script src="/assets/iono.js" defer></script>
 </body></html>'''
@@ -991,10 +991,10 @@ def build_region(R, sh, hist, now, slot_id):
     states_txt = ", ".join(R["states"])
     nt = (datetime.now(ET) + timedelta(hours=1)).replace(minute=0)
     o = [page_head(f"HF Conditions · Region {n} · {R['nick']}",
-                   f"Hourly HF propagation, space weather and on-air observations for FEMA Region {n} ({states_txt}).",
+                   f"HF propagation, space weather and on-air observations, updated every 30 minutes, for FEMA Region {n} ({states_txt}).",
                    f'data-report-id="{slot_id}" data-region="{n}" data-box="{escape(sql)}" data-tz="{R["tz"]}" data-tzl="{TZL}"',
                    f"FEMA Region {n} · {escape(R['nick'])}",
-                   f"Hourly update · {now.astimezone(ET):%a %b %-d, %-I:%M %p} {TZL} · next ~{nt:%-I %p}", n)]
+                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} {TZL} · every 30 min", n)]
     a = o.append
     title = (f"Best now: <b>{nb or 'none'}</b> in-state · <b>{rb or 'none'}</b> regional · <b>{lb or 'none'}</b> long haul")
     a(PN.hero(sh, f'<span class="live-dot"></span>FEMA Region {n} · {escape(R["nick"])} · {day.lower()} · <span id="live-age">live every 5 min</span>',
@@ -1174,10 +1174,10 @@ def build_overview(sh, summaries, now, slot_id):
     score_v, reasons = sh["space"]
     word = word_for(score_v)
     o = [page_head("HF Conditions · United States by FEMA region",
-                   "Hourly HF propagation for all 10 FEMA regions: space weather, ionosonde-based band guidance and live WSPR observations.",
+                   "HF propagation for all 10 FEMA regions, updated every 30 minutes: space weather, ionosonde-based band guidance and live WSPR observations.",
                    f'data-report-id="{slot_id}" data-region="0" data-box="{escape(NATIONAL_SQL)}" data-tz="America/New_York" data-tzl="ET"',
                    "United States by FEMA region",
-                   f"Hourly update · {now.astimezone(ET):%a %b %-d, %-I:%M %p} ET · next ~{(now.astimezone(ET) + timedelta(hours=1)):%-I} {(now.astimezone(ET) + timedelta(hours=1)):%p}", 0)]
+                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} ET · every 30 min", 0)]
     a = o.append
     a('<div id="myregion" class="myregion" hidden></div>')
     mufs = [s_["MUF3000"] for s_ in summaries if s_.get("MUF3000") and not s_["stale"]]

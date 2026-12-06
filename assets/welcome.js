@@ -95,17 +95,17 @@
     '<svg class="hfw-waves" viewBox="0 0 600 600" fill="none" stroke="#ffb27f" stroke-width="1.2" aria-hidden="true"><circle cx="300" cy="300" r="70"/><circle cx="300" cy="300" r="120"/><circle cx="300" cy="300" r="175"/><circle cx="300" cy="300" r="232"/><circle cx="300" cy="300" r="292"/></svg>' +
     '<div class="hfw-in">' +
     '<div class="hfw-top"><span class="dot"></span>HF Conditions <span class="sub">· all 10 FEMA regions</span><button class="hfw-x" type="button" aria-label="Close">×</button></div>' +
-    '<div class="hfw-kick"><i></i>Live · Free · Updated every hour</div>' +
+    '<div class="hfw-kick"><i></i>Live · Free · Updated every 30 minutes</div>' +
     '<h2 class="hfw-h" id="hfw-h">Know which band will work <em>before you key up.</em></h2>' +
     '<p class="hfw-lede">Live space weather, ionosphere readings and <b>tens of thousands of real on-air signals</b>, turned into plain-English band calls for your region, plus a <b>VOACAP net planner built for MARS</b>.</p>' +
     live +
     '<div class="hfw-feat">' +
       '<div class="hfw-f">' + ic('<path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/>') + "<b>Your region, right now</b><p>Best band for in-state NVIS, regional and long haul, plus a 12-hour outlook.</p></div>" +
       '<div class="hfw-f">' + ic('<path d="M4 12.5l5 5L20 6.5"/>', "g") + "<b>Proven on the air</b><p>Every call is checked against live WSPR signals heard in the last hour.</p></div>" +
-      '<div class="hfw-f">' + ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', "o") + '<b>NVIS planner<span class="tag">VOACAP</span></b><p>Re-tuned every hour. Net planner, My station and a copy-ready net brief.</p></div>' +
+      '<div class="hfw-f">' + ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>', "o") + '<b>NVIS planner<span class="tag">VOACAP</span></b><p>Re-tuned every 30 minutes. Net planner, My station and a copy-ready net brief.</p></div>' +
       '<div class="hfw-f">' + ic('<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.3"/>', "o") + "<b>Plain-English alerts</b><p>Storms, flares, aurora and severe weather, only when they matter.</p></div>" +
     "</div>" +
-    '<div class="hfw-steps"><span class="lbl">Every hour</span><span><b>Measure</b> ionosondes, NOAA &amp; GPS</span><span class="arr">›</span><span><b>Model</b> with VOACAP</span><span class="arr">›</span><span><b>Verify</b> against WSPR</span><span class="arr">›</span><span><b>Decide</b> with clear band picks</span></div>' +
+    '<div class="hfw-steps"><span class="lbl">Every 30 min</span><span><b>Measure</b> ionosondes, NOAA &amp; GPS</span><span class="arr">›</span><span><b>Model</b> with VOACAP</span><span class="arr">›</span><span><b>Verify</b> against WSPR</span><span class="arr">›</span><span><b>Decide</b> with clear band picks</span></div>' +
     '<div class="hfw-reg"><div class="lbl">Jump to your FEMA region</div><div class="hfw-chips">' + regions + "</div></div>" +
     '<div class="hfw-act"><button class="hfw-go" type="button">' + (RN ? "Show me Region " + RN + " conditions" : "Start exploring") + "</button>" +
       '<a class="hfw-nv" href="/r' + (RN || 5) + '/nvis/">Open the ' + (RN ? "Region " + RN + " " : "") + "NVIS planner →</a></div>" +
