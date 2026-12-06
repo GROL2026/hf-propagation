@@ -112,6 +112,8 @@ def ionosphere(R, now):
     code, rows = None, []
     for c in R["iono"]:
         rr = giro_rows(c)
+        if S.GIRO_STATE.get(c) == "cached":
+            continue            # GIRO unreachable: one remembered reading can't tune the NVIS planner, so use the backup for both
         if any(good(r) and now - r["t"] < timedelta(hours=2) for r in rr):
             code, rows = c, rr
             break
