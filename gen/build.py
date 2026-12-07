@@ -490,6 +490,7 @@ def page_head(title, desc, body_attrs, brand, stamp, active):
 <meta name="description" content="{escape(desc)}">
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23257de0'/></svg>">
+<script data-goatcounter="https://hffairclouds.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head><body {body_attrs}>
 <header class="top"><div class="wrap">
 <div class="brand"><a href="/" class="home"><span class="dot"></span>HF Conditions</a> <span class="muted">· {brand}</span></div>
