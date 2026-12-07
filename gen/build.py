@@ -581,8 +581,28 @@ def fetched_lists(fetched, errors):
         k = re.sub(r" (R\d+|U\.S\.)(?= |$)", "", k)
         seen[k] = max(seen.get(k, v), v)
     srcs = ", ".join(f"{escape(k)} ({et(v)} {TZL})" for k, v in sorted(seen.items()))
-    errs = "".join(f"<li>{escape(k)}: unavailable this run</li>" for k in dict.fromkeys(k for k, _ in errors))
+    first = {}
+    for k, m in errors:
+        first.setdefault(k, m)
+    errs = "".join(f"<li>{escape(_err_text(k, m))}</li>" for k, m in first.items())
     return srcs, errs
+
+
+def _err_text(label, msg):
+    """One line per failed source. A GIRO miss is a failed request, not proof the station is down."""
+    import re
+    m = re.match(r"GIRO ([A-Z0-9]+)", label)
+    if not m:
+        return f"{label}: unavailable this run"
+    why = "timed out" if "time" in msg.lower() else "failed"
+    last = S._last_load().get(m.group(1), {}).get("t")
+    when = ""
+    if last:
+        try:
+            when = f" Latest saved reading: {datetime.fromisoformat(last):%H:%M} UTC."
+        except ValueError:
+            pass
+    return f"{label}: GIRO request {why} this run; the station may be fine.{when}"
 
 
 with open(os.path.join(HERE, "about.html")) as _f:
