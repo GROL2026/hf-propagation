@@ -568,7 +568,7 @@ def trends_section(sh, now):
 def tail_sections(srcs, errs):
     about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
     return GLOSSARY + about + f'''</main>
-<footer class="wrap foot">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a></footer>
+<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a><br><span class="muted">Unofficial personal project; not an official Army MARS product.</span></footer>
 <script src="/assets/live.js" defer></script>
 <script src="/assets/iono.js" defer></script>
 </body></html>'''

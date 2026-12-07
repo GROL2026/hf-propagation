@@ -150,7 +150,7 @@ def page(R, nv, now, slot_id):
     else:
         credit = f"Lowell GIRO Data Center ({escape(tn['name']) if tn else 'region' + chr(39) + 's'} ionosonde, CC-BY-NC-SA 4.0) · NOAA SWPC GloTEC (backup)"
     o.append(f"""</main>
-<footer class="wrap foot">VOACAP active prediction, recomputed every 30 minutes · <a href="/r{n}/">Region {n} HF conditions</a> · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a>{' · <a href="data.json">data (JSON)</a>' if nv else ''}<br>
+<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">VOACAP active prediction, recomputed every 30 minutes · <a href="/r{n}/">Region {n} HF conditions</a> · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a>{' · <a href="data.json">data (JSON)</a>' if nv else ''}<br>
 Data: {credit} · NOAA SWPC solar flux and D-RAP · VOACAP via voacapl (J. Watson's Linux port of the NTIA/ITS model) · state outlines: PublicaMundi.</footer>
 <script src="/assets/live.js" defer></script>
 {'<script src="/assets/nvis.js" defer></script>' if nv else ''}
