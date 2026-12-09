@@ -37,6 +37,11 @@ def sun_elevation(dt, lat, lon):
     return math.degrees(math.asin(max(-1, min(1, s))))
 
 
+def in_gray_line(lat, lon, dt):
+    """True while the terminator is over the point: civil twilight (-6 deg) up to ~30 min after sunrise (+4 deg), and the mirror at dusk."""
+    return -6.0 <= sun_elevation(dt, lat, lon) <= 4.0
+
+
 def sun_events(lat, lon, start, hours=30):
     """Next sunrise/sunset (-0.833 deg) and civil dawn/dusk (-6 deg) after `start`."""
     out = {}

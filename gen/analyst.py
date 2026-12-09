@@ -1,18 +1,12 @@
 """Optional AI analyst: one short plain-English read per region, written by Claude from the build's own numbers.
-Runs only when ANTHROPIC_API_KEY is set; refreshed every 15 min at 7-9 AM and 7-9 PM ET, otherwise every 3 h, cached in data/analyst.json.
+Runs only when ANTHROPIC_API_KEY is set; refreshed every 3 h, or every 15 min for a region while the gray line is over its HQ (fast=True), cached in data/analyst.json.
 Any failure returns None and the page simply omits the box."""
 import json, os, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 MODEL = os.environ.get("HF_ANALYST_MODEL", "claude-haiku-5-5")
-BUSY_HOURS_ET = (7, 8, 19, 20)       # 7-9 AM and 7-9 PM Eastern: refresh every 15 minutes
-BUSY_MIN, QUIET_MIN = 14, 175        # a little under 15 min / 3 h so a build a minute late still refreshes
-
-
-def refresh_minutes(slot_min):
-    et = datetime.fromtimestamp(slot_min * 60, timezone.utc).astimezone(ZoneInfo("America/New_York"))
-    return BUSY_MIN if et.hour in BUSY_HOURS_ET else QUIET_MIN
+FAST_MIN, SLOW_MIN = 14, 175         # a little under 15 min / 3 h so a build a minute late still refreshes
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "analyst.json")
 
 SYSTEM = ("You are the analyst for an HF radio propagation report used by Army MARS operators in one FEMA region. "
@@ -49,11 +43,11 @@ def written_iso(region_id):
     return datetime.fromtimestamp(ent["slot"] * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def analyze(region_id, facts, slot_min, system=None):
+def analyze(region_id, facts, slot_min, system=None, fast=False):
     """slot_min: integer minutes since epoch for the build; returns dict or None."""
     cache = _load()
     ent = cache.get(str(region_id))
-    if ent and ent.get("v") == 3 and slot_min - ent.get("slot", -10**9) < refresh_minutes(slot_min):
+    if ent and ent.get("v") == 3 and slot_min - ent.get("slot", -10**9) < (FAST_MIN if fast else SLOW_MIN):
         return ent["text"]
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:

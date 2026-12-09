@@ -1062,11 +1062,12 @@ def build_region(R, sh, hist, now, slot_id):
                  "last_forecast_scorecard": ({"agreed": score["hit"], "of": score["tot"]} if score else None),
                  "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
                  "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
-        ai = AN.analyze(n, facts, int(now.timestamp() // 60))
+        gl_now = P.in_gray_line(hub[1], hub[2], now)
+        ai = AN.analyze(n, facts, int(now.timestamp() // 60), fast=gl_now)
     except Exception:
         ai = None
     if ai:
-        a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 15 minutes at 7–9 AM and 7–9 PM ET, otherwise every 3 hours · check the tables for exact values</span></h2>'
+        a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 3 hours, and every 15 minutes while the gray line is over the region’s HQ · check the tables for exact values</span></h2>'
           + (f'<p class="al"><b>⚠ Alert:</b> {escape(ai["alert"])}</p>' if ai.get("alert") else '')
           + f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p>'
           + (f'<p><b>Sources:</b> {escape(ai["sources"])}</p>' if ai.get("sources") else '')
@@ -1279,7 +1280,7 @@ def build_overview(sh, summaries, now, slot_id):
     except Exception:
         nat = None
     if nat:
-        a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 15 minutes at 7–9 AM and 7–9 PM ET, otherwise every 3 hours</span></h2>'
+        a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 3 hours</span></h2>'
           f'<p><b>{escape(nat["headline"])}</b></p><p>{escape(nat["best"])}</p><p>{escape(nat["worst"])}</p><p><b>Next 24 hours:</b> {escape(nat["ahead"])}</p>'
           f'<p class="netnote"><b>For your net announcement:</b> “{escape(nat["net_note"])}”</p>' + ai_age("nat") + '</section>')
     a('<h2 class="sect">Ionosphere · every ionosonde</h2>')
@@ -1311,6 +1312,10 @@ def main():
     slot_id = f"{now.astimezone(ZoneInfo('America/New_York')):%Y-%m-%d-%H}"
     if not args.force and prev_latest.get("slot_id") == slot_id:
         print("This hour's update already exists; nothing to do.")
+        return 0
+
+    if args.force and 8 <= now.minute % 30 <= 22 and not any(P.in_gray_line(R["hub"][1], R["hub"][2], now) for R in RG.REGIONS):
+        print("Extra quarter-hour run, and no region has the gray line overhead: skipping (the :00/:30 runs and the 3-hour analysis go on as usual).")
         return 0
 
     hist_path = os.path.join(args.out, "data", "history.json")
