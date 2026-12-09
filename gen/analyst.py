@@ -41,6 +41,14 @@ def _load():
         return {}
 
 
+def written_iso(region_id):
+    """ISO UTC time the cached analysis for this region was written, or ''."""
+    ent = _load().get(str(region_id))
+    if not ent or ent.get("slot", 0) < 10_000_000:  # older cache entries counted hours, not minutes
+        return ""
+    return datetime.fromtimestamp(ent["slot"] * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def analyze(region_id, facts, slot_min, system=None):
     """slot_min: integer minutes since epoch for the build; returns dict or None."""
     cache = _load()

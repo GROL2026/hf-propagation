@@ -893,6 +893,14 @@ def fold(html):
     return "".join(out)
 
 
+def ai_age(region_id):
+    """Small line showing when the AI text was written; assets/iono.js keeps the 'x min ago' live."""
+    iso = AN.written_iso(region_id)
+    if not iso:
+        return ''
+    return f'<p class="aiage muted small">Analysis written <time class="aiage-t" datetime="{iso}">{iso[11:16]} UTC</time></p>'
+
+
 def build_region(R, sh, hist, now, slot_id):
     n = R["id"]
     set_tz(R["tz"])
@@ -1062,7 +1070,7 @@ def build_region(R, sh, hist, now, slot_id):
           + (f'<p class="al"><b>⚠ Alert:</b> {escape(ai["alert"])}</p>' if ai.get("alert") else '')
           + f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p>'
           + (f'<p><b>Sources:</b> {escape(ai["sources"])}</p>' if ai.get("sources") else '')
-          + (f'<p><b>Last forecast:</b> {escape(ai["report_card"])}</p>' if ai.get("report_card") else '') + '</section>')
+          + (f'<p><b>Last forecast:</b> {escape(ai["report_card"])}</p>' if ai.get("report_card") else '') + ai_age(n) + '</section>')
     a('<section class="card"><h2>Best bands now</h2><div class="best3">')
     for ckey, labl, rng, dist, _w in P.CLASSES:
         pick, others = best_bands(bt[ckey])
@@ -1273,7 +1281,7 @@ def build_overview(sh, summaries, now, slot_id):
     if nat:
         a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 15 minutes at 7–9 AM and 7–9 PM ET, otherwise every 3 hours</span></h2>'
           f'<p><b>{escape(nat["headline"])}</b></p><p>{escape(nat["best"])}</p><p>{escape(nat["worst"])}</p><p><b>Next 24 hours:</b> {escape(nat["ahead"])}</p>'
-          f'<p class="netnote"><b>For your net announcement:</b> “{escape(nat["net_note"])}”</p></section>')
+          f'<p class="netnote"><b>For your net announcement:</b> “{escape(nat["net_note"])}”</p>' + ai_age("nat") + '</section>')
     a('<h2 class="sect">Ionosphere · every ionosonde</h2>')
     a('<section class="card"><h2>Measured now <span class="muted small">GIRO ionosondes serving the 10 regions</span></h2>')
     a(network_section(now))
