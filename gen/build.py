@@ -1061,7 +1061,6 @@ def build_region(R, sh, hist, now, slot_id):
                  "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
                  "last_forecast_scorecard": ({"agreed": score["hit"], "of": score["tot"]} if score else None),
                  "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
-                 **({"region5_channels": AN.fido_facts(bt["nvis"].get("muf"))} if n == 5 else {}),
                  "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
         gl_now = P.in_gray_line(hub[1], hub[2], now)
         ai = AN.analyze(n, facts, int(now.timestamp() // 60), fast=gl_now)

@@ -13,6 +13,7 @@ the NVIS page says the prediction is unavailable and the rest of the site is unt
 import argparse
 import json
 import os
+import shutil
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -26,6 +27,7 @@ import physics as P  # noqa: E402
 import regions as RG  # noqa: E402
 import make_map  # noqa: E402
 import voacap as V  # noqa: E402
+import analyst as AN  # noqa: E402
 import glotec as G  # noqa: E402
 
 HERE = os.path.dirname(__file__)
@@ -158,6 +160,24 @@ Data: {credit} · NOAA SWPC solar flux and D-RAP · VOACAP via voacapl (J. Watso
     return "".join(o)
 
 
+def log_fido_if_refreshed(nv, now):
+    """Each time Region 5's AI analysis has been refreshed, log the planner's best channel (designator only) at the top of data/fido.txt."""
+    try:
+        slot = (B.load_json(AN.CACHE, {}).get("5") or {}).get("slot")
+        st = B.load_json(AN.FIDO_STATE, {})
+        if not slot or slot == st.get("slot"):
+            return
+        pick = V.fido_pick(nv, AN.FIDO_CHANNELS, now)
+        if not pick:
+            print("fido pick unavailable (planner circuit missing); will retry next build")
+            return
+        AN.log_fido(pick, slot)
+        json.dump({"slot": slot}, open(AN.FIDO_STATE, "w"))
+        print(f"fido.txt: {pick}")
+    except Exception as e:  # noqa: BLE001
+        print(f"fido log failed: {type(e).__name__}: {e}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", default=os.path.join(B.ROOT, "_site"))
@@ -193,6 +213,8 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"Region {n} VOACAP failed: {type(e).__name__}: {e}")
             nv = None
+        if n == 5 and nv:
+            log_fido_if_refreshed(nv, now)
         d = os.path.join(args.site, f"r{n}", "nvis")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w") as f:
@@ -211,6 +233,8 @@ def main():
                 print(f"Region {n} page has no '{marker}' heading; summary card not added.")
         print(f"Region {n} VOACAP active prediction: {'ok' if nv else 'unavailable'}"
               + (f", tuned to {nv['tune']['code']}" if nv and nv.get("tune") else ", not tuned" if nv else ""))
+    if os.path.exists(AN.FIDO_FILE):
+        shutil.copy(AN.FIDO_FILE, os.path.join(args.site, "fido.txt"))
     if hist.get("rows"):
         os.makedirs(args.data, exist_ok=True)
         with open(score_path, "w") as f:

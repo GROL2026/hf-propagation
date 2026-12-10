@@ -527,3 +527,41 @@ def score_summary(hist, region):
         for key in tot:
             tot[key] += b[key]
     return {"hours": len(rows), "since": keys[0] if keys else None, "bands": bands, **tot}
+
+
+# ------------------------------------------------------------------ Region 5 channel pick (data/fido.txt)
+
+FIDO_PATH = ("Cleveland, OH", "Minneapolis, MN")      # the circuit the pick is judged on: 100 W, 40 ft dipole
+FIDO_AHEAD = 3                                          # hours judged, starting with the current UT hour
+FIDO_MIN_REL = 80                                       # a channel must be open at least this % of days in every one of those hours
+
+
+def _at(arr, freqs, f):
+    for i in range(len(freqs) - 1):
+        if freqs[i] <= f <= freqs[i + 1]:
+            a, b = arr[i], arr[i + 1]
+            if a is None or b is None:
+                return None
+            return a + (b - a) * (f - freqs[i]) / (freqs[i + 1] - freqs[i])
+    return None
+
+
+def fido_pick(nv, channels, now):
+    """Best designator on the Cleveland-Minneapolis planner circuit (40 ft antenna) for the next FIDO_AHEAD hours.
+    Channels open >= FIDO_MIN_REL% of days in every hour compete on mean SNR; if none qualify, the most reliable wins."""
+    circ = next((c for c in (nv or {}).get("circ", []) if {c["tx"], c["rx"]} == set(FIDO_PATH)), None)
+    if not circ or "d40" not in circ:
+        return None
+    freqs, h0 = nv["freqs"], now.astimezone(timezone.utc).hour
+    scored = {}
+    for d, khz in channels.items():
+        rel, snr = [], []
+        for h in ((h0 + i) % 24 for i in range(FIDO_AHEAD)):
+            m, s, dl = _at(circ["m"][h], freqs, khz / 1000), _at(circ["s"][h], freqs, khz / 1000), _at(circ["d40"][h], freqs, khz / 1000)
+            if m is None or s is None:
+                return None
+            rel.append(m)
+            snr.append(s + (dl or 0))
+        scored[d] = (min(rel), sum(snr) / len(snr))
+    ok = [d for d, (r, _s) in scored.items() if r >= FIDO_MIN_REL]
+    return max(ok, key=lambda d: scored[d][1]) if ok else max(scored, key=lambda d: scored[d][0])

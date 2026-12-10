@@ -8,21 +8,8 @@ from zoneinfo import ZoneInfo
 MODEL = os.environ.get("HF_ANALYST_MODEL", "claude-haiku-5-5")
 FAST_MIN, SLOW_MIN = 14, 175         # a little under 15 min / 3 h so a build a minute late still refreshes
 FIDO_CHANNELS = {"M139": 3245, "M094": 4036, "M165": 5394.5, "M117": 6913, "M116": 7588.5}   # Region 5 designator -> kHz
+FIDO_STATE = os.path.join(os.path.dirname(__file__), "..", "data", "fido_state.json")
 FIDO_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "fido.txt")
-FIDO_ADD = (" Also return \"fido\": the ONE best Region 5 channel designator for the next few hours. Region 5 channels are for in-region (NVIS, 0-300 mi) work, "
-            "so a channel ABOVE the NVIS path MUF (facts.region5_channels.nvis_path_muf_mhz) or above the foF2 forecast for the coming hours will skip over the region and is not usable. "
-            "Choose only from channels marked usable_now=true: take the highest one that still sits comfortably below the NVIS path MUF and the near-term foF2 forecast (higher is better for absorption/noise), "
-            "and above the lowest usable frequency/absorption limit. Return just the designator, e.g. \"M117\", never the frequency.")
-
-
-def fido_facts(nvis_muf):
-    """Channel table for the prompt: MHz, and whether each is under the NVIS path MUF right now (all usable if the MUF is unknown)."""
-    ch = {d: {"mhz": round(k / 1000, 3), "usable_now": (nvis_muf is None or k / 1000 <= nvis_muf)} for d, k in FIDO_CHANNELS.items()}
-    if not any(v["usable_now"] for v in ch.values()):      # night with a very low MUF: the lowest channel is the only sensible choice
-        ch[min(FIDO_CHANNELS, key=FIDO_CHANNELS.get)]["usable_now"] = True
-    return {"nvis_path_muf_mhz": nvis_muf, "channels": ch}
-
-
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "analyst.json")
 
 SYSTEM = ("You are the analyst for an HF radio propagation report used by Army MARS operators in one FEMA region. "
@@ -59,7 +46,7 @@ def written_iso(region_id):
     return datetime.fromtimestamp(ent["slot"] * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _log_fido(designator, slot_min):
+def log_fido(designator, slot_min):
     """Prepend 'date/time  designator' to data/fido.txt (newest first, grows forever). Designator only, never the frequency."""
     try:
         et = datetime.fromtimestamp(slot_min * 60, timezone.utc).astimezone(ZoneInfo("America/New_York"))
@@ -81,7 +68,7 @@ def analyze(region_id, facts, slot_min, system=None, fast=False):
         _log("no ANTHROPIC_API_KEY in the build environment")
         return ent["text"] if ent else None
     try:
-        body = json.dumps({"model": MODEL, "max_tokens": 2500, "thinking": {"type": "disabled"}, "system": (system or SYSTEM) + (FIDO_ADD if str(region_id) == "5" else ""),
+        body = json.dumps({"model": MODEL, "max_tokens": 2500, "thinking": {"type": "disabled"}, "system": system or SYSTEM,
                            "messages": [{"role": "user", "content": json.dumps(facts)}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
@@ -89,19 +76,12 @@ def analyze(region_id, facts, slot_min, system=None, fast=False):
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
         raw = txt
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
-        if str(region_id) == "5":
-            text["fido"] = str(text.get("fido", "")).strip().upper()
-            assert text["fido"] in FIDO_CHANNELS, f"bad fido designator {text['fido']!r}"
-            ok = [d for d, v in facts["region5_channels"]["channels"].items() if v["usable_now"]]
-            assert text["fido"] in ok, f"fido {text['fido']} is above the NVIS MUF; usable: {ok}"
         assert all(k in text for k in (("headline", "net_note") if system is NAT_SYSTEM else ("summary", "changes", "watch", "sources", "report_card")))
     except Exception as e:
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
         _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
     _log("ok")
-    if str(region_id) == "5":
-        _log_fido(text["fido"], slot_min)
     cache[str(region_id)] = {"v": 3, "slot": slot_min, "text": text}
     try:
         json.dump(cache, open(CACHE, "w"), indent=1)
