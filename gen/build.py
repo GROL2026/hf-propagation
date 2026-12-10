@@ -1061,6 +1061,7 @@ def build_region(R, sh, hist, now, slot_id):
                  "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
                  "last_forecast_scorecard": ({"agreed": score["hit"], "of": score["tot"]} if score else None),
                  "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
+                 **({"region5_channels": {d: round(k / 1000, 3) for d, k in AN.FIDO_CHANNELS.items()}} if n == 5 else {}),
                  "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
         gl_now = P.in_gray_line(hub[1], hub[2], now)
         ai = AN.analyze(n, facts, int(now.timestamp() // 60), fast=gl_now)
@@ -1358,6 +1359,8 @@ def main():
         with open(os.path.join(site, f"r{n}", "index.html"), "w") as f:
             f.write(html)
     shutil.copy(latest_path, os.path.join(site, "data", "latest.json"))
+    if os.path.exists(AN.FIDO_FILE):
+        shutil.copy(AN.FIDO_FILE, os.path.join(site, "fido.txt"))
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(site, "assets"))
     for extra in ("CNAME", ".nojekyll"):
         if os.path.exists(os.path.join(ROOT, extra)):

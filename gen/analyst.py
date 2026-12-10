@@ -7,6 +7,11 @@ from zoneinfo import ZoneInfo
 
 MODEL = os.environ.get("HF_ANALYST_MODEL", "claude-haiku-5-5")
 FAST_MIN, SLOW_MIN = 14, 175         # a little under 15 min / 3 h so a build a minute late still refreshes
+FIDO_CHANNELS = {"M139": 3245, "M094": 4036, "M165": 5394.5, "M117": 6913, "M116": 7588.5}   # Region 5 designator -> kHz
+FIDO_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "fido.txt")
+FIDO_ADD = (" Also return \"fido\": the ONE best Region 5 channel designator for the next few hours, chosen only from the keys of facts.region5_channels "
+            "(each lists its frequency in MHz so you can weigh it against foF2, MUF, hmF2, absorption, Kp, the forecast and the path/band outlook). "
+            "Return just the designator, e.g. \"M117\", never the frequency.")
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "analyst.json")
 
 SYSTEM = ("You are the analyst for an HF radio propagation report used by Army MARS operators in one FEMA region. "
@@ -43,6 +48,17 @@ def written_iso(region_id):
     return datetime.fromtimestamp(ent["slot"] * 60, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _log_fido(designator, slot_min):
+    """Prepend 'date/time  designator' to data/fido.txt (newest first, grows forever). Designator only, never the frequency."""
+    try:
+        et = datetime.fromtimestamp(slot_min * 60, timezone.utc).astimezone(ZoneInfo("America/New_York"))
+        line = f"{et:%Y-%m-%d %H:%M} {et.tzname()}  {designator}\n"
+        old = open(FIDO_FILE).read() if os.path.exists(FIDO_FILE) else ""
+        open(FIDO_FILE, "w").write(line + old)
+    except Exception as e:
+        _log(f"fido log: {e}")
+
+
 def analyze(region_id, facts, slot_min, system=None, fast=False):
     """slot_min: integer minutes since epoch for the build; returns dict or None."""
     cache = _load()
@@ -54,7 +70,7 @@ def analyze(region_id, facts, slot_min, system=None, fast=False):
         _log("no ANTHROPIC_API_KEY in the build environment")
         return ent["text"] if ent else None
     try:
-        body = json.dumps({"model": MODEL, "max_tokens": 2500, "thinking": {"type": "disabled"}, "system": system or SYSTEM,
+        body = json.dumps({"model": MODEL, "max_tokens": 2500, "thinking": {"type": "disabled"}, "system": (system or SYSTEM) + (FIDO_ADD if str(region_id) == "5" else ""),
                            "messages": [{"role": "user", "content": json.dumps(facts)}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
@@ -62,12 +78,17 @@ def analyze(region_id, facts, slot_min, system=None, fast=False):
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
         raw = txt
         text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+        if str(region_id) == "5":
+            text["fido"] = str(text.get("fido", "")).strip().upper()
+            assert text["fido"] in FIDO_CHANNELS, f"bad fido designator {text['fido']!r}"
         assert all(k in text for k in (("headline", "net_note") if system is NAT_SYSTEM else ("summary", "changes", "watch", "sources", "report_card")))
     except Exception as e:
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
         _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
         return ent["text"] if ent else None
     _log("ok")
+    if str(region_id) == "5":
+        _log_fido(text["fido"], slot_min)
     cache[str(region_id)] = {"v": 3, "slot": slot_min, "text": text}
     try:
         json.dump(cache, open(CACHE, "w"), indent=1)
