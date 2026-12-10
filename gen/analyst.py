@@ -9,9 +9,20 @@ MODEL = os.environ.get("HF_ANALYST_MODEL", "claude-haiku-5-5")
 FAST_MIN, SLOW_MIN = 14, 175         # a little under 15 min / 3 h so a build a minute late still refreshes
 FIDO_CHANNELS = {"M139": 3245, "M094": 4036, "M165": 5394.5, "M117": 6913, "M116": 7588.5}   # Region 5 designator -> kHz
 FIDO_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "fido.txt")
-FIDO_ADD = (" Also return \"fido\": the ONE best Region 5 channel designator for the next few hours, chosen only from the keys of facts.region5_channels "
-            "(each lists its frequency in MHz so you can weigh it against foF2, MUF, hmF2, absorption, Kp, the forecast and the path/band outlook). "
-            "Return just the designator, e.g. \"M117\", never the frequency.")
+FIDO_ADD = (" Also return \"fido\": the ONE best Region 5 channel designator for the next few hours. Region 5 channels are for in-region (NVIS, 0-300 mi) work, "
+            "so a channel ABOVE the NVIS path MUF (facts.region5_channels.nvis_path_muf_mhz) or above the foF2 forecast for the coming hours will skip over the region and is not usable. "
+            "Choose only from channels marked usable_now=true: take the highest one that still sits comfortably below the NVIS path MUF and the near-term foF2 forecast (higher is better for absorption/noise), "
+            "and above the lowest usable frequency/absorption limit. Return just the designator, e.g. \"M117\", never the frequency.")
+
+
+def fido_facts(nvis_muf):
+    """Channel table for the prompt: MHz, and whether each is under the NVIS path MUF right now (all usable if the MUF is unknown)."""
+    ch = {d: {"mhz": round(k / 1000, 3), "usable_now": (nvis_muf is None or k / 1000 <= nvis_muf)} for d, k in FIDO_CHANNELS.items()}
+    if not any(v["usable_now"] for v in ch.values()):      # night with a very low MUF: the lowest channel is the only sensible choice
+        ch[min(FIDO_CHANNELS, key=FIDO_CHANNELS.get)]["usable_now"] = True
+    return {"nvis_path_muf_mhz": nvis_muf, "channels": ch}
+
+
 CACHE = os.path.join(os.path.dirname(__file__), "..", "data", "analyst.json")
 
 SYSTEM = ("You are the analyst for an HF radio propagation report used by Army MARS operators in one FEMA region. "
@@ -81,6 +92,8 @@ def analyze(region_id, facts, slot_min, system=None, fast=False):
         if str(region_id) == "5":
             text["fido"] = str(text.get("fido", "")).strip().upper()
             assert text["fido"] in FIDO_CHANNELS, f"bad fido designator {text['fido']!r}"
+            ok = [d for d, v in facts["region5_channels"]["channels"].items() if v["usable_now"]]
+            assert text["fido"] in ok, f"fido {text['fido']} is above the NVIS MUF; usable: {ok}"
         assert all(k in text for k in (("headline", "net_note") if system is NAT_SYSTEM else ("summary", "changes", "watch", "sources", "report_card")))
     except Exception as e:
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
