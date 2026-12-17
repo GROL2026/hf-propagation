@@ -523,6 +523,8 @@ def kc2g_stations():
 WSPR_GAP = float(os.environ.get("HF_WSPR_GAP", "4"))
 WSPR_TTL = 600
 WSPR_CACHE = os.environ.get("HF_WSPR_CACHE", os.path.join(tempfile.gettempdir(), "hf-wspr-cache"))
+WSPR_RETRY_PAUSE = float(os.environ.get("HF_WSPR_RETRY_PAUSE", "15"))
+_WSPR_RETRIES = [int(os.environ.get("HF_WSPR_RETRIES", "3"))]      # retries left in this run
 _WSPR_LOCK = threading.Lock()
 _wspr_last = [0.0]      # monotonic time of the last request sent
 
@@ -545,6 +547,17 @@ def wspr(sql, label):
             time.sleep(wait)
         _wspr_last[0] = time.monotonic()                  # the gap is counted from when the request is sent
         d = fetch(label, url, timeout=60)
+        if d is None and _WSPR_RETRIES[0] > 0 and not any(k == label and "Error 400" in m for k, m in ERRORS):
+            # one more try after a pause, for a passing refusal or timeout. A bad query (400) is never retried, at
+            # most WSPR_RETRIES queries are retried in a run, and once a retry fails the rest of the run stops
+            # retrying (the service is down, so waiting only slows the build).
+            _WSPR_RETRIES[0] -= 1
+            ERRORS[:] = [e for e in ERRORS if e[0] != label]
+            time.sleep(WSPR_RETRY_PAUSE)
+            _wspr_last[0] = time.monotonic()
+            d = fetch(label, url, timeout=60)
+            if d is None:
+                _WSPR_RETRIES[0] = 0
         if d is None:
             _wspr_last[0] = time.monotonic()              # failed (and retried): wait a full gap before the next
     rows = d.get("data", []) if d else None
