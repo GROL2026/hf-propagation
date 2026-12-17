@@ -188,6 +188,11 @@ def main():
     if not os.path.exists(os.path.join(args.site, "index.html")):
         print("No site built this hour; nothing to do.")
         return 0
+    try:                                    # the versioned /api/v1 copy of latest.json; never stops the prediction
+        import contract
+        contract.main(args.site)
+    except Exception as e:  # noqa: BLE001
+        print(f"data contract failed: {type(e).__name__}: {e}")
     now = datetime.now(timezone.utc).replace(microsecond=0)
     latest = B.load_json(os.path.join(args.site, "data", "latest.json"), {})
     slot_id = latest.get("slot_id", "")
