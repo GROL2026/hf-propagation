@@ -1,5 +1,5 @@
-// Live tiles for hf.fairclouds.com: refresh space-weather and WSPR values every 5 minutes
-// between hourly updates. Every source here sends CORS headers.
+// Live tiles for hf.fairclouds.com: refresh space-weather and WSPR values every 10 minutes, while the tab
+// is visible, between site updates. Every source here sends CORS headers.
 (function () {
   "use strict";
   var SWPC = "https://services.swpc.noaa.gov";
@@ -173,13 +173,30 @@
     } catch (e) { /* no storage: skip rather than show it on every visit */ }
   }
 
-  function tick() { swpc(); wspr(); newer(); }
+  // Polling runs only while the tab is visible, every 10 minutes plus or minus 30 s of random offset so that
+  // open tabs do not fire together. A hidden tab makes no requests; when it becomes visible again it refreshes
+  // once (after a short random delay) if its data is older than the interval.
+  var EVERY = 10 * 60 * 1000, MAPEVERY = 15 * 60 * 1000, lastTick = Date.now(), lastMap = Date.now(), timer = null;
+  function tick() { lastTick = Date.now(); swpc(); wspr(); newer(); }
+  function refreshMap() { lastMap = Date.now(); map(); }
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(run, ms); }
+  function run() {
+    if (document.hidden) { timer = null; return; }
+    tick();
+    schedule(EVERY + (Math.random() - 0.5) * 60 * 1000);
+  }
   welcome();
   remember();
   suntabs();
-  try { night(); setInterval(night, 60 * 1000); } catch (e) {}
+  try { night(); setInterval(function () { if (!document.hidden) night(); }, 60 * 1000); } catch (e) {}
   tick();
-  setInterval(tick, 5 * 60 * 1000);
-  setInterval(map, 15 * 60 * 1000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+  if (!document.hidden) schedule(EVERY + (Math.random() - 0.5) * 60 * 1000);
+  setInterval(function () { if (!document.hidden) refreshMap(); }, MAPEVERY);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { clearTimeout(timer); timer = null; return; }
+    try { night(); } catch (e) {}
+    if (Date.now() - lastMap >= MAPEVERY) refreshMap();
+    var age = Date.now() - lastTick;
+    schedule(age >= EVERY ? Math.random() * 3000 : EVERY - age);
+  });
 })();
