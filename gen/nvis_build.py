@@ -240,6 +240,11 @@ def main():
               + (f", tuned to {nv['tune']['code']}" if nv and nv.get("tune") else ", not tuned" if nv else ""))
     if os.path.exists(AN.FIDO_FILE):
         shutil.copy(AN.FIDO_FILE, os.path.join(args.site, "fido.txt"))
+    try:                                    # the VOACAP files under /api/v1/regions/N/nvis.json
+        import contract
+        contract.finish(args.site)
+    except Exception as e:  # noqa: BLE001
+        print(f"data contract (VOACAP files) failed: {type(e).__name__}: {e}")
     if hist.get("rows"):
         os.makedirs(args.data, exist_ok=True)
         with open(score_path, "w") as f:
