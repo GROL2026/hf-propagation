@@ -516,10 +516,11 @@ def kc2g_stations():
 
 # ------------------------------------------------------------------- observations
 
-# WSPR.live is volunteer-run and publishes a limit of 20 requests a minute. Requests are spaced at least
-# WSPR_GAP seconds apart (5 s = 12 a minute), and an answer is kept on disk for WSPR_TTL seconds so that a second
-# step of the same workflow run (gen/nvis_build.py) can reuse it instead of asking again.
-WSPR_GAP = float(os.environ.get("HF_WSPR_GAP", "5"))
+# WSPR.live is volunteer-run and publishes a limit of 20 requests a minute. Requests START at least WSPR_GAP
+# seconds apart (4 s = 15 a minute, 25% under the limit; a slow answer counts toward the gap), a failed request is
+# followed by a full gap, and an answer is kept on disk for WSPR_TTL seconds so that a second step of the same
+# workflow run (gen/nvis_build.py) can reuse it instead of asking again.
+WSPR_GAP = float(os.environ.get("HF_WSPR_GAP", "4"))
 WSPR_TTL = 600
 WSPR_CACHE = os.environ.get("HF_WSPR_CACHE", os.path.join(tempfile.gettempdir(), "hf-wspr-cache"))
 _WSPR_LOCK = threading.Lock()
@@ -542,8 +543,10 @@ def wspr(sql, label):
         wait = WSPR_GAP - (time.monotonic() - _wspr_last[0])
         if wait > 0:
             time.sleep(wait)
+        _wspr_last[0] = time.monotonic()                  # the gap is counted from when the request is sent
         d = fetch(label, url, timeout=60)
-        _wspr_last[0] = time.monotonic()
+        if d is None:
+            _wspr_last[0] = time.monotonic()              # failed (and retried): wait a full gap before the next
     rows = d.get("data", []) if d else None
     if rows is not None:
         try:
