@@ -4,13 +4,13 @@
 never renamed, retyped or removed; a breaking change is published under /api/v2/ and v1 keeps being published
 alongside it for a notice period announced on the contract page. /data/latest.json is left exactly as it was.
 
+Called from gen/nvis_build.py right after the "no site" check (the workflow file cannot be changed from here), or
+run alone as: python gen/contract.py _site
 Standard library only. A failure here must never stop the site, so every problem is printed and the run ends 0.
 """
 import json
 import os
 import sys
-
-SITE = sys.argv[1] if len(sys.argv) > 1 else "_site"
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,14 +85,15 @@ Space-weather data are from NOAA SWPC, and spot counts are from WSPR.live.</p>
 """
 
 
-def main():
-    src = os.path.join(SITE, "data", "latest.json")
+def main(site=None):
+    site = site or (sys.argv[1] if len(sys.argv) > 1 else "_site")
+    src = os.path.join(site, "data", "latest.json")
     try:
         with open(src) as f:
             latest = json.load(f)
         if not isinstance(latest, dict) or "regions" not in latest:
             raise ValueError("latest.json has no regions")
-        out = os.path.join(SITE, "api", "v1")
+        out = os.path.join(site, "api", "v1")
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "latest.json"), "w") as f:
             json.dump({"schema": 1, **latest}, f, indent=1)
