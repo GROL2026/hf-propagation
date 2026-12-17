@@ -4,8 +4,10 @@ Every fetcher returns plain Python data and never raises: on failure it returns
 None and records the problem in ERRORS, so one dead source never stops a report.
 Standard library only.
 """
+import hashlib
 import json
 import os
+import tempfile
 import threading
 import re
 import time
@@ -514,10 +516,43 @@ def kc2g_stations():
 
 # ------------------------------------------------------------------- observations
 
+# WSPR.live is volunteer-run and publishes a limit of 20 requests a minute. Requests are spaced at least
+# WSPR_GAP seconds apart (5 s = 12 a minute), and an answer is kept on disk for WSPR_TTL seconds so that a second
+# step of the same workflow run (gen/nvis_build.py) can reuse it instead of asking again.
+WSPR_GAP = float(os.environ.get("HF_WSPR_GAP", "5"))
+WSPR_TTL = 600
+WSPR_CACHE = os.environ.get("HF_WSPR_CACHE", os.path.join(tempfile.gettempdir(), "hf-wspr-cache"))
+_WSPR_LOCK = threading.Lock()
+_wspr_last = [0.0]      # monotonic time of the last request sent
+
+
 def wspr(sql, label):
+    key = os.path.join(WSPR_CACHE, hashlib.sha1(sql.encode()).hexdigest() + ".json")
+    try:
+        age = time.time() - os.path.getmtime(key)
+        if age < WSPR_TTL:
+            with open(key) as f:
+                rows = json.load(f)
+            FETCHED[label] = datetime.fromtimestamp(os.path.getmtime(key), timezone.utc)
+            return rows
+    except (OSError, ValueError):
+        pass
     url = "https://db1.wspr.live/?" + urllib.parse.urlencode({"query": sql + " FORMAT JSONCompact"})
-    d = fetch(label, url, timeout=60)
-    return d.get("data", []) if d else None
+    with _WSPR_LOCK:
+        wait = WSPR_GAP - (time.monotonic() - _wspr_last[0])
+        if wait > 0:
+            time.sleep(wait)
+        d = fetch(label, url, timeout=60)
+        _wspr_last[0] = time.monotonic()
+    rows = d.get("data", []) if d else None
+    if rows is not None:
+        try:
+            os.makedirs(WSPR_CACHE, exist_ok=True)
+            with open(key, "w") as f:
+                json.dump(rows, f)
+        except OSError:
+            pass
+    return rows
 
 
 # distance classes for spots: under 100 km is mostly ground wave, so it is left out
@@ -526,6 +561,16 @@ CLS_SQL = {"nvis": "distance>=100 AND distance<500", "reg": "distance>=500 AND d
 
 
 def wspr_recent(region_sql, hours=1, label=""):
+    if hours in (1, 0.5) and _PAIR_OK[0]:
+        pair = _recent_pair(region_sql, label)       # one query answers both windows; the second call is a cache hit
+        if pair is None:
+            return None
+        if pair is not False:
+            return pair[0] if hours == 1 else pair[1]
+    return _recent_single(region_sql, hours, label)
+
+
+def _recent_single(region_sql, hours=1, label=""):
     parts = ", ".join(f"countIf({c}), uniqExactIf(tx_sign, {c})" for c in CLS_SQL.values())
     sql = (f"SELECT band, {parts} FROM wspr.rx WHERE time > now() - INTERVAL {int(hours * 60)} MINUTE "
            f"AND {region_sql} GROUP BY band")
@@ -540,6 +585,41 @@ def wspr_recent(region_sql, hours=1, label=""):
             d[k + "_tx"] = int(r[2 + 2 * i])
         out[int(r[0])] = d
     return out
+
+
+_PAIR_OK = [True]
+
+
+def _recent_pair(region_sql, label=""):
+    """(last 60 min, last 30 min) from ONE query, the same answers as asking for each window separately.
+    None = the query failed; False = the server rejected the combined form (use the single-window query)."""
+    h = "time > now() - INTERVAL 30 MINUTE"
+    p60 = ", ".join(f"countIf({c}), uniqExactIf(tx_sign, {c})" for c in CLS_SQL.values())
+    p30 = ", ".join(f"countIf({c} AND {h}), uniqExactIf(tx_sign, {c} AND {h})" for c in CLS_SQL.values())
+    sql = (f"SELECT band, {p60}, {p30}, countIf({h}) FROM wspr.rx WHERE time > now() - INTERVAL 60 MINUTE "
+           f"AND {region_sql} GROUP BY band")
+    rows = wspr(sql, f"WSPR.live spots{label} (last 60 min)")
+    if rows is not None:
+        FETCHED[f"WSPR.live spots{label} (last 30 min)"] = FETCHED.get(f"WSPR.live spots{label} (last 60 min)")
+        n = 2 * len(CLS_SQL)
+        o60, o30 = {}, {}
+        for r in rows:
+            for out, off in ((o60, 1), (o30, 1 + n)):
+                d = {}
+                for i, k in enumerate(CLS_SQL):
+                    d[k] = int(r[off + 2 * i])
+                    d[k + "_tx"] = int(r[off + 1 + 2 * i])
+                if out is o60 or int(r[1 + 2 * n]) > 0:    # a band is in the 30-minute answer only if it had a spot then
+                    out[int(r[0])] = d
+        return o60, o30
+    # A rejected query (HTTP 400: the server did not accept the combined form): stop trying it in this run and
+    # let the caller ask the old way. Any other failure (timeout, throttling) is not retried with more queries.
+    lab = f"WSPR.live spots{label} (last 60 min)"
+    if not any(k == lab and "Error 400" in m for k, m in ERRORS):
+        return None
+    ERRORS[:] = [e for e in ERRORS if e[0] != lab]
+    _PAIR_OK[0] = False
+    return False
 
 
 def wspr_window(region_sql, t0, t1, label=""):
