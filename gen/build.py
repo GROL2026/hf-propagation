@@ -26,6 +26,11 @@ import physics as P  # noqa: E402
 import charts as C  # noqa: E402
 import regions as RG  # noqa: E402
 import panels as PN  # noqa: E402
+try:                                    # the JSON export under /api/v1; a problem there never stops the site
+    import api_export as AX  # noqa: E402
+except Exception as _e:  # noqa: BLE001
+    AX = None
+    print(f"api_export unavailable: {type(_e).__name__}: {_e}")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HERE = os.path.dirname(__file__)
@@ -569,7 +574,7 @@ def trends_section(sh, now):
 def tail_sections(srcs, errs):
     about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
     return GLOSSARY + about + f'''</main>
-<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/data/latest.json">data (JSON)</a><br><span class="muted">Unofficial personal project; not an official Army MARS product.</span></footer>
+<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/api/v1/">data API (JSON)</a><br><span class="muted">Unofficial personal project; not an official Army MARS product.</span></footer>
 <script src="/assets/live.js" defer></script>
 <script src="/assets/iono.js" defer></script>
 </body></html>'''
@@ -1211,6 +1216,11 @@ def build_region(R, sh, hist, now, slot_id):
             "foF2": lt.get("foF2"), "MUF3000": lt.get("MUF(D)"),
             "banners": [b[1] for b in bans if b not in sh["space_banners"]], "day": day,
             "score": score_hist[0] if score_hist else None}
+    if AX:
+        try:
+            AX.capture_region(R, sh, locals(), globals())
+        except Exception as e:  # noqa: BLE001
+            print(f"API export, region {n}: {type(e).__name__}: {e}")
     return fold("".join(o)), summ
 
 
@@ -1293,6 +1303,11 @@ def build_overview(sh, summaries, now, slot_id):
     a(shared_sections(sh))
     srcs, errs = fetched_lists(S.FETCHED, S.ERRORS)
     a(tail_sections(srcs, errs))
+    if AX:
+        try:
+            AX.capture_national(sh, summaries, locals(), globals())
+        except Exception as e:  # noqa: BLE001
+            print(f"API export, national: {type(e).__name__}: {e}")
     return fold("".join(o))
 
 
@@ -1358,6 +1373,11 @@ def main():
         with open(os.path.join(site, f"r{n}", "index.html"), "w") as f:
             f.write(html)
     shutil.copy(latest_path, os.path.join(site, "data", "latest.json"))
+    if AX:
+        try:
+            AX.write(site, latest, globals())
+        except Exception as e:  # noqa: BLE001
+            print(f"API export: {type(e).__name__}: {e}")
     if os.path.exists(AN.FIDO_FILE):
         shutil.copy(AN.FIDO_FILE, os.path.join(site, "fido.txt"))
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(site, "assets"))
