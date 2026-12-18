@@ -174,6 +174,17 @@ def log_fido(designator, slot_min):
         _log(f"fido log: {e}")
 
 
+def _parse(txt):
+    """The JSON object in the reply, forgiving a missing closing brace or two (the model sometimes drops the last one)."""
+    t = txt[txt.index("{"):txt.rindex("}") + 1]
+    for extra in ("", "}", "}}", "}}}"):
+        try:
+            return json.loads(t + extra)
+        except ValueError:
+            continue
+    return json.loads(t)              # raise the original error
+
+
 def analyze(region_id, facts, slot_min, system=None, fast=False, sig=None):
     """slot_min: integer minutes since epoch for the build; sig: the conditions that matter (see changed()).
     Returns the text dict (with "structured") or None."""
@@ -203,7 +214,7 @@ def analyze(region_id, facts, slot_min, system=None, fast=False, sig=None):
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
         out = json.load(urllib.request.urlopen(req, timeout=120))
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
-        text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+        text = _parse(txt)
         assert all(k in text for k in (("headline", "net_note") if nat else ("summary", "changes", "watch", "sources", "report_card")))
         text["structured"] = clean_structured(text.get("structured"), national=nat)
     except Exception as e:
