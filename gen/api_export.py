@@ -131,6 +131,72 @@ def _muf_by_distance(iono, now, G):
     return {"kind": "estimated", "reading_time": _obs_time(cur), "rows": out}
 
 
+def _ai_meta(AN, rid, fast=False):
+    """When and why the AI text was written, by which model, from which facts, and when it is next due."""
+    try:
+        m = AN.meta(rid, fast=bool(fast))
+    except Exception:  # noqa: BLE001
+        return None
+    if not m:
+        return None
+    m["age_minutes"] = None
+    try:
+        m["age_minutes"] = int((datetime.now(timezone.utc) - datetime.fromisoformat(m["written"].replace("Z", "+00:00"))).total_seconds() // 60)
+    except (TypeError, ValueError):
+        pass
+    m["unofficial"] = True
+    return m
+
+
+def _age(now, t):
+    if not isinstance(t, datetime):
+        return None
+    return max(0.0, round((now - t).total_seconds() / 60, 1))
+
+
+def freshness(now, sh):
+    """How old every piece of data is: when each source was fetched (and whether from our polite cache), and the
+    observation time of the key measurements. Ages are minutes at build time."""
+    sources = []
+    for label in sorted(S.FETCHED):
+        t = S.FETCHED[label]
+        sources.append({"source": label, "fetched": t, "age_minutes": _age(now, t),
+                        "served_from": {"ttl": "cache (source changes slowly)", "not_modified": "cache (source unchanged)",
+                                        "stale_after_error": "cache (source failed this build)"}.get(S.FROM_CACHE.get(label), "network"),
+                        "refetch_every_minutes": round(S.TTL[label] / 60) if label in S.TTL else None})
+    sw, kpd, xr, pr, sf = sh.get("sw") or {}, sh.get("kpd") or {}, sh.get("xr") or {}, sh.get("pr") or {}, sh.get("sf") or {}
+    obs = {"solar_wind_magnetic_field": sw.get("mag_time"), "solar_wind_plasma": sw.get("wind_time"),
+           "kp_estimated_1min": kpd.get("kp_now_time"), "xray": xr.get("xray_time"), "protons": pr.get("p10_time"),
+           "solar_flux": sf.get("sfi_time")}
+    try:
+        import glotec
+        keys = sorted((glotec._HIST or {}).get("rows", {}))
+        obs["glotec_backup"] = datetime.fromisoformat(keys[-1] + ":00+00:00") if keys else None
+    except Exception:  # noqa: BLE001
+        obs["glotec_backup"] = None
+    iono = {}
+    for code in STATIONS:
+        sm = STATIONS[code]["summary"]
+        iono[code] = {"reading_time": sm.get("reading_time"), "age_minutes": sm.get("age_minutes"),
+                      "fetch_state": S.GIRO_STATE.get(code), "fetch_mode": S.GIRO_FETCH.get(code)}
+    return {"build_started": now, "observations": {k: {"time": v, "age_minutes": _age(now, v)} for k, v in obs.items()},
+            "ionosondes": iono, "sources": sources,
+            "note": "Build time is when fetching began; pages and files publish 3 to 4 minutes later. Sources with "
+                    "refetch_every_minutes are asked only that often because they change slowly; all others are asked every build."}
+
+
+def _region_freshness(now, iono, st, L):
+    lt = iono.get("latest") or {}
+    t = _obs_time(lt) if lt else None
+    return {"build_started": now,
+            "ionosphere": {"source": "glotec_backup" if iono["backup"] else "ionosonde", "station": st["code"],
+                           "reading_time": t, "age_minutes": _age(now, t),
+                           "fetch_state": S.GIRO_STATE.get(st["code"]), "fetch_mode": S.GIRO_FETCH.get(st["code"])},
+            "wspr_fetched": S.FETCHED.get(f"WSPR.live spots R{L['n']} (last 60 min)"),
+            "aurora_forecast_time": (L.get("au") or {}).get("aurora_time"),
+            "national": "/api/v1/national.json (freshness block: every source and observation time)"}
+
+
 def capture_region(R, sh, L, G):
     """R: the region; sh: shared data; L: build_region's locals(); G: build.py's globals()."""
     n, now, slot_id = R["id"], L["now"], L["slot_id"]
@@ -239,7 +305,7 @@ def capture_region(R, sh, L, G):
 
     ai = L.get("ai")
     AN = G["AN"]
-    analyst = (dict(ai, written=AN.written_iso(n) or None) if ai else None)
+    analyst = ({**ai, "written": AN.written_iso(n) or None, **(_ai_meta(AN, n, L.get("ai_fast")) or {})} if ai else None)
     bans = L["bans"]
     nat_b = set(map(tuple, sh["space_banners"]))
     doc = {
@@ -265,7 +331,9 @@ def capture_region(R, sh, L, G):
         "scorecard": scorecard,
         "rating_history": [{"time": _iso(r.get("time")), "rating": r.get("rating"), "foF2": r.get("fof2")} for r in L["reps"]],
         "analyst": analyst,
+        "freshness": _region_freshness(now, iono, st, L),
         "links": {"page": f"/r{n}/", "nvis_page": f"/r{n}/nvis/", "nvis_json": f"/api/v1/regions/{n}/nvis.json",
+                  "nvis_summary_json": f"/api/v1/regions/{n}/nvis_summary.json",
                   "national": "/api/v1/national.json", "reference": "/api/v1/reference.json"},
         "classes": _class_meta(),
         "sources": ["noaa_swpc", "giro" if not iono["backup"] else "noaa_swpc", "wspr", "nws_spc"] + (["analyst"] if analyst else [])}
@@ -355,7 +423,8 @@ def capture_national(sh, summaries, L, G):
         "weather": {"nws_available": wx is not None, "total_alerts": len(wx) if wx is not None else None, "by_state": wx_by_state},
         "ionosondes": [v["summary"] for v in stations.values()],
         "regions": [dict(s_, url=f"/api/v1/regions/{s_['id']}.json", page=f"/r{s_['id']}/") for s_ in summaries],
-        "analyst": (dict(nat, written=AN.written_iso("nat") or None) if nat else None),
+        "analyst": ({**nat, "written": AN.written_iso("nat") or None, **(_ai_meta(AN, "nat") or {})} if nat else None),
+        "freshness": freshness(now, sh),
         "sources_unavailable": [k for k, _ in S.ERRORS],
         "sources": sorted(SOURCES)})
 
@@ -399,11 +468,23 @@ def _endpoints():
         ("/api/v1/regions/{id}/nvis.json", "VOACAP active prediction for one region (when it ran this build)."),
         ("/api/v1/ionosondes.json", "Latest reading at every ionosonde."),
         ("/api/v1/ionosondes/{code}.json", "One ionosonde's last 7 days, every scaled value."),
-        ("/api/v1/reference.json", "What the fields mean: bands, distance classes, ionosonde terms, regions, sources.")]
+        ("/api/v1/reference.json", "What the fields mean: bands, distance classes, ionosonde terms, regions, sources."),
+        ("/api/v1/regions/{id}/nvis_summary.json", "Compact VOACAP digest: per circuit and UTC hour, MUF and best voice/data frequency with reliability; best net range by hour."),
+        ("/api/v1/fido.json", "Region 5 channel picks (designators only), newest first, one per Region 5 AI refresh."),
+        ("/api/v1/schema/{name}.schema.json", "JSON Schema for each file (index, latest, national, region, nvis_summary, ionosondes, reference, fido).")]
     return [{"path": p, "description": d} for p, d in ep]
 
 
 # ---------------------------------------------------------------------- write
+
+def _next_build(gen):
+    try:
+        t = datetime.fromisoformat(gen)
+        t = t.replace(second=0) - timedelta(minutes=t.minute % 10) + timedelta(minutes=10)
+        return t
+    except (TypeError, ValueError):
+        return None
+
 
 def _dump(path, doc, indent=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -432,8 +513,10 @@ def write(site, latest, G):
         written.append(f"{len(REGION_DOCS)} regions")
     _dump(os.path.join(base, "reference.json"), reference(G), indent=1)
     index = {"schema": SCHEMA, "generated": gen, "slot_id": slot,
-             "updates": "every 30 minutes (:00 and :30 Eastern), plus quarter-hour builds while the gray line is over a region's headquarters",
-             "poll_no_more_often_than": "every 10 minutes",
+             "updates": "every 10 minutes (:00, :10, :20 ... Eastern); files publish 3 to 4 minutes after the build starts",
+             "next_build_expected": _next_build(gen),
+             "poll_no_more_often_than": "every 5 minutes; send If-None-Match (ETag) or Cache-Control: no-cache, because GitHub Pages lets caches keep a copy up to 10 minutes",
+             "freshness": NATIONAL.get("freshness"),
              "endpoints": _endpoints(),
              "regions": [{"id": n, "nick": d["region"]["nick"], "url": f"/api/v1/regions/{n}.json", "nvis_url": f"/api/v1/regions/{n}/nvis.json",
                           "page": f"/r{n}/"} for n, d in sorted(REGION_DOCS.items())],
@@ -444,6 +527,9 @@ def write(site, latest, G):
     try:
         import contract
         contract.main(site)
+        import schema_gen
+        index["schemas"] = schema_gen.write(base)
+        _dump(os.path.join(base, "index.json"), index, indent=1)
     except Exception as e:  # noqa: BLE001
         print(f"data contract failed: {type(e).__name__}: {e}")
     print(f"API export: {', '.join(written)} under /api/v1/")

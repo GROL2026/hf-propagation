@@ -1,1 +1,110 @@
-{"name":"HF report","on":{"schedule":[{"cron":"7,22,37,52 * * * *"}],"workflow_dispatch":{}},"permissions":{"contents":"write","pages":"write","id-token":"write"},"concurrency":{"group":"hf-report","cancel-in-progress":false},"jobs":{"build":{"runs-on":"ubuntu-latest","timeout-minutes":20,"environment":{"name":"github-pages","url":"${{ steps.deploy.outputs.page_url || steps.deploy1.outputs.page_url }}"},"steps":[{"uses":"actions/checkout@v4"},{"uses":"actions/setup-python@v5","with":{"python-version":"3.12"}},{"name":"Cache VOACAP","uses":"actions/cache@v4","continue-on-error":true,"with":{"path":"~/voacapl","key":"voacapl-c12a98b-${{ runner.os }}-v1"}},{"name":"Install VOACAP (for the active NVIS prediction)","continue-on-error":true,"run":"set -e\nif [ ! -x \"$HOME/voacapl/bin/voacapl\" ]; then\n  command -v gfortran >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }\n  rm -rf /tmp/voacapl-src\n  git clone -q https://github.com/jawatson/voacapl.git /tmp/voacapl-src\n  cd /tmp/voacapl-src\n  git checkout -q c12a98b348c39f36f2659b8b3aa97b86284c8a1d\n  # git gives files checkout-time timestamps; equal timestamps stop make from re-running autotools\n  find . -path ./.git -prune -o -exec touch -h -d '2020-01-01 00:00:00' {} +\n  ./configure -q --prefix=\"$HOME/voacapl\"\n  make -s ACLOCAL=false AUTOMAKE=false AUTOCONF=false AUTOHEADER=false >/dev/null\n  make -s install >/dev/null\nfi\n\"$HOME/voacapl/bin/makeitshfbc\" >/dev/null\ntest -d \"$HOME/itshfbc/antennas/default\"\necho \"VOACAP ready: $(\"$HOME/voacapl/bin/voacapl\" --version 2>&1 | head -1)\"\n"},{"name":"Build report","run":"if [ \"${{ github.event_name }}\" = \"workflow_dispatch\" ]; then python gen/build.py --force; else python gen/build.py; fi; if [ -f _site/index.html ] && [ -f docs/hf-fairclouds-guide.pdf ]; then cp docs/hf-fairclouds-guide.pdf _site/guide.pdf; fi","env":{"ANTHROPIC_API_KEY":"${{ secrets.ANTHROPIC_API_KEY }}"}},{"name":"VOACAP active prediction (NVIS planner)","continue-on-error":true,"run":"if [ -f _site/index.html ]; then python gen/nvis_build.py; else echo 'No site built this hour'; fi"},{"name":"Save scorecard history","if":"hashFiles('_site/index.html') != ''","run":"git config user.name \"hf-report-bot\"; git config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"; git add data; if git diff --cached --quiet; then echo 'No changes'; else git commit -m \"Data $(TZ=America/New_York date '+%Y-%m-%d %H:%M %Z')\"; git pull --rebase -X theirs; git push; fi"},{"name":"Package site","if":"hashFiles('_site/index.html') != ''","uses":"actions/upload-pages-artifact@v3","with":{"path":"_site"}},{"name":"Publish to GitHub Pages","id":"deploy1","if":"hashFiles('_site/index.html') != ''","uses":"actions/deploy-pages@v4","continue-on-error":true},{"name":"Wait before retrying publish","if":"steps.deploy1.outcome == 'failure'","run":"echo 'Publish failed (GitHub artifact lookup); retrying in 30s'; sleep 30"},{"name":"Publish to GitHub Pages (retry)","id":"deploy","if":"steps.deploy1.outcome == 'failure'","uses":"actions/deploy-pages@v4"}]}}}
+# Builds hf.fairclouds.com and the /api/v1 data, and publishes them to GitHub Pages.
+# Main trigger: a cron-job.org job every 10 minutes calls "run workflow" (workflow_dispatch -> always builds).
+# The schedule below is only a backup: those runs build only when the last build is 8 minutes old or more.
+# .state/ (ionosonde series, polite-fetch copies, WSPR 24-hour answers) is carried between runs in the Actions cache,
+# so each source is asked only for what is new. Losing the cache is harmless: the next run reads everything again.
+name: HF report
+on:
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: hf-report
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy1.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore fetch state
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .state
+          key: hf-state-${{ github.run_id }}
+          restore-keys: hf-state-
+      - name: Cache VOACAP
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/voacapl
+          key: voacapl-c12a98b-${{ runner.os }}-v1
+      - name: Install VOACAP (for the active NVIS prediction)
+        continue-on-error: true
+        run: |
+          set -e
+          if [ ! -x "$HOME/voacapl/bin/voacapl" ]; then
+            command -v gfortran >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }
+            rm -rf /tmp/voacapl-src
+            git clone -q https://github.com/jawatson/voacapl.git /tmp/voacapl-src
+            cd /tmp/voacapl-src
+            git checkout -q c12a98b348c39f36f2659b8b3aa97b86284c8a1d
+            # git gives files checkout-time timestamps; equal timestamps stop make from re-running autotools
+            find . -path ./.git -prune -o -exec touch -h -d '2020-01-01 00:00:00' {} +
+            ./configure -q --prefix="$HOME/voacapl"
+            make -s ACLOCAL=false AUTOMAKE=false AUTOCONF=false AUTOHEADER=false >/dev/null
+            make -s install >/dev/null
+          fi
+          "$HOME/voacapl/bin/makeitshfbc" >/dev/null
+          test -d "$HOME/itshfbc/antennas/default"
+          echo "VOACAP ready: $("$HOME/voacapl/bin/voacapl" --version 2>&1 | head -1)"
+      - name: Build report
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python gen/build.py --force; else python gen/build.py; fi
+          if [ -f _site/index.html ] && [ -f docs/hf-fairclouds-guide.pdf ]; then cp docs/hf-fairclouds-guide.pdf _site/guide.pdf; fi
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: VOACAP active prediction (NVIS planner)
+        continue-on-error: true
+        run: if [ -f _site/index.html ]; then python gen/nvis_build.py; else echo 'No site built this run'; fi
+      - name: Save scorecard history
+        if: hashFiles('_site/index.html') != ''
+        run: |
+          git config user.name "hf-report-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo 'No changes'; else git commit -m "Data $(TZ=America/New_York date '+%Y-%m-%d %H:%M %Z')"; git pull --rebase -X theirs; git push; fi
+      - name: Package site
+        if: hashFiles('_site/index.html') != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publish to GitHub Pages
+        id: deploy1
+        if: hashFiles('_site/index.html') != ''
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before retrying publish
+        if: steps.deploy1.outcome == 'failure'
+        run: echo 'Publish failed (GitHub artifact lookup); retrying in 30s'; sleep 30
+      - name: Publish to GitHub Pages (retry)
+        id: deploy
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - name: Save fetch state
+        if: always() && hashFiles('_site/index.html') != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .state
+          key: hf-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Drop older fetch-state caches
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key hf-state- --sort created_at --order desc --limit 100 --json id -q '.[3:][].id' \
+            | xargs -r -n1 gh cache delete -R "$GITHUB_REPOSITORY" || true

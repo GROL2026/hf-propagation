@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Second step of the hourly build: the VOACAP active prediction (MARS NVIS planner).
+"""Second step of each build: the VOACAP active prediction (MARS NVIS planner).
 
 Runs after gen/build.py in .github/workflows/report.yml, and only when build.py produced a site this hour.
 For each region in voacap.ENABLED it writes _site/rN/nvis/index.html and data.json, and adds a summary
@@ -99,7 +99,7 @@ def rng(b):
 def card(n, nv):
     head = (CSS + '<section class="card nvcard"><h2>MARS NVIS planner <span class="vbadge">VOACAP active prediction</span></h2>')
     if not nv:
-        return head + ('<p class="muted">The VOACAP prediction could not be computed this hour. It normally updates every 30 minutes; '
+        return head + ('<p class="muted">The VOACAP prediction could not be computed this hour. It normally updates every 10 minutes; '
                        f'see <a href="/r{n}/nvis/">the NVIS planner</a>.</p></section>')
     vs = V.summary(nv)
     parts = [f'<div class="best"><div class="bl">Right now</div><div class="bv">{rng(vs["now"])}</div>'
@@ -118,7 +118,7 @@ def card(n, nv):
                  + " VOACAP's normal for this hour.")
     else:
         tuned = "Not tuned this hour (no fresh ionosonde or backup reading), so this is plain VOACAP."
-    return (head + f'<div class="best3">{"".join(parts)}</div><p class="note">{tuned} Re-run every 30 minutes for '
+    return (head + f'<div class="best3">{"".join(parts)}</div><p class="note">{tuned} Re-run every 10 minutes for '
             f'{len(nv["cities"])} Region {n} cities with a 25 ft NVIS dipole. A prediction, not a measurement. '
             f'<a href="/r{n}/nvis/"><b>Open the NVIS planner</b></a> for every city pair, the net planner, a path explorer '
             'and coverage maps.</p></section>')
@@ -129,7 +129,7 @@ def page(R, nv, now, slot_id):
     B.set_tz(R["tz"])
     nt = (datetime.now(B.ET) + timedelta(hours=1)).replace(minute=0)
     head = B.page_head(f"VOACAP Active Prediction · Region {n} NVIS · HF Conditions",
-                       f"VOACAP active prediction (updated every 30 minutes) for MARS NVIS paths in FEMA Region {n}, tuned to the live ionosonde.",
+                       f"VOACAP active prediction (updated every 10 minutes) for MARS NVIS paths in FEMA Region {n}, tuned to the live ionosonde.",
                        f'data-report-id="{slot_id}" data-region="{n}" data-tz="{R["tz"]}" data-tzl="{B.TZL}"',
                        f"FEMA Region {n} · NVIS planner",
                        f"VOACAP active prediction · {now.astimezone(B.ET):%a %b %-d, %-I:%M %p} {B.TZL} · next ~{nt:%-I %p}", n)
@@ -144,7 +144,7 @@ def page(R, nv, now, slot_id):
     o = [head, body]
     if not nv:
         o.append('<script>document.getElementById("nv-app").innerHTML = "<section class=\\"card\\"><h2>Prediction unavailable '
-                 'this hour</h2><p>VOACAP could not be run in this update. It is normally re-run every 30 minutes; check back after '
+                 'this hour</h2><p>VOACAP could not be run in this update. It is normally re-run every 10 minutes; check back after '
                  'the next update.</p></section>";</script>')
     tn = nv.get("tune") if nv else None
     if tn and tn.get("backup"):
@@ -152,7 +152,7 @@ def page(R, nv, now, slot_id):
     else:
         credit = f"Lowell GIRO Data Center ({escape(tn['name']) if tn else 'region' + chr(39) + 's'} ionosonde, CC-BY-NC-SA 4.0) · NOAA SWPC GloTEC (backup)"
     o.append(f"""</main>
-<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">VOACAP active prediction, recomputed every 30 minutes · <a href="/r{n}/">Region {n} HF conditions</a> · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a>{' · <a href="data.json">data (JSON)</a>' if nv else ''}<br>
+<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">VOACAP active prediction, recomputed every 10 minutes · <a href="/r{n}/">Region {n} HF conditions</a> · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a>{' · <a href="data.json">data (JSON)</a>' if nv else ''}<br>
 Data: {credit} · NOAA SWPC solar flux and D-RAP · VOACAP via voacapl (J. Watson's Linux port of the NTIA/ITS model) · state outlines: PublicaMundi.</footer>
 <script src="/assets/live.js" defer></script>
 {'<script src="/assets/nvis.js" defer></script>' if nv else ''}

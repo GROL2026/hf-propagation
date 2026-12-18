@@ -11,6 +11,7 @@ import tempfile
 import threading
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -33,12 +34,121 @@ def _get(url, timeout=45, tries=2):
     raise last
 
 
-def fetch(label, url, kind="json", **kw):
+# ------------------------------------------------------------ polite fetching
+# Each source is asked no more often than it changes. A source with a TTL is answered from the on-disk copy until the
+# TTL runs out; after that the request is conditional (If-None-Match / If-Modified-Since), so an unchanged file costs
+# the source almost nothing. The copies live in STATE_DIR (.state/, kept between builds by the workflow's cache).
+# A source with a TTL that fails is answered from its copy while that copy is younger than STALE_FACTOR x TTL.
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+STATE_DIR = os.environ.get("HF_STATE", os.path.join(ROOT_DIR, ".state"))
+HTTP_CACHE = os.path.join(STATE_DIR, "http")
+STALE_FACTOR = 4
+TTL = {                                         # seconds; anything not listed is asked every build
+    "SWPC 10.7 cm flux": 3600,                  # three readings a day
+    "SWPC 30-day flux": 6 * 3600,
+    "SWPC daily solar indices": 3 * 3600,
+    "SWPC daily geomagnetic indices": 3 * 3600,
+    "SWPC planetary Kp (3-hour)": 20 * 60,      # new value every 3 h (the 1-minute Kp covers the meantime)
+    "SWPC X-ray flares (7 day)": 5 * 60,
+    "SWPC 3-day forecast": 3600,                # issued twice a day
+    "SWPC 27-day outlook": 12 * 3600,           # weekly
+    "SWPC flare probabilities": 3600,           # daily
+    "SWPC WWV geophysical alert": 30 * 60,      # every 3 h
+    "HAMQSL (N0NBH) solar data": 3600,          # N0NBH updates about hourly
+    "SPC day 1 convective outlook": 30 * 60,    # a few issues a day
+    "SPC day 2 convective outlook": 60 * 60,
+    "KC2G station list": 15 * 60,               # volunteer-run; built from the same GIRO feed we read directly
+}
+FROM_CACHE = {}  # source label -> "ttl" (copy still fresh), "not_modified" (304) or "stale_after_error"
+_CACHE_LOCK = threading.Lock()
+
+
+def _http(url, headers, timeout, tries):
+    """(status, body, response headers); a 304 is returned, not raised."""
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, **headers})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read().decode("utf-8", "replace"), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            if e.code == 304:
+                return 304, None, dict(e.headers)
+            last = e
+            if 400 <= e.code < 500 and e.code not in (408, 429):
+                break
+        except Exception as e:  # noqa: BLE001
+            last = e
+        time.sleep(2 + 3 * i)
+    raise last
+
+
+def _cache_paths(url):
+    h = hashlib.sha1(url.encode()).hexdigest()
+    return os.path.join(HTTP_CACHE, h + ".body"), os.path.join(HTTP_CACHE, h + ".meta.json")
+
+
+def _cache_read(url):
+    bp, mp = _cache_paths(url)
     try:
-        txt = _get(url, **kw)
-        FETCHED[label] = datetime.now(timezone.utc)
-        return json.loads(txt) if kind == "json" else txt
+        meta = json.load(open(mp))
+        return open(bp, encoding="utf-8").read(), meta
+    except (OSError, ValueError):
+        return None, None
+
+
+def _cache_write(url, body, meta):
+    bp, mp = _cache_paths(url)
+    try:
+        with _CACHE_LOCK:
+            os.makedirs(HTTP_CACHE, exist_ok=True)
+            if body is not None:
+                with open(bp + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(body)
+                os.replace(bp + ".tmp", bp)
+            with open(mp, "w") as f:
+                json.dump(meta, f)
+    except OSError:
+        pass
+
+
+def fetch(label, url, kind="json", ttl=None, timeout=45, tries=2):
+    ttl = TTL.get(label, 0) if ttl is None else ttl
+    now = time.time()
+    body, meta = _cache_read(url) if ttl else (None, None)
+    try:
+        if body is not None and now - meta.get("fetched", 0) < ttl:
+            FETCHED[label] = datetime.fromtimestamp(meta["fetched"], timezone.utc)
+            FROM_CACHE[label] = "ttl"
+        else:
+            cond = {}
+            if body is not None:
+                if meta.get("etag"):
+                    cond["If-None-Match"] = meta["etag"]
+                if meta.get("last_modified"):
+                    cond["If-Modified-Since"] = meta["last_modified"]
+            status, txt, hdr = _http(url, cond, timeout, tries)
+            if status == 304 and body is not None:
+                meta["fetched"] = now
+                _cache_write(url, None, meta)
+                FROM_CACHE[label] = "not_modified"
+            else:
+                body = txt
+                if ttl:
+                    _cache_write(url, body, {"fetched": now, "etag": hdr.get("ETag") or hdr.get("Etag"),
+                                             "last_modified": hdr.get("Last-Modified")})
+                FROM_CACHE.pop(label, None)
+            FETCHED[label] = datetime.fromtimestamp(now, timezone.utc)
+        return json.loads(body) if kind == "json" else body
     except Exception as e:  # noqa: BLE001
+        if ttl and body is not None and now - meta.get("fetched", 0) < STALE_FACTOR * ttl:
+            try:
+                FETCHED[label] = datetime.fromtimestamp(meta["fetched"], timezone.utc)
+                FROM_CACHE[label] = "stale_after_error"
+                print(f"{label}: {type(e).__name__}; using the copy from {FETCHED[label]:%H:%M}Z")
+                return json.loads(body) if kind == "json" else body
+            except ValueError:
+                pass
         ERRORS.append((label, f"{type(e).__name__}: {e}"[:200]))
         return None
 
@@ -392,7 +502,8 @@ CHARS = ["foF2", "MUF(D)", "hmF2", "foE", "foEs", "TEC",
          "h`F2", "h`F", "h`E", "h`Es", "yF1", "fbEs", "fminF", "fminE", "fminEs", "FF", "FE", "QF", "QE", "foF2p"]
 MUF_DISTS = (100, 200, 400, 600, 800, 1000, 1500, 3000)     # km: the D row at the foot of a GIRO ionogram
 GIRO_META = {}
-GIRO_STATE = {}            # ursi -> "ok" | "cached" (GIRO unreachable, last good reading reused) | "empty"
+GIRO_STATE = {}            # ursi -> "ok" | "cached_series" (GIRO unreachable, readings held from earlier builds reused)
+                           #        | "cached" (unreachable, only the last good reading) | "empty"
 _GIRO_LAST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "giro_last.json")
 _GIRO_LOCK = threading.Lock()
 
@@ -429,19 +540,42 @@ def _last_row(ursi):
 GETMUF = "https://lgdc.uml.edu/fastchar/getmuf"
 
 
-def giro(ursi, hours, label=None):
-    if str(ursi).startswith("GT"):       # backup pseudo-station: NOAA GloTEC at a region's centre (gen/glotec.py)
-        import glotec
-        return glotec.rows(ursi, hours)
-    now = datetime.now(timezone.utc)
-    q = {"ursiCode": ursi, "charName": ",".join(CHARS), "DMUF": "3000",
-         "fromDate": (now - timedelta(hours=hours)).strftime("%Y/%m/%d %H:%M:%S"),
-         "toDate": now.strftime("%Y/%m/%d %H:%M:%S")}
-    t = fetch(label or f"GIRO {ursi}", GIRO + "?" + urllib.parse.urlencode(q), "text", timeout=90)
-    if t is None:
-        last = _last_row(ursi)             # GIRO unreachable: reuse the last good reading, flagged by GIRO_STATE
-        GIRO_STATE[ursi] = "cached" if last else "empty"
-        return [last] if last else None
+GIRO_FULL_EVERY = timedelta(hours=6)      # re-read the whole window this often (catches late re-scaling and gaps)
+GIRO_OVERLAP = timedelta(hours=2)         # in between, ask only from this long before the newest reading we hold
+GIRO_KEEP = timedelta(days=7)
+GIRO_FETCH = {}                           # ursi -> "full" | "incremental" (what this build asked GIRO for)
+
+
+def _giro_cache_path(ursi):
+    return os.path.join(STATE_DIR, "giro", f"{ursi}.json")
+
+
+def _giro_cache_load(ursi):
+    try:
+        d = json.load(open(_giro_cache_path(ursi)))
+        rows = []
+        for r in d.get("rows", []):
+            t = datetime.fromisoformat(r["t"])
+            rows.append({**{n: None for n in CHARS}, "cs": None, **r, "t": t})
+        return {"full": datetime.fromisoformat(d["full"]), "model": d.get("model"), "rows": rows}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _giro_cache_save(ursi, full, rows):
+    path = _giro_cache_path(ursi)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        out = {"full": full.isoformat(), "model": GIRO_META.get(ursi, {}).get("model"),
+               "rows": [{k: (v.isoformat() if k == "t" else v) for k, v in r.items() if v is not None} for r in rows]}
+        with open(path + ".tmp", "w") as f:
+            json.dump(out, f, separators=(",", ":"))
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+
+
+def _giro_parse(ursi, t):
     for l in t.splitlines():
         if l.startswith("# Instrument:") and "Model: [" in l:
             GIRO_META.setdefault(ursi, {})["model"] = l.split("Model: [", 1)[1].split("]")[0]
@@ -468,7 +602,54 @@ def giro(ursi, hours, label=None):
             except ValueError:
                 vals[name] = None
         rows.append({"t": tt, "cs": cs, **vals})
-    _merge_muf(ursi, rows, now, hours, label)
+    return rows
+
+
+def giro(ursi, hours, label=None):
+    """The station's readings over the last `hours` hours.
+
+    The 7 days are kept in .state/giro/ between builds. Every GIRO_FULL_EVERY the whole window is read again; in
+    between only the last couple of hours are asked for and merged in, so a 10-minute build costs GIRO a few rows
+    per station instead of a week of them.
+    """
+    if str(ursi).startswith("GT"):       # backup pseudo-station: NOAA GloTEC at a region's centre (gen/glotec.py)
+        import glotec
+        return glotec.rows(ursi, hours)
+    now = datetime.now(timezone.utc)
+    want_from = now - timedelta(hours=hours)
+    cache = _giro_cache_load(ursi)
+    if cache and cache.get("model"):
+        GIRO_META.setdefault(ursi, {}).setdefault("model", cache["model"])
+    newest = max((r["t"] for r in cache["rows"]), default=None) if cache else None
+    full = cache is None or newest is None or now - cache["full"] >= GIRO_FULL_EVERY
+    start = want_from if full else max(want_from, newest - GIRO_OVERLAP)
+    GIRO_FETCH[ursi] = "full" if full else "incremental"
+    q = {"ursiCode": ursi, "charName": ",".join(CHARS), "DMUF": "3000",
+         "fromDate": start.strftime("%Y/%m/%d %H:%M:%S"), "toDate": now.strftime("%Y/%m/%d %H:%M:%S")}
+    t = fetch(label or f"GIRO {ursi}", GIRO + "?" + urllib.parse.urlencode(q), "text", timeout=90)
+    if t is None:
+        if cache and cache["rows"]:      # GIRO unreachable: the readings we already hold are still good
+            GIRO_STATE[ursi] = "cached_series"
+            return [r for r in cache["rows"] if r["t"] >= want_from] or None
+        last = _last_row(ursi)             # nothing held: reuse the last good reading, flagged by GIRO_STATE
+        GIRO_STATE[ursi] = "cached" if last else "empty"
+        return [last] if last else None
+    fresh = _giro_parse(ursi, t)
+    _merge_muf(ursi, fresh, now, (now - start).total_seconds() / 3600, label)
+    if full or not cache:
+        rows = fresh
+        full_at = now
+    else:
+        by_t = {r["t"]: r for r in cache["rows"]}
+        for r in fresh:
+            old = by_t.get(r["t"])
+            # a value GIRO left out this time (e.g. a MUF-by-distance answer cut short) keeps what we had
+            by_t[r["t"]] = {**old, **{k: v for k, v in r.items() if v is not None}} if old else r
+        rows = sorted(by_t.values(), key=lambda r: r["t"])
+        full_at = cache["full"]
+    rows = [r for r in rows if r["t"] >= now - max(GIRO_KEEP, timedelta(hours=hours))]
+    _giro_cache_save(ursi, full_at, rows)
+    rows = [r for r in rows if r["t"] >= want_from]
     GIRO_STATE[ursi] = "ok" if rows else "empty"
     if rows:
         _last_save(ursi, rows[-1])
@@ -522,6 +703,7 @@ def kc2g_stations():
 # workflow run (gen/nvis_build.py) can reuse it instead of asking again.
 WSPR_GAP = float(os.environ.get("HF_WSPR_GAP", "4"))
 WSPR_TTL = 600
+WSPR_HOURLY_TTL = 1800       # the 24-hour activity map changes slowly: asked at most every 30 minutes
 WSPR_CACHE = os.environ.get("HF_WSPR_CACHE", os.path.join(tempfile.gettempdir(), "hf-wspr-cache"))
 WSPR_RETRY_PAUSE = float(os.environ.get("HF_WSPR_RETRY_PAUSE", "15"))
 _WSPR_RETRIES = [int(os.environ.get("HF_WSPR_RETRIES", "3"))]      # retries left in this run
@@ -529,14 +711,18 @@ _WSPR_LOCK = threading.Lock()
 _wspr_last = [0.0]      # monotonic time of the last request sent
 
 
-def wspr(sql, label):
-    key = os.path.join(WSPR_CACHE, hashlib.sha1(sql.encode()).hexdigest() + ".json")
+def wspr(sql, label, ttl=None, persist=False):
+    """persist=True keeps the answer in STATE_DIR between builds (for slow-changing queries such as the 24-hour map)."""
+    ttl = WSPR_TTL if ttl is None else ttl
+    key = os.path.join(os.path.join(STATE_DIR, "wspr") if persist else WSPR_CACHE, hashlib.sha1(sql.encode()).hexdigest() + ".json")
     try:
         age = time.time() - os.path.getmtime(key)
-        if age < WSPR_TTL:
+        if age < ttl:
             with open(key) as f:
                 rows = json.load(f)
             FETCHED[label] = datetime.fromtimestamp(os.path.getmtime(key), timezone.utc)
+            if persist:
+                FROM_CACHE[label] = "ttl"
             return rows
     except (OSError, ValueError):
         pass
@@ -563,7 +749,7 @@ def wspr(sql, label):
     rows = d.get("data", []) if d else None
     if rows is not None:
         try:
-            os.makedirs(WSPR_CACHE, exist_ok=True)
+            os.makedirs(os.path.dirname(key), exist_ok=True)
             with open(key, "w") as f:
                 json.dump(rows, f)
         except OSError:
@@ -652,7 +838,7 @@ def wspr_hourly(region_sql, hours=24, label=""):
     sql = (f"SELECT toStartOfHour(time) h, band, countIf(distance>=100 AND distance<1300), countIf(distance>=1300) "
            f"FROM wspr.rx WHERE time > now() - INTERVAL {hours} HOUR AND {region_sql} "
            f"GROUP BY h, band ORDER BY h")
-    rows = wspr(sql, f"WSPR.live hourly activity{label}")
+    rows = wspr(sql, f"WSPR.live hourly activity{label}", ttl=WSPR_HOURLY_TTL, persist=True)
     if rows is None:
         return None
     return [(ptime(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows]

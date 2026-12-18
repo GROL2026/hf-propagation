@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build hf.fairclouds.com: a national overview plus one HF conditions page per FEMA region.
 
-Run every hour by .github/workflows/report.yml, which publishes _site/ straight to GitHub Pages.
-    python gen/build.py            # scheduled: builds once per hour (skips if this hour is already built)
-    python gen/build.py --force    # always build (manual runs)
+Run every 10 minutes by .github/workflows/report.yml, which publishes _site/ straight to GitHub Pages.
+    python gen/build.py            # scheduled backup: builds only if the last build is MIN_GAP_MIN minutes old or more
+    python gen/build.py --force    # always build (the cron-job.org trigger and manual runs)
 
 Writes _site/index.html (overview), _site/r1/ ... _site/r10/, _site/data/latest.json and assets.
 Keeps data/latest.json and data/history.json (each region's scorecard memory) in the repository.
@@ -35,6 +35,8 @@ except Exception as _e:  # noqa: BLE001
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HERE = os.path.dirname(__file__)
 HISTORY_KEEP = 144         # updates kept per region for the scorecard (3 days at two per hour)
+HISTORY_EVERY_MIN = 25     # builds run every 10 minutes; the scorecard memory still takes one update per half hour
+MIN_GAP_MIN = 8            # a scheduled (backup) run builds only when the last build is at least this old
 SCORE_BANDS = [3, 7, 10, 14, 18, 21, 28]
 HEARD_MIN = 3              # WSPR spots in a window for a band/distance to count as "heard"
 TZ_LABEL = {"America/New_York": "ET", "America/Chicago": "CT", "America/Denver": "MT", "America/Los_Angeles": "PT"}
@@ -574,7 +576,7 @@ def trends_section(sh, now):
 def tail_sections(srcs, errs):
     about = ABOUT.replace("{{FETCHED}}", srcs).replace("{{ERRORS}}", f'<ul class="muted small">{errs}</ul>' if errs else "")
     return GLOSSARY + about + f'''</main>
-<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">Updated automatically every 30 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/api/v1/">data API (JSON)</a><br><span class="muted">Unofficial personal project; not an official Army MARS product.</span></footer>
+<footer class="wrap foot"><img class="mars-mark" src="/assets/mars-logo.png" alt="MARS emblem" width="40" height="40" loading="lazy">Updated automatically every 10 minutes for amateur and MARS operators · maintained by Wayne Harris · <a href="https://github.com/GROL2026/hf-propagation">source</a> · <a href="/api/v1/">data API (JSON)</a><br><span class="muted">Unofficial personal project; not an official Army MARS product.</span></footer>
 <script src="/assets/live.js" defer></script>
 <script src="/assets/iono.js" defer></script>
 </body></html>'''
@@ -858,7 +860,7 @@ def network_section(now, current=None, full=True):
         o.append(f'<tr{cls}><th>{escape(name)} <span class="muted small">{code}</span>{sub}</th>'
                  f'<td><b>{_fmtv(r.get("foF2"), 2)}</b></td><td>{_fmtv(r.get("MUF(D)"), 1)}</td><td>{_fmtv(r.get("hmF2"), 0)}</td>'
                  f'<td>{_fmtv(r.get("fmin"), 2)}</td><td>{_fmtv(r.get("fxI"), 2)}</td><td>{_fmtv(r.get("M(D)"), 2)}</td><td>{conf}</td>'
-                 f'<td class="small">{ago(r["t"], now)}{" · stale" if old else ""}{"<br>GIRO unreachable now; last good reading" if S.GIRO_STATE.get(code) == "cached" else ""}<br>{iono_links(code)}</td></tr>')
+                 f'<td class="small">{ago(r["t"], now)}{" · stale" if old else ""}{"<br>GIRO unreachable now; last good reading" if S.GIRO_STATE.get(code) == "cached" else ("<br>GIRO unreachable now; readings from earlier updates" if S.GIRO_STATE.get(code) == "cached_series" else "")}<br>{iono_links(code)}</td></tr>')
     o.append('</tbody></table></div><p class="note">Frequencies in MHz, heights in km, M = MUF(3000) ÷ foF2. Faded rows have no reading in the last 2 hours. '
              'Values are the stations’ own autoscaled readings (confidence under 40% is treated with caution). '
              'Data: Lowell GIRO Data Center (CC-BY-NC-SA 4.0) and the ionosonde operators — Alpena (AL945), Millstone Hill (MHJ45), Eglin AFB (EG931), Austin (AU930), '
@@ -1043,10 +1045,10 @@ def build_region(R, sh, hist, now, slot_id):
     states_txt = ", ".join(R["states"])
     nt = (datetime.now(ET) + timedelta(hours=1)).replace(minute=0)
     o = [page_head(f"HF Conditions · Region {n} · {R['nick']}",
-                   f"HF propagation, space weather and on-air observations, updated every 30 minutes, for FEMA Region {n} ({states_txt}).",
-                   f'data-report-id="{slot_id}" data-region="{n}" data-box="{escape(sql)}" data-tz="{R["tz"]}" data-tzl="{TZL}"',
+                   f"HF propagation, space weather and on-air observations, updated every 10 minutes, for FEMA Region {n} ({states_txt}).",
+                   f'data-report-id="{slot_id}" data-generated="{now.isoformat()}" data-region="{n}" data-box="{escape(sql)}" data-tz="{R["tz"]}" data-tzl="{TZL}"',
                    f"FEMA Region {n} · {escape(R['nick'])}",
-                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} {TZL} · every 30 min", n)]
+                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} {TZL} · every 10 min", n)]
     a = o.append
     title = (f"Best now: <b>{nb or 'none'}</b> in-state · <b>{rb or 'none'}</b> regional · <b>{lb or 'none'}</b> long haul")
     a(PN.hero(sh, f'<span class="live-dot"></span>FEMA Region {n} · {escape(R["nick"])} · {day.lower()} · <span id="live-age">live every 5 min</span>',
@@ -1058,21 +1060,28 @@ def build_region(R, sh, hist, now, slot_id):
     a(f'<h2 class="sect">HF in Region {n}</h2>')
 
     bt = now_table
+    ai_fast = False
     try:
         facts = {"region": f"FEMA Region {n} ({R['nick']})", "time_local": f"{et(now)} {TZL}", "daylight": "day" if sun_el > 3 else ("twilight" if sun_el > -6 else "night"),
-                 "ionosphere": {"ionosonde_fetch_status": {"ok": "ok", "cached": "GIRO unreachable at this build; last good reading reused, so the station itself may be working", "empty": "GIRO returned nothing at this build; the station may be fine"}.get(S.GIRO_STATE.get(iono["station"]["code"]), "unknown"), "source": iono["station"]["name"] if not iono["backup"] else "NOAA GloTEC backup (modelled, no ionosonde)",
+                 "ionosphere": {"ionosonde_fetch_status": {"ok": "ok", "cached": "GIRO unreachable at this build; last good reading reused, so the station itself may be working", "cached_series": "GIRO unreachable at this build; readings fetched at earlier builds reused, so the station itself may be working", "empty": "GIRO returned nothing at this build; the station may be fine"}.get(S.GIRO_STATE.get(iono["station"]["code"]), "unknown"), "source": iono["station"]["name"] if not iono["backup"] else "NOAA GloTEC backup (modelled, no ionosonde)",
                                 "foF2_MHz": cur.get("foF2"), "MUF3000_MHz": cur.get("MUF(D)"), "hmF2_km": cur.get("hmF2"), "fmin_MHz": cur.get("fmin")},
                  "space": {"kp_now": kpn, "sfi": sh["sf"].get("sfi"), "d_layer_absorption_haf_MHz": round(haf, 1)},
                  "forecast_next_12h": [{"window": w["label"], "foF2": (w["iv"].get("foF2") if w.get("iv") else None), "kp": w.get("kp")} for w in windows[1:]],
                  "last_forecast_scorecard": ({"agreed": score["hit"], "of": score["tot"]} if score else None),
                  "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
-                 "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths]}
+                 "paths_best_band_by_window": [{"to": pa["name"], "miles": pa["mi"], "best_now_then_3h_steps": pa["cells"]} for pa in paths],
+                 "overall_rating": word, "best_bands_now": {"nvis": nb, "regional": rb, "long": lb},
+                 "wspr_spots_last_hour": ({k: sum(v.get(ck, 0) for v in obs.values()) for ck, k in (("nvis", "nvis_100_500_km"), ("reg", "regional_500_1300_km"), ("long", "long_over_1300_km"))}
+                                          if obs is not None else "unavailable")}
+        sig = {"rating": word, "best": {"nvis": nb, "regional": rb, "long": lb}, "alerts": sorted(str(x.get("head")) for x in (sh.get("al") or [])),
+               "kp": kpn, "foF2": cur.get("foF2"), "backup": iono["backup"]}
         gl_now = P.in_gray_line(hub[1], hub[2], now)
-        ai = AN.analyze(n, facts, int(now.timestamp() // 60), fast=gl_now)
+        ai = AN.analyze(n, facts, int(now.timestamp() // 60), fast=gl_now, sig=sig)
+        ai_fast = gl_now
     except Exception:
         ai = None
     if ai:
-        a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 3 hours, and every 15 minutes while the gray line is over the region’s HQ · check the tables for exact values</span></h2>'
+        a('<section class="card analyst"><h2>Analyst’s read <span class="muted small">written by Claude from this page’s data · updated every 3 hours, every 10 minutes while the gray line is over the region’s HQ, and early when conditions change sharply · check the tables for exact values</span></h2>'
           + (f'<p class="al"><b>⚠ Alert:</b> {escape(ai["alert"])}</p>' if ai.get("alert") else '')
           + f'<p>{escape(ai["summary"])}</p><p><b>Changing:</b> {escape(ai["changes"])}</p><p><b>Watch:</b> {escape(ai["watch"])}</p>'
           + (f'<p><b>Sources:</b> {escape(ai["sources"])}</p>' if ai.get("sources") else '')
@@ -1208,7 +1217,9 @@ def build_region(R, sh, hist, now, slot_id):
     a(tail_sections(srcs, errs))
 
     preds = {k: {str(code): now_table[k]["bands"][code]["status"] for _n, _f, code in P.BANDS} for k, *_ in P.CLASSES}
-    reps.append({"id": slot_id, "time": now.isoformat(), "rating": word, "fof2": cur.get("foF2"), "preds": preds})
+    last_t = datetime.fromisoformat(reps[-1]["time"]) if reps and reps[-1].get("time") else None
+    if last_t is None or now - last_t >= timedelta(minutes=HISTORY_EVERY_MIN):
+        reps.append({"id": slot_id, "time": now.isoformat(), "rating": word, "fof2": cur.get("foF2"), "preds": preds})
     hist[str(n)]["reports"] = reps[-HISTORY_KEEP:]
     summ = {"id": n, "nick": R["nick"], "hub": hub[0], "states": R["states"], "rating": word, "reasons": reasons,
             "best": {"nvis": nb, "regional": rb, "long": lb}, "step": band_step(rb),
@@ -1232,10 +1243,10 @@ def build_overview(sh, summaries, now, slot_id):
     score_v, reasons = sh["space"]
     word = word_for(score_v)
     o = [page_head("HF Conditions · United States by FEMA region",
-                   "HF propagation for all 10 FEMA regions, updated every 30 minutes: space weather, ionosonde-based band guidance and live WSPR observations.",
-                   f'data-report-id="{slot_id}" data-region="0" data-box="{escape(NATIONAL_SQL)}" data-tz="America/New_York" data-tzl="ET"',
+                   "HF propagation for all 10 FEMA regions, updated every 10 minutes: space weather, ionosonde-based band guidance and live WSPR observations.",
+                   f'data-report-id="{slot_id}" data-generated="{now.isoformat()}" data-region="0" data-box="{escape(NATIONAL_SQL)}" data-tz="America/New_York" data-tzl="ET"',
                    "United States by FEMA region",
-                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} ET · every 30 min", 0)]
+                   f"Updated {now.astimezone(ET):%a %b %-d, %-I:%M %p} ET · every 10 min", 0)]
     a = o.append
     a('<div id="myregion" class="myregion" hidden></div>')
     mufs = [s_["MUF3000"] for s_ in summaries if s_.get("MUF3000") and not s_["stale"]]
@@ -1286,11 +1297,13 @@ def build_overview(sh, summaries, now, slot_id):
         nf = {"time_local": f"{et(now)} {TZL}", "space": {"sfi": sh["sf"].get("sfi"), "kp_now": sh["kpn"], "kp_max_24h": sh.get("kp_max24")},
               "noaa_alerts_active": [str(x)[:200] for x in (sh.get("al") or [])[:3]],
               "regions": [{"region": x["id"], "name": x["nick"], "rating": x.get("rating"), "best_bands": x.get("best"), "backup_data": x.get("backup")} for x in summaries]}
-        nat = AN.analyze_national(nf, int(now.timestamp() // 60))
+        nsig = {"ratings": {str(x["id"]): x.get("rating") for x in summaries}, "alerts": sorted(str(x.get("head")) for x in (sh.get("al") or [])),
+                "kp": sh["kpn"]}
+        nat = AN.analyze_national(nf, int(now.timestamp() // 60), sig=nsig)
     except Exception:
         nat = None
     if nat:
-        a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 3 hours</span></h2>'
+        a('<section class="card analyst"><h2>Today’s summary <span class="muted small">written by Claude from this page’s data · updated every 3 hours, and early when conditions change sharply</span></h2>'
           f'<p><b>{escape(nat["headline"])}</b></p><p>{escape(nat["best"])}</p><p>{escape(nat["worst"])}</p><p><b>Next 24 hours:</b> {escape(nat["ahead"])}</p>'
           f'<p class="netnote"><b>For your net announcement:</b> “{escape(nat["net_note"])}”</p>' + ai_age("nat") + '</section>')
     a('<h2 class="sect">Ionosphere · every ionosonde</h2>')
@@ -1325,13 +1338,14 @@ def main():
     latest_path = os.path.join(args.out, "data", "latest.json")
     prev_latest = load_json(latest_path, {})
     slot_id = f"{now.astimezone(ZoneInfo('America/New_York')):%Y-%m-%d-%H}"
-    if not args.force and prev_latest.get("slot_id") == slot_id:
-        print("This hour's update already exists; nothing to do.")
-        return 0
-
-    if args.force and 8 <= now.minute % 30 <= 22 and not any(P.in_gray_line(R["hub"][1], R["hub"][2], now) for R in RG.REGIONS):
-        print("Extra quarter-hour run, and no region has the gray line overhead: skipping (the :00/:30 runs and the 3-hour analysis go on as usual).")
-        return 0
+    if not args.force:
+        try:
+            last = datetime.fromisoformat(prev_latest.get("generated"))
+        except (TypeError, ValueError):
+            last = None
+        if last and now - last < timedelta(minutes=MIN_GAP_MIN):
+            print(f"Last build was {int((now - last).total_seconds() // 60)} min ago; nothing to do.")
+            return 0
 
     hist_path = os.path.join(args.out, "data", "history.json")
     hist = load_json(hist_path, {})
