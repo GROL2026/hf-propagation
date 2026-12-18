@@ -46,10 +46,20 @@ SYSTEM = ("You are the analyst for an HF radio propagation report used by Army M
           "If a fact is missing, say it is unavailable; do not guess.")
 
 
-def _log(msg):
-    """Last problem, kept in data/analyst_status.txt so it can be read without Actions logs. Never contains the key."""
+def _log(msg, key="general"):
+    """Last outcome per region, kept in data/analyst_status.txt so it can be read without Actions logs. Never contains the key."""
+    path = os.path.join(os.path.dirname(CACHE), "analyst_status.txt")
     try:
-        open(os.path.join(os.path.dirname(CACHE), "analyst_status.txt"), "w").write(msg + "\n")
+        lines = {}
+        for l in open(path).read().splitlines():
+            if ": " in l and not l.startswith(" "):
+                k, v = l.split(": ", 1)
+                lines[k] = v
+    except Exception:
+        lines = {}
+    lines[str(key)] = f"{datetime.now(timezone.utc):%Y-%m-%d %H:%MZ} {msg}"[:600]
+    try:
+        open(path, "w").write("".join(f"{k}: {v}\n" for k, v in sorted(lines.items())))
     except Exception:
         pass
 
@@ -164,6 +174,17 @@ def log_fido(designator, slot_min):
         _log(f"fido log: {e}")
 
 
+def _parse(txt):
+    """The JSON object in the reply, forgiving a missing closing brace or two (the model sometimes drops the last one)."""
+    t = txt[txt.index("{"):txt.rindex("}") + 1]
+    for extra in ("", "}", "}}", "}}}"):
+        try:
+            return json.loads(t + extra)
+        except ValueError:
+            continue
+    return json.loads(t)              # raise the original error
+
+
 def analyze(region_id, facts, slot_min, system=None, fast=False, sig=None):
     """slot_min: integer minutes since epoch for the build; sig: the conditions that matter (see changed()).
     Returns the text dict (with "structured") or None."""
@@ -187,20 +208,21 @@ def analyze(region_id, facts, slot_min, system=None, fast=False, sig=None):
         return ent["text"] if ent else None
     nat = system is NAT_SYSTEM
     try:
-        body = json.dumps({"model": MODEL, "max_tokens": 3000, "thinking": {"type": "disabled"}, "system": system or SYSTEM,
+        body = json.dumps({"model": MODEL, "max_tokens": 8000, "thinking": {"type": "disabled"}, "system": system or SYSTEM,
                            "messages": [{"role": "user", "content": json.dumps(facts)}]}).encode()
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", body,
                                      {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-        out = json.load(urllib.request.urlopen(req, timeout=60))
+        out = json.load(urllib.request.urlopen(req, timeout=120))
         txt = "".join(b.get("text", "") for b in out["content"] if b.get("type") == "text")
-        text = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+        text = _parse(txt)
         assert all(k in text for k in (("headline", "net_note") if nat else ("summary", "changes", "watch", "sources", "report_card")))
         text["structured"] = clean_structured(text.get("structured"), national=nat)
     except Exception as e:
         detail = getattr(e, "read", lambda: b"")()[:300] or (locals().get("txt") or str(locals().get("out", ""))[:400])
-        _log(f"region {region_id}: {type(e).__name__}: {e} {detail!r}")
+        stop = (locals().get("out") or {}).get("stop_reason") if isinstance(locals().get("out"), dict) else None
+        _log(f"{type(e).__name__}: {e} stop_reason={stop} {detail!r}", region_id)
         return ent["text"] if ent else None
-    _log("ok")
+    _log(f"ok ({reason})", region_id)
     cache[str(region_id)] = {"v": VERSION, "slot": slot_min, "text": text, "model": out.get("model") or MODEL,
                              "reason": reason, "facts": facts, "sig": sig}
     print(f"analyst {region_id}: refreshed ({reason})")
