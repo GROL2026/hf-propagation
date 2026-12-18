@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>hf.fairclouds.com — Architecture &amp; Support Guide</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>hf.fairclouds.com — Architecture &amp; Support Guide</title>
 <style>
 @page { size: 11in 8.5in; margin: 0; }
 * { box-sizing: border-box; }
@@ -38,7 +38,23 @@ ul { margin: 2px 0 6px 16px; padding: 0; } li { margin: 2px 0; line-height: 1.35
 .cover .meta { position: absolute; left: 4.1in; top: 5.0in; font-size: 10pt; color: #a9b1c6; line-height: 1.6; }
 .cover .toc { position: absolute; left: 0.9in; bottom: 0.9in; font-size: 10pt; color: #c6cde0; line-height: 1.7; }
 svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
+/* on screen (hf.fairclouds.com/guide/): pages as sheets, scaled to fit narrow screens; print is unchanged */
+.webbar { display: none; }
+@media screen {
+  body { background: #dfe2e8; padding: 58px 0 24px; }
+  .page { margin: 0 auto 22px; box-shadow: 0 3px 16px rgba(0,0,0,.18); zoom: var(--z, 1); background-color: #fff; }
+  .page.cover { background-color: #070912; }
+  .webbar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 10; align-items: center; gap: 18px;
+            padding: 0 16px; background: #1b1f2a; color: #eef1f7; font-size: 14px; }
+  @media (max-width: 600px) { .webbar { font-size: 12px; gap: 10px; padding: 0 10px; } }
+  .webbar b { margin-right: auto; } .webbar a { color: #ffb35c; text-decoration: none; } .webbar a:hover { text-decoration: underline; }
+}
 </style></head><body>
+<div class="webbar"><b>Architecture &amp; Support Guide</b><a href="/">HF Conditions</a><a href="/api/v1/">Data for apps</a><a href="/guide.pdf">PDF</a></div>
+<script>
+(function () { function fit() { var w = document.documentElement.clientWidth; document.documentElement.style.setProperty("--z", Math.min(1, (w - 16) / 1056)); }
+  fit(); window.addEventListener("resize", fit); })();
+</script>
 
 <!-- ============================== COVER -->
 <section class="page cover">
@@ -654,7 +670,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <tr><td>Timer's access token</td><td class="mono">github.com/settings/personal-access-tokens</td><td>Fine-grained token <b>"hf-cron hourly trigger"</b> (original name; it drives the 10-min job) · repo hf-propagation only · Actions read/write · no expiration</td></tr>
       <tr><td>DNS</td><td>GoDaddy → My Products → fairclouds.com → DNS</td><td>Record <span class="mono">hf</span> · CNAME · <span class="mono">grol2026.github.io</span></td></tr>
       <tr><td>Main website</td><td>Google Sites → www.fairclouds.com</td><td>Separate from this project; not affected by it</td></tr>
-      <tr><td>This guide</td><td class="mono">https://hf.fairclouds.com/guide.pdf</td><td>Also in the repository under <span class="mono">docs/</span>, with its source <span class="mono">guide.html</span>; the PDF rebuilds itself when the source changes</td></tr>
+      <tr><td>This guide</td><td class="mono">https://hf.fairclouds.com/guide/</td><td>Web version; PDF at <span class="mono">/guide.pdf</span>. Source: <span class="mono">docs/guide.html</span> in the repository; the PDF rebuilds itself when it changes</td></tr>
     </tbody>
   </table>
   <div class="cols" style="margin-top:12px">
@@ -786,7 +802,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
     <div class="proc"><h3>G · Undo a bad change</h3><div class="when">A code edit broke the build.</div>
       <ol><li>Repository → <b>Commits</b>: every change is listed with time and description.</li><li>Open the bad commit to see what changed; edit the file back (pencil) and commit — or ask Claude to roll back to a named commit.</li><li>Run an update (A) to confirm green.</li></ol></div>
     <div class="proc"><h3>H · Update this guide</h3><div class="when">After the system changes.</div>
-      <ol><li>Edit <span class="mono">docs/guide.html</span> in the repository (or ask Claude).</li><li>On commit, the <b>Docs PDF</b> workflow rebuilds <span class="mono">docs/hf-fairclouds-guide.pdf</span> automatically (~1 min).</li><li>The next update (within 10 min) copies it to <b>hf.fairclouds.com/guide.pdf</b>.</li></ol></div>
+      <ol><li>Edit <span class="mono">docs/guide.html</span> in the repository (or ask Claude).</li><li>On commit, the <b>Docs PDF</b> workflow rebuilds <span class="mono">docs/hf-fairclouds-guide.pdf</span> automatically (~1 min).</li><li>The next update (within 10 min) publishes it at <b>hf.fairclouds.com/guide/</b> and <b>/guide.pdf</b>.</li></ol></div>
   </div>
   <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>11</span></div>
 </section>

@@ -64,6 +64,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python gen/build.py --force; else python gen/build.py; fi
           if [ -f _site/index.html ] && [ -f docs/hf-fairclouds-guide.pdf ]; then cp docs/hf-fairclouds-guide.pdf _site/guide.pdf; fi
+          if [ -f _site/index.html ] && [ -f docs/guide.html ]; then mkdir -p _site/guide && cp docs/guide.html _site/guide/index.html; fi
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: VOACAP active prediction (NVIS planner)
