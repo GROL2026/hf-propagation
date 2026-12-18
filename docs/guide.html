@@ -46,12 +46,12 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
   <div class="t">
     <h1>hf.fairclouds.com</h1>
     <div class="sub">Architecture &amp; Support Guide — how the HF Conditions site is built, hosted, kept up to date, and fixed when something goes wrong</div>
-    <div class="chain"><span class="n">Visitor</span><span class="a">→</span><span class="n">GoDaddy DNS</span><span class="a">→</span><span class="n">GitHub Pages</span><span class="a">←</span><span class="n">GitHub Actions</span><span class="a">←</span><span class="n">cron-job.org (:05 hourly)</span><span class="a">←</span><span class="n">NOAA · GIRO · WSPR · NASA …</span></div>
+    <div class="chain"><span class="n">Visitor</span><span class="a">→</span><span class="n">GoDaddy DNS</span><span class="a">→</span><span class="n">GitHub Pages</span><span class="a">←</span><span class="n">GitHub Actions</span><span class="a">←</span><span class="n">cron-job.org (every 10 min)</span><span class="a">←</span><span class="n">NOAA · GIRO · WSPR · NASA …</span></div>
     <div class="chain" style="margin-top:10px"><span class="n">www.fairclouds.com</span><span class="a">→</span><span class="n">Google Sites</span></div>
-    <div class="chain" style="margin-top:10px"><span class="n">Claude</span><span class="a">→</span><span class="n">writes &amp; maintains the code in GitHub (not in the hourly loop)</span></div>
+    <div class="chain" style="margin-top:10px"><span class="n">Claude</span><span class="a">→</span><span class="n">writes &amp; maintains the code in GitHub (not in the update loop)</span></div>
   </div>
-  <div class="toc"><b style="color:#fff">Part A · Architecture</b><br>A1 · The whole system on one page<br>A2 · Domain, DNS and hosting<br>A3 · The hourly build pipeline<br>A4 · Inside the build, and in your browser<br>A5 · Roles, reliability and cost<br><br><b style="color:#fff">Part B · Support</b><br>B1 · Quick reference<br>B2 · Two-minute health check<br>B3 · Troubleshooting<br>B4 · How-to procedures<br>B5 · Accounts, credentials, change log</div>
-  <div class="meta">Version 1.1 · November 30, 2026<br>Owner: Wayne Harris · Repository: github.com/GROL2026/hf-propagation</div>
+  <div class="toc"><b style="color:#fff">Part A · Architecture</b><br>A1 · The whole system on one page<br>A2 · Domain, DNS and hosting<br>A3 · The 10-minute build pipeline<br>A4 · Inside the build, and in your browser<br>A5 · Roles, reliability and cost<br>A6 · Update schedule and data for apps<br><br><b style="color:#fff">Part B · Support</b><br>B1 · Quick reference<br>B2 · Two-minute health check<br>B3 · Troubleshooting<br>B4 · How-to procedures<br>B5 · Accounts, credentials, change log</div>
+  <div class="meta">Version 1.2 · December 18, 2026<br>Owner: Wayne Harris · Repository: github.com/GROL2026/hf-propagation</div>
 </section>
 
 <!-- ============================== PAGE 1: BIG PICTURE -->
@@ -87,7 +87,7 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     <text x="24" y="104" class="t2">• edits the workflow and starts</text>
     <text x="34" y="118" class="t3">  manual runs in Wayne's browser</text>
     <text x="24" y="136" class="t2">• scheduled check-ins</text>
-    <text x="24" y="162" class="t3" font-style="italic">Not needed for hourly updates</text>
+    <text x="24" y="162" class="t3" font-style="italic">Not needed for the updates</text>
 
     <!-- GoDaddy DNS -->
     <rect x="265" y="10" width="300" height="170" class="b" fill="#fff8e6" stroke="#d99a00"/>
@@ -156,20 +156,20 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     <!-- Actions -->
     <rect x="280" y="400" width="530" height="160" class="b" fill="#fff" stroke="#3b4252"/>
     <text x="294" y="423" class="t1">GitHub Actions — "HF report" workflow</text>
-    <text x="294" y="441" class="t3">Fresh Ubuntu computer in GitHub's cloud · Python 3.12 · standard library only · ~45 s per run</text>
+    <text x="294" y="441" class="t3">Fresh Ubuntu computer in GitHub's cloud · Python 3.12 · standard library + VOACAP · ~3½ min per run</text>
     <g font-size="10.5">
       <rect x="294" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
       <text x="340" y="472" text-anchor="middle" class="lab">A · Trigger</text>
-      <text x="340" y="488" text-anchor="middle" class="labs">:05 cron-job.org</text>
+      <text x="340" y="488" text-anchor="middle" class="labs">every 10 min</text>
       <text x="340" y="502" text-anchor="middle" class="labs">backup · manual</text>
       <rect x="396" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
       <text x="442" y="472" text-anchor="middle" class="lab">B · Fetch</text>
-      <text x="442" y="488" text-anchor="middle" class="labs">~35 data feeds</text>
-      <text x="442" y="502" text-anchor="middle" class="labs">from 10 agencies</text>
+      <text x="442" y="488" text-anchor="middle" class="labs">~45 data feeds,</text>
+      <text x="442" y="502" text-anchor="middle" class="labs">each when due</text>
       <rect x="498" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
       <text x="544" y="472" text-anchor="middle" class="lab">C · Build</text>
-      <text x="544" y="488" text-anchor="middle" class="labs">11 HTML pages</text>
-      <text x="544" y="502" text-anchor="middle" class="labs">band calls, charts</text>
+      <text x="544" y="488" text-anchor="middle" class="labs">pages, AI,</text>
+      <text x="544" y="502" text-anchor="middle" class="labs">VOACAP, API</text>
       <rect x="600" y="452" width="92" height="62" rx="8" fill="#eef1f6" stroke="#c7ceda"/>
       <text x="646" y="472" text-anchor="middle" class="lab">D · Save</text>
       <text x="646" y="488" text-anchor="middle" class="labs">commit data/</text>
@@ -181,7 +181,7 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       <path d="M386,483 h8" class="ln" marker-end="url(#ar)"/><path d="M488,483 h8" class="ln" marker-end="url(#ar)"/>
       <path d="M590,483 h8" class="ln" marker-end="url(#ar)"/><path d="M692,483 h8" class="ln" marker-end="url(#ar)"/>
     </g>
-    <text x="294" y="534" class="t3">Builds at most once per clock hour; later tries in the same hour stop early.</text>
+    <text x="294" y="534" class="t3">cron-job.org builds every 10 min; GitHub's backup timer builds only if the last build is 8+ min old.</text>
     <text x="294" y="548" class="t3">A failed source never stops the build — the page lists it as "unavailable this run".</text>
 
     <!-- Data sources -->
@@ -224,7 +224,7 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     <rect x="845" y="10" width="145" height="170" class="b" fill="#fdeef3" stroke="#c2185b"/>
     <text x="858" y="34" class="t1">cron-job.org</text>
     <text x="858" y="52" class="t3">free external timer</text>
-    <text x="858" y="74" class="t2">Every hour at :05 ET</text>
+    <text x="858" y="74" class="t2">Every 10 minutes</text>
     <text x="858" y="92" class="t3">POST to GitHub's</text>
     <text x="858" y="106" class="t3">"run workflow" API</text>
     <text x="858" y="124" class="t3">with a fine-grained</text>
@@ -240,10 +240,10 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
   </svg>
   <div class="cols3" style="margin-top:2px;font-size:8.6pt">
     <div><b style="color:#257de0">Visitor (1–5):</b> DNS lookup at GoDaddy; CNAME to GitHub's CDN; page fetched over HTTPS; then live numbers and images straight from NOAA, WSPR.live and NASA.</div>
-    <div><b>Update (A–E):</b> at :05 each hour cron-job.org asks GitHub to start a throw-away computer that fetches data, builds 11 pages, saves scorecard data and publishes. Nothing runs on Wayne's PC.</div>
+    <div><b>Update (A–E):</b> every 10 minutes cron-job.org asks GitHub to start a throw-away computer that fetches what is due, builds the pages, AI text, VOACAP and /api/v1 data, saves data and publishes. Nothing runs on Wayne's PC.</div>
     <div><b style="color:#b35a12">Claude (dashed):</b> changes code and workflow; GitHub then runs it alone. The site keeps updating without Claude.</div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>2</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>2</span></div>
 </section>
 
 <!-- ============================== PAGE 2: DNS + HOSTING -->
@@ -294,7 +294,7 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
         <path d="M55,294 H413" class="ll" marker-end="url(#a2)"/><text x="60" y="289" class="m">⑧ every 5 min: Kp, Bz, wind, X-ray, WSPR</text>
         <path d="M415,318 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="313" class="m">⑨ gauges and numbers update in place</text>
         <path d="M55,350 H293" class="ll" marker-end="url(#a2)"/><text x="60" y="345" class="m">⑩ every 5 min: /data/latest.json</text>
-        <path d="M295,376 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="371" class="m">⑪ if a newer hourly build exists → "Reload"</text>
+        <path d="M295,376 H57" class="ll" marker-end="url(#a2)"/><text x="64" y="371" class="m">⑪ if a newer build exists → "Reload"</text>
         <rect x="8" y="396" width="455" height="66" rx="8" fill="#f6f7fa" stroke="#dfe3ea"/>
         <text x="18" y="415" class="m"><tspan font-weight="700">No server code runs for a visit.</tspan> Pages only hands out files;</text>
         <text x="18" y="431" class="m">everything "live" happens in the visitor's browser, so the site</text>
@@ -302,12 +302,12 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       </svg>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>3</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>3</span></div>
 </section>
 
 <!-- ============================== PAGE 3: PIPELINE -->
 <section class="page">
-  <div class="hdr"><h1>A3 · The hourly build pipeline</h1><span class="k">GitHub Actions · .github/workflows/report.yml</span></div>
+  <div class="hdr"><h1>A3 · The 10-minute build pipeline</h1><span class="k">GitHub Actions · .github/workflows/report.yml</span></div>
   <svg viewBox="0 0 1000 300" width="100%" height="3.0in">
     <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4252"/></marker></defs>
     <style>.st{fill:#fff;stroke:#3b4252;stroke-width:1.5}.sh{font-size:13px;font-weight:800;fill:#1b1f2a}.sx{font-size:10.5px;fill:#3b4252}.sy{font-size:9.5px;fill:#5b6475}</style>
@@ -315,9 +315,9 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     <g>
       <rect x="5" y="20" width="150" height="235" rx="12" class="st"/><rect x="5" y="20" width="150" height="34" rx="12" fill="#1b1f2a"/><rect x="5" y="40" width="150" height="14" fill="#1b1f2a"/>
       <text x="80" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">1 · Trigger</text>
-      <text x="15" y="76" class="sx">cron-job.org at :05</text><text x="15" y="91" class="sx">(forced build)</text>
-      <text x="15" y="113" class="sx">Backup: GitHub timer</text><text x="15" y="128" class="sx">:07 :22 :37 :52</text>
-      <text x="15" y="152" class="sy">GitHub's own timer skipped</text><text x="15" y="166" class="sy">most hours, so an outside</text><text x="15" y="180" class="sy">timer now starts each run.</text><text x="15" y="194" class="sy">Or press "Run workflow".</text>
+      <text x="15" y="76" class="sx">cron-job.org every</text><text x="15" y="91" class="sx">10 min (forced build)</text>
+      <text x="15" y="113" class="sx">Backup: GitHub timer</text><text x="15" y="128" class="sx">:04 :14 :24 … :54</text>
+      <text x="15" y="152" class="sy">GitHub's own timer is</text><text x="15" y="166" class="sy">unreliable, so an outside</text><text x="15" y="180" class="sy">timer starts each run.</text><text x="15" y="194" class="sy">Or press "Run workflow".</text>
       <text x="15" y="218" class="sy">Runs one at a time</text><text x="15" y="232" class="sy">(concurrency group).</text>
     </g>
     <g>
@@ -325,17 +325,17 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       <text x="245" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">2 · Start up</text>
       <text x="180" y="76" class="sx">New Ubuntu runner</text><text x="180" y="91" class="sx">checks out the repo</text>
       <text x="180" y="113" class="sx">Sets up Python 3.12</text>
-      <text x="180" y="137" class="sx">Already built this hour?</text><text x="180" y="152" class="sx">→ stop here (no publish)</text>
-      <text x="180" y="176" class="sy">Checked against</text><text x="180" y="190" class="sy">data/latest.json slot_id,</text><text x="180" y="204" class="sy">e.g. 2026-11-30-06</text>
+      <text x="180" y="137" class="sx">Backup run and last build</text><text x="180" y="152" class="sx">&lt; 8 min old? → stop</text>
+      <text x="180" y="176" class="sy">Restores .state/ from the</text><text x="180" y="190" class="sy">Actions cache (ionosonde</text><text x="180" y="204" class="sy">series, saved downloads)</text><text x="180" y="226" class="sy">VOACAP from its cache</text>
     </g>
     <g>
       <rect x="335" y="20" width="150" height="235" rx="12" class="st"/><rect x="335" y="20" width="150" height="34" rx="12" fill="#257de0"/><rect x="335" y="40" width="150" height="14" fill="#257de0"/>
       <text x="410" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">3 · Fetch</text>
       <text x="345" y="76" class="sx">gen/sources.py</text>
       <text x="345" y="98" class="sy">SWPC: flux, Kp, wind, X-ray,</text><text x="345" y="112" class="sy">protons, electrons, D-RAP,</text><text x="345" y="126" class="sy">aurora, alerts, forecasts</text>
-      <text x="345" y="142" class="sy">GIRO: 7 days per ionosonde</text><text x="345" y="156" class="sy">WSPR.live: 30 region queries</text>
+      <text x="345" y="142" class="sy">GIRO: new readings only</text><text x="345" y="156" class="sy">WSPR.live: paced ≤15/min</text>
       <text x="345" y="170" class="sy">HAMQSL XML · WWV text</text><text x="345" y="184" class="sy">NWS alerts · SPC outlooks</text>
-      <text x="345" y="206" class="sx">Each source: 2 tries,</text><text x="345" y="221" class="sx">failure is recorded,</text><text x="345" y="236" class="sx">build continues</text>
+      <text x="345" y="206" class="sx">Slow sources only when</text><text x="345" y="221" class="sx">due (see A6); a failure</text><text x="345" y="236" class="sx">never stops the build</text>
     </g>
     <g>
       <rect x="500" y="20" width="150" height="235" rx="12" class="st"/><rect x="500" y="20" width="150" height="34" rx="12" fill="#e2731a"/><rect x="500" y="40" width="150" height="14" fill="#e2731a"/>
@@ -345,14 +345,14 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       <text x="510" y="124" class="sy">• path MUF per distance</text><text x="510" y="138" class="sy">• sun angle, absorption, Kp</text>
       <text x="510" y="152" class="sy">• WSPR proof overrides model</text><text x="510" y="166" class="sy">• 12-h forecast, path table</text>
       <text x="510" y="180" class="sy">• warnings, weather, gray line</text>
-      <text x="510" y="202" class="sx">Scorecard: grade the</text><text x="510" y="217" class="sx">update from 3 h ago</text><text x="510" y="232" class="sx">against WSPR</text>
+      <text x="510" y="202" class="sx">AI analyst when due;</text><text x="510" y="217" class="sx">scorecard vs WSPR;</text><text x="510" y="232" class="sx">then VOACAP (~40 s)</text>
     </g>
     <g>
       <rect x="665" y="20" width="150" height="235" rx="12" class="st"/><rect x="665" y="20" width="150" height="34" rx="12" fill="#6b55c8"/><rect x="665" y="40" width="150" height="14" fill="#6b55c8"/>
       <text x="740" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">5 · Render</text>
       <text x="675" y="76" class="sx">Writes _site/</text>
       <text x="675" y="98" class="sy">index.html (national)</text><text x="675" y="112" class="sy">r1/ … r10/index.html</text>
-      <text x="675" y="126" class="sy">assets/ (css, js)</text><text x="675" y="140" class="sy">data/latest.json, CNAME</text>
+      <text x="675" y="126" class="sy">assets/ (css, js)</text><text x="675" y="140" class="sy">api/v1/ JSON + schemas</text>
       <text x="675" y="162" class="sx">Charts and map are</text><text x="675" y="177" class="sx">hand-drawn SVG —</text><text x="675" y="192" class="sx">no images to store</text>
       <text x="675" y="216" class="sy">Map outlines drawn once</text><text x="675" y="230" class="sy">per run from public data</text>
     </g>
@@ -360,53 +360,55 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       <rect x="830" y="20" width="165" height="235" rx="12" class="st"/><rect x="830" y="20" width="165" height="34" rx="12" fill="#1f8a3a"/><rect x="830" y="40" width="165" height="14" fill="#1f8a3a"/>
       <text x="912" y="42" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">6 · Save + publish</text>
       <text x="840" y="76" class="sx">Commit data/ to repo</text>
-      <text x="840" y="91" class="sy">"Data 2026-11-30 06:19 EST"</text><text x="840" y="105" class="sy">by hf-report-bot (~10 KB)</text>
+      <text x="840" y="91" class="sy">"Data 2026-12-18 07:20 EST"</text><text x="840" y="105" class="sy">by hf-report-bot</text>
       <text x="840" y="127" class="sx">Upload _site as artifact</text>
       <text x="840" y="149" class="sx">Deploy to GitHub Pages</text><text x="840" y="164" class="sy">live worldwide in ~1 min</text>
-      <text x="840" y="188" class="sy">Old pages are replaced,</text><text x="840" y="202" class="sy">not archived. If the build</text><text x="840" y="216" class="sy">failed, the last good site</text><text x="840" y="230" class="sy">stays up.</text>
+      <text x="840" y="188" class="sy">Old pages are replaced,</text><text x="840" y="202" class="sy">not archived. If the build</text><text x="840" y="216" class="sy">failed, the last good site</text><text x="840" y="230" class="sy">stays up. Saves .state/.</text>
     </g>
     <path d="M155,137 H168" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
     <path d="M320,137 H333" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
     <path d="M485,137 H498" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
     <path d="M650,137 H663" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
     <path d="M815,137 H828" stroke="#3b4252" stroke-width="2" marker-end="url(#a3)"/>
-    <text x="500" y="285" text-anchor="middle" class="sx">Typical run: 40–60 seconds · about 70 web requests · nothing is installed (Python standard library only)</text>
+    <text x="500" y="285" text-anchor="middle" class="sx">Typical run: about 3½ minutes start to live (fetch ~2 min, VOACAP ~40 s, publish ~10 s) · Python standard library + VOACAP</text>
   </svg>
   <div class="cols" style="margin-top:6px">
     <div>
       <h2>What lives in the repository</h2>
-      <table>
+      <table style="font-size:8.4pt">
         <thead><tr><th>Path</th><th>What it is</th></tr></thead>
         <tbody>
           <tr><td class="mono">.github/workflows/report.yml</td><td>The schedule and the six steps above</td></tr>
           <tr><td class="mono">gen/build.py</td><td>Main program: analysis and page layout</td></tr>
           <tr><td class="mono">gen/sources.py</td><td>Every data download, with retries</td></tr>
-          <tr><td class="mono">gen/physics.py</td><td>Sun position, MUF scaling, band rules</td></tr>
-          <tr><td class="mono">gen/regions.py</td><td>The 10 regions: states, HQ, time zone, ionosondes</td></tr>
-          <tr><td class="mono">gen/panels.py · charts.py</td><td>Hero, gauges, Sun/field panels; SVG charts</td></tr>
-          <tr><td class="mono">gen/make_map.py · about.html</td><td>FEMA map drawing; "How it's made" text</td></tr>
-          <tr><td class="mono">assets/site.css · live.js</td><td>Look (light/dark) and in-browser live updates</td></tr>
-          <tr><td class="mono">data/latest.json · history.json</td><td>Last update summary; 3-day scorecard memory</td></tr>
+          <tr><td class="mono">gen/physics.py · regions.py</td><td>MUF and band rules; the 10 regions</td></tr>
+          <tr><td class="mono">gen/panels.py · charts.py · make_map.py</td><td>Panels, SVG charts, FEMA map</td></tr>
+          <tr><td class="mono">assets/</td><td>Look and in-browser live updates</td></tr>
+          <tr><td class="mono">gen/analyst.py</td><td>AI analyst (Claude) and its schedule</td></tr>
+          <tr><td class="mono">gen/nvis_build.py · voacap.py</td><td>VOACAP planner, Region 5 channel pick</td></tr>
+          <tr><td class="mono">gen/api_export.py · contract.py</td><td>/api/v1 data and its documentation</td></tr>
+          <tr><td class="mono">data/ · .state/</td><td>Committed data · Actions-cache fetch state</td></tr>
         </tbody>
       </table>
     </div>
     <div>
-      <h2>A day in the life (example hour)</h2>
-      <table>
+      <h2>One 10-minute cycle (example)</h2>
+      <table style="font-size:8.4pt">
         <thead><tr><th>Time (ET)</th><th>What happens</th></tr></thead>
         <tbody>
-          <tr><td>9:05:00</td><td>cron-job.org sends one HTTPS request to GitHub (answer 204 = accepted).</td></tr>
-          <tr><td>9:05:10</td><td>GitHub starts the runner; the build fetches data and makes the pages.</td></tr>
-          <tr><td>~9:06</td><td>Pages are live. Open browsers show "A newer update is available."</td></tr>
-          <tr><td>9:07 … 9:52</td><td>If GitHub's backup timer fires, it sees slot 09 is done and stops in seconds.</td></tr>
+          <tr><td>9:00:00</td><td>cron-job.org sends one HTTPS request to GitHub (answer 204 = accepted).</td></tr>
+          <tr><td>9:00:20</td><td>Runner starts, restores .state/, fetches what is due; AI analyst runs if due.</td></tr>
+          <tr><td>~9:02:40</td><td>VOACAP runs for all 10 regions (~40 s).</td></tr>
+          <tr><td>~9:03:30</td><td>data/ committed; pages and /api/v1 live. Open browsers offer "Reload".</td></tr>
+          <tr><td>9:04</td><td>GitHub's backup timer fires, sees a build 4 min old, stops in seconds.</td></tr>
           <tr><td>every 5 min</td><td>Visitors' gauges refresh straight from NOAA; no build needed.</td></tr>
-          <tr><td>10:05</td><td>Next hour's build. The scorecard grades the 7 AM forecast against WSPR.</td></tr>
+          <tr><td>9:10</td><td>Next build. Every 30 min one is kept in the scorecard memory.</td></tr>
         </tbody>
       </table>
-      <p class="note" style="margin-top:6px">Verified Nov 30, 2026: the cron-job.org timer produced updates at 8:05, 9:05 and 10:05 exactly; GitHub's timer alone had skipped most hours since the night before.</p>
+      <p class="note" style="margin-top:6px">Verified Dec 17, 2026: builds at 9:30 and 9:40 PM ran on time; the ionosondes were read incrementally from the saved series.</p>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>4</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>4</span></div>
 </section>
 
 <!-- ============================== PAGE 4: INSIDE + BROWSER -->
@@ -449,33 +451,34 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     <text x="788" y="124" class="x4">Every minute: night veil and</text><text x="788" y="138" class="x4">gray line on the map (sun</text><text x="788" y="152" class="x4">position math, no download)</text>
     <text x="788" y="172" class="x4">Every 15 min: reload sun,</text><text x="788" y="186" class="x4">coronagraph, aurora, MUF maps</text>
     <text x="788" y="206" class="x4">Remembers "your region"</text><text x="788" y="220" class="x4">on this device only</text>
-    <text x="788" y="240" class="x4">Offers "Reload" when a new</text><text x="788" y="254" class="x4">hourly build is out</text>
+    <text x="788" y="240" class="x4">Offers "Reload" when a new</text><text x="788" y="254" class="x4">build is out</text>
     <path d="M195,72 H243" class="l4" marker-end="url(#a4)"/><path d="M195,210 H243" class="l4" marker-end="url(#a4)"/>
     <path d="M475,72 H523" class="l4" marker-end="url(#a4)"/><path d="M475,210 H523" class="l4" marker-end="url(#a4)"/>
     <path d="M725,142 H773" class="l4" marker-end="url(#a4)"/>
   </svg>
   <h2>Where every part of the page comes from</h2>
-  <table style="font-size:8.6pt">
-    <thead><tr><th>Page element</th><th>Source</th><th>Updated</th><th>Page element</th><th>Source</th><th>Updated</th></tr></thead>
+  <table style="font-size:7.9pt">
+    <thead><tr><th>Page element</th><th>Source</th><th>Refreshed</th><th>Page element</th><th>Source</th><th>Refreshed</th></tr></thead>
     <tbody>
-      <tr><td>Sun image (304/193/171 Å, sunspots)</td><td>NASA SDO (browser)</td><td>~15 min</td><td>Best bands, band table</td><td>GIRO ionosonde + model + WSPR</td><td>hourly</td></tr>
-      <tr><td>Gauges: SFI, Kp, wind, Bz</td><td>NOAA SWPC</td><td>5 min live</td><td>Next 12 hours, path outlook</td><td>Ionosonde 3-day pattern + Kp forecast</td><td>hourly</td></tr>
-      <tr><td>Sunspots, A, K, X-ray, protons, electrons</td><td>SWPC, WWV message</td><td>hourly</td><td>Ionosphere chart, foF2/MUF tiles</td><td>Lowell GIRO</td><td>hourly</td></tr>
-      <tr><td>304 Å flux, day/night band ratings, VHF</td><td>HAMQSL (N0NBH)</td><td>hourly</td><td>KC2G MUF map</td><td>KC2G (browser)</td><td>15 min</td></tr>
-      <tr><td>Aurora power, reach, oval image</td><td>NOAA OVATION</td><td>hourly / 15 min</td><td>WSPR bars and 24-h heatmap</td><td>WSPR.live</td><td>5 min / hourly</td></tr>
-      <tr><td>FEMA map colors</td><td>Each region's best regional band</td><td>hourly</td><td>Weather table, severe banners</td><td>NWS alerts, SPC outlook</td><td>hourly</td></tr>
-      <tr><td>Night veil and gray line</td><td>Computed in the browser</td><td>1 min</td><td>Gray-line times</td><td>Computed (NOAA solar formulas)</td><td>hourly</td></tr>
-      <tr><td>X-ray chart, flare odds, coronagraph</td><td>GOES via SWPC; SOHO (browser)</td><td>hourly / 15 min</td><td>3-day, 27-day outlook, alerts</td><td>NOAA SWPC</td><td>hourly</td></tr>
-      <tr><td>Solar wind and Bz charts, Kp 7-day</td><td>DSCOVR/ACE, SWPC</td><td>hourly</td><td>Scorecard</td><td>Own forecasts vs. WSPR</td><td>hourly</td></tr>
+      <tr><td>Sun image (304/193/171 Å, sunspots)</td><td>NASA SDO (browser)</td><td>~15 min</td><td>Best bands, band table</td><td>GIRO ionosonde + model + WSPR</td><td>10 min</td></tr>
+      <tr><td>Gauges: SFI, Kp, wind, Bz</td><td>NOAA SWPC</td><td>5 min live</td><td>Next 12 hours, path outlook</td><td>Ionosonde 3-day pattern + Kp forecast</td><td>10 min</td></tr>
+      <tr><td>Sunspots, A, K, X-ray, protons, electrons</td><td>SWPC, WWV message</td><td>10 min (WWV 30 min)</td><td>Ionosphere chart, foF2/MUF tiles</td><td>Lowell GIRO</td><td>10 min</td></tr>
+      <tr><td>304 Å flux, day/night band ratings, VHF</td><td>HAMQSL (N0NBH)</td><td>60 min</td><td>KC2G MUF map</td><td>KC2G (browser)</td><td>15 min</td></tr>
+      <tr><td>Aurora power, reach, oval image</td><td>NOAA OVATION</td><td>10 min / 15 min</td><td>WSPR bars and 24-h heatmap</td><td>WSPR.live</td><td>5 min / 30 min</td></tr>
+      <tr><td>FEMA map colors</td><td>Each region's best regional band</td><td>10 min</td><td>Weather table, severe banners</td><td>NWS alerts, SPC outlook</td><td>10 min / 30–60 min</td></tr>
+      <tr><td>Night veil and gray line</td><td>Computed in the browser</td><td>1 min</td><td>Gray-line times</td><td>Computed (NOAA solar formulas)</td><td>10 min</td></tr>
+      <tr><td>X-ray chart, flare odds, coronagraph</td><td>GOES via SWPC; SOHO (browser)</td><td>10 min / 15 min</td><td>3-day, 27-day outlook, alerts</td><td>NOAA SWPC</td><td>60 min / 12 h / 10 min</td></tr>
+      <tr><td>Solar wind and Bz charts, Kp 7-day</td><td>DSCOVR/ACE, SWPC</td><td>10 min</td><td>Scorecard</td><td>Own forecasts vs. WSPR</td><td>30 min</td></tr>
+      <tr><td>Analyst's read, Today's summary</td><td>Claude (Anthropic API)</td><td>3 h; see A6</td><td>VOACAP NVIS planner</td><td>VOACAP, tuned to ionosonde</td><td>10 min</td></tr>
     </tbody>
   </table>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>5</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>5</span></div>
 </section>
 
 <!-- ============================== PAGE 5: ROLES, RELIABILITY -->
 <section class="page">
   <div class="hdr"><h1>A5 · Roles, reliability, cost and changes</h1><span class="k">who does what</span></div>
-  <div class="cols3">
+  <div class="cols3" style="font-size:9.2pt">
     <div class="box" style="border-color:#d99a00;background:#fffcf2">
       <h3 style="margin-top:0">Wayne (owner)</h3>
       <ul>
@@ -503,22 +506,24 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
         <li>Pushes changes through the GitHub connector, checks each push byte-for-byte</li>
         <li>Edits the workflow and starts runs in Wayne's browser</li>
         <li>Tests pages on phone and desktop before publishing</li>
-        <li><b>Not part of the hourly loop</b> — the site does not depend on Claude to stay current</li>
+        <li><b>Not part of the update loop</b> — the site updates without Claude (the AI analyst is an API call in the build)</li>
       </ul>
     </div>
   </div>
   <div class="cols" style="margin-top:12px">
     <div>
       <h2>What happens when something breaks</h2>
-      <table>
+      <table style="font-size:8.2pt">
         <thead><tr><th>Failure</th><th>Effect</th></tr></thead>
         <tbody>
           <tr><td>One data source down</td><td>That part shows "unavailable this run"; the rest updates</td></tr>
           <tr><td>Region's ionosonde offline</td><td>Next station in its list is used, time-shifted, marked "approximate"</td></tr>
-          <tr><td>All ionosondes stale</td><td>3-day typical values for the hour; banner says so</td></tr>
-          <tr><td>cron-job.org misses an hour</td><td>GitHub's backup timer tries at :07 :22 :37 :52</td></tr>
+          <tr><td>All ionosondes stale</td><td>GloTEC backup, or typical values; banner says so</td></tr>
+          <tr><td>cron-job.org misses a run</td><td>GitHub's backup timer (:04 :14 … :54) builds if the last build is 8+ min old</td></tr>
+          <tr><td>GIRO unreachable</td><td>Ionosonde readings already held are reused; marked in freshness data</td></tr>
+          <tr><td>AI call fails</td><td>Last AI text stays; reason in data/analyst_status.txt</td></tr>
           <tr><td>A build fails outright</td><td>Last good site stays up; failure shows in GitHub Actions</td></tr>
-          <tr><td>NOAA live feed down in browser</td><td>Gauges keep the hourly values</td></tr>
+          <tr><td>NOAA live feed down in browser</td><td>Gauges keep the last build's values</td></tr>
           <tr><td>CNAME removed at GoDaddy</td><td>hf.fairclouds.com stops resolving; restore the record</td></tr>
         </tbody>
       </table>
@@ -526,13 +531,13 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
     </div>
     <div>
       <h2>Cost</h2>
-      <table>
+      <table style="font-size:8.2pt">
         <thead><tr><th>Piece</th><th>Cost</th></tr></thead>
         <tbody>
           <tr><td>GitHub repository, Actions, Pages (public repo)</td><td>Free</td></tr>
-          <tr><td>cron-job.org hourly timer</td><td>Free</td></tr>
-          <tr><td>HTTPS certificate</td><td>Free, auto-renewed</td></tr>
-          <tr><td>All data sources</td><td>Free, public</td></tr>
+          <tr><td>cron-job.org 10-minute timer</td><td>Free</td></tr>
+          <tr><td>AI analyst (Anthropic API, Wayne's key)</td><td>Pay per use; a few dozen calls a day</td></tr>
+          <tr><td>HTTPS certificate · all data sources</td><td>Free</td></tr>
           <tr><td>Domain fairclouds.com (GoDaddy)</td><td>Existing yearly registration</td></tr>
           <tr><td>Google Sites main website</td><td>Unchanged</td></tr>
         </tbody>
@@ -541,12 +546,74 @@ svg text { font-family: Inter, "Liberation Sans", "DejaVu Sans", sans-serif; }
       <ul>
         <li><b>Content or design:</b> ask Claude; changes land in the repo and appear at the next run (or press Run workflow).</li>
         <li><b>A region's cities, ionosondes or states:</b> <span class="mono">gen/regions.py</span>.</li>
-        <li><b>Update timing:</b> the cron-job.org job (backup: the <span class="mono">cron</span> line in <span class="mono">report.yml</span>).</li>
+        <li><b>Update timing:</b> the cron-job.org job (backup: the <span class="mono">cron</span> line in <span class="mono">report.yml</span>). Per-source and AI timing: see A6.</li>
         <li><b>Turn it off:</b> disable the cron-job.org job and the workflow; the last pages stay up until Pages is turned off.</li>
       </ul>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>6</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>6</span></div>
+</section>
+
+<!-- ============================== PAGE 6b: SCHEDULE -->
+<section class="page">
+  <div class="hdr"><h1>A6 · Update schedule and data for apps</h1><span class="k">every timer, every source</span></div>
+  <div class="cols" style="grid-template-columns:1fr 1.15fr;gap:16px">
+    <div>
+      <h2 style="margin-top:0">Timers</h2>
+      <table style="font-size:8.4pt">
+        <thead><tr><th>Timer</th><th>When</th><th>Does</th></tr></thead>
+        <tbody>
+          <tr><td><b>cron-job.org</b> "HF report every 10 min"</td><td class="mono" style="white-space:nowrap">*/10 * * * *</td><td>Forced build at :00, :10 … :50 ET (America/New_York)</td></tr>
+          <tr><td>GitHub backup timer</td><td class="mono" style="white-space:nowrap">:04 … :54</td><td>Builds only if the last build is 8+ min old; otherwise stops in seconds</td></tr>
+          <tr><td>Run workflow (manual)</td><td>any time</td><td>Always builds</td></tr>
+          <tr><td>cron-job.org gray-line job</td><td>off</td><td>Off since Dec 18; not needed</td></tr>
+        </tbody>
+      </table>
+      <h2>Inside each build</h2>
+      <table style="font-size:8.4pt">
+        <thead><tr><th>Part</th><th>How often</th></tr></thead>
+        <tbody>
+          <tr><td>Pages, band calls, forecasts, map</td><td>Every build (10 min)</td></tr>
+          <tr><td>VOACAP NVIS planner (all regions)</td><td>Every build, tuned to the latest ionosonde</td></tr>
+          <tr><td><b>AI analyst</b>, each region</td><td>Every 3 h · every 10 min while the gray line is over its HQ · early on a sharp change*, at most every 30 min</td></tr>
+          <tr><td><b>AI</b> national summary</td><td>Every 3 h · early on a sharp change*</td></tr>
+          <tr><td>Region 5 channel pick (fido.txt)</td><td>At each Region 5 AI refresh</td></tr>
+          <tr><td>Scorecard memory</td><td>One entry per 30 min; graded 3 h later against WSPR</td></tr>
+        </tbody>
+      </table>
+      <p class="note">*Sharp change: rating changes, a best band changes, a new NOAA alert, Kp moves 2+, foF2 moves 25% (and 0.7 MHz), or the source switches between ionosonde and GloTEC backup (national: any region's rating).</p>
+      <h2>Data for other apps · <span class="mono">hf.fairclouds.com/api/v1/</span></h2>
+      <ul style="font-size:8.6pt">
+        <li>Republished every build, live ~4 min after <span class="mono">next_build_expected</span> (in <span class="mono">index.json</span>). Includes the AI text, its structured reading and inputs, and every source's age.</li>
+        <li>Poll ≤ every 5 min with <span class="mono">Cache-Control: no-cache</span> + ETag (Pages caches up to 10 min).</li>
+      </ul>
+    </div>
+    <div>
+      <h2 style="margin-top:0">How often each source is asked</h2>
+      <table style="font-size:8.2pt">
+        <thead><tr><th>Source</th><th>Asked</th><th>Source changes</th></tr></thead>
+        <tbody>
+          <tr><td>NOAA SWPC 1-min data: estimated Kp, solar wind, Bz, X-ray, protons, electrons; D-RAP; aurora; alerts; scales</td><td>Every build</td><td>Every 1–5 min</td></tr>
+          <tr><td>GIRO ionosondes (8 stations)</td><td>Every build, <b>new readings only</b> (2 h overlap); full 7 days every 6 h</td><td>Every 5–15 min</td></tr>
+          <tr><td>NOAA GloTEC (backup ionosphere)</td><td>Every build, new files only</td><td>Every 10 min</td></tr>
+          <tr><td>WSPR.live spots</td><td>Every build, paced ≤15 queries/min (limit 20)</td><td>Every 2 min</td></tr>
+          <tr><td>WSPR.live 24-hour activity map</td><td>30 min</td><td>Slowly</td></tr>
+          <tr><td>NWS active alerts</td><td>Every build</td><td>As issued</td></tr>
+          <tr><td>SWPC X-ray flare list</td><td>5 min</td><td>As flares end</td></tr>
+          <tr><td>SWPC planetary Kp (3-hour)</td><td>20 min</td><td>Every 3 h</td></tr>
+          <tr><td>KC2G station list</td><td>15 min</td><td>~15 min</td></tr>
+          <tr><td>SWPC WWV message · SPC day-1 outlook</td><td>30 min</td><td>Every 3 h · few a day</td></tr>
+          <tr><td>HAMQSL (N0NBH) · SPC day-2 · 3-day forecast · flare odds · 10.7 cm flux</td><td>60 min</td><td>Hourly to daily</td></tr>
+          <tr><td>SWPC daily solar and geomagnetic indices</td><td>3 h</td><td>Daily</td></tr>
+          <tr><td>SWPC 30-day flux · 27-day outlook</td><td>6 h · 12 h</td><td>Daily · weekly</td></tr>
+          <tr><td>Claude (Anthropic API)</td><td>Only when the AI is due (above)</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="call" style="font-size:8.6pt">Polite by design: once a slow source's interval passes, it is asked "changed since?" (ETag / Last-Modified), so an unchanged file costs almost nothing. If a slow source fails, its saved copy is used for up to 4× its interval. If GIRO is unreachable, the readings already held are reused. Interval list: <span class="mono">TTL</span> in <span class="mono">gen/sources.py</span>.</div>
+      <p class="note">Visitors' browsers (no build needed): gauges from NOAA and WSPR every 5 min · sun, coronagraph, aurora and MUF images every 15 min · gray line every minute · "newer update?" check every 5 min.</p>
+    </div>
+  </div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>7</span></div>
 </section>
 <style>
 .partb .hdr { border-bottom-color: #c2185b; }
@@ -583,8 +650,8 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <tr><td>Code repository</td><td class="mono">github.com/GROL2026/hf-propagation</td><td>Public. Owner account: <b>GROL2026</b></td></tr>
       <tr><td>Update runs (history)</td><td class="mono">github.com/GROL2026/hf-propagation/actions</td><td>One green run every 10 minutes = healthy. Workflow name: <b>HF report</b></td></tr>
       <tr><td>Hosting settings</td><td class="mono">…/hf-propagation/settings/pages</td><td>Source: GitHub Actions · Custom domain: hf.fairclouds.com · Enforce HTTPS: on</td></tr>
-      <tr><td>10-minute timer</td><td class="mono">console.cron-job.org → Cronjobs</td><td>One job, every 10 minutes (<span class="mono">*/10 * * * *</span>) · America/New_York. The old :15/:45 job is no longer needed</td></tr>
-      <tr><td>Timer's access token</td><td class="mono">github.com/settings/personal-access-tokens</td><td>Fine-grained token <b>"hf-cron hourly trigger"</b> · repo hf-propagation only · Actions read/write · no expiration</td></tr>
+      <tr><td>10-minute timer</td><td class="mono">console.cron-job.org → Cronjobs</td><td>Job "HF report every 10 min" (<span class="mono">*/10 * * * *</span>, America/New_York). The :15/:45 job is off</td></tr>
+      <tr><td>Timer's access token</td><td class="mono">github.com/settings/personal-access-tokens</td><td>Fine-grained token <b>"hf-cron hourly trigger"</b> (original name; it drives the 10-min job) · repo hf-propagation only · Actions read/write · no expiration</td></tr>
       <tr><td>DNS</td><td>GoDaddy → My Products → fairclouds.com → DNS</td><td>Record <span class="mono">hf</span> · CNAME · <span class="mono">grol2026.github.io</span></td></tr>
       <tr><td>Main website</td><td>Google Sites → www.fairclouds.com</td><td>Separate from this project; not affected by it</td></tr>
       <tr><td>This guide</td><td class="mono">https://hf.fairclouds.com/guide.pdf</td><td>Also in the repository under <span class="mono">docs/</span>, with its source <span class="mono">guide.html</span>; the PDF rebuilds itself when the source changes</td></tr>
@@ -594,12 +661,11 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
     <div>
       <h2>What "healthy" looks like</h2>
       <ul>
-        <li>Page header reads <b>"Hourly update · … 10:05 AM ET · next ~11 AM"</b> — a time in the last hour, a few minutes past the hour.</li>
+        <li>Page header reads <b>"Updated Fri Dec 18, 7:20 AM ET · every 10 min"</b> — a time within the last ~15 minutes.</li>
         <li>The dark panel says <b>"gauges live · checked …"</b> with a time in the last 5 minutes.</li>
-        <li>GitHub Actions shows a green <b>HF report</b> run every 10 minutes ("Manually run" — that is how cron-job.org's request appears). Runs marked "Scheduled" are the backup and usually finish in seconds.</li>
-        <li>cron-job.org shows the last execution with status <b class="ok">204</b>.</li>
-        <li>A commit named <span class="mono">Data 2026-12-18 10:00 EST</span> appears in the repository every 10 minutes.</li>
-        <li><span class="mono">/api/v1/national.json</span> → <span class="mono">freshness</span> lists every source; <span class="mono">served_from</span> "cache" is normal for slow products.</li>
+        <li>GitHub Actions: a green <b>HF report</b> run every 10 min ("Manually run" = cron-job.org). "Scheduled" runs are the backup and usually stop in seconds.</li>
+        <li>cron-job.org: last execution status <b class="ok">204</b>; a <span class="mono">Data … EST</span> commit every 10 min.</li>
+        <li><span class="mono">/api/v1/national.json</span> → <span class="mono">freshness</span>: every source's age ("cache" is normal for slow ones).</li>
       </ul>
     </div>
     <div>
@@ -607,7 +673,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <table>
         <thead><tr><th>Part</th><th>Does</th><th>If it stops</th></tr></thead>
         <tbody>
-          <tr><td><b>cron-job.org</b></td><td>Rings the bell at :05</td><td>GitHub backup timer may still run, irregularly</td></tr>
+          <tr><td><b>cron-job.org</b></td><td>Rings the bell every 10 min</td><td>GitHub backup timer may still run, irregularly</td></tr>
           <tr><td><b>GitHub Actions</b></td><td>Builds and publishes</td><td>Site freezes at the last good update</td></tr>
           <tr><td><b>GitHub Pages + DNS</b></td><td>Serves the site</td><td>Site unreachable</td></tr>
         </tbody>
@@ -615,7 +681,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <div class="call">A stale site is never a broken site: if anything upstream fails, the last good pages stay online and the live gauges keep working.</div>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>7</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>8</span></div>
 </section>
 
 <!-- ============================== B2 HEALTH CHECK -->
@@ -625,13 +691,13 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
     <div>
       <p class="lead">Run this whenever the site looks old, or once a week. Stop at the first step that fails and go to the matching row in B3.</p>
       <ol class="big">
-        <li><b>Open hf.fairclouds.com.</b> Is the header's "Hourly update" time within the last ~70 minutes?<br><span class="ok">Yes</span> → healthy, you're done. <span class="bad">No</span> → step 2.</li>
+        <li><b>Open hf.fairclouds.com.</b> Is the header's "Updated" time within the last ~20 minutes?<br><span class="ok">Yes</span> → healthy, you're done. <span class="bad">No</span> → step 2.</li>
         <li><b>Open cron-job.org → Cronjobs.</b> Look at "Last execution" for the HF report job.<br>Status <span class="ok">204</span> → the request reached GitHub; go to step 3.<br>Any other status, or no run → B3 "Timer" rows.</li>
         <li><b>Open GitHub → hf-propagation → Actions.</b> Find the run at that time.<br><span class="ok">Green check</span> → go to step 4. <span class="bad">Red X</span> → click it, note the failed step name, go to B3 "Build" rows. <b>Yellow/queued</b> for &gt;15 min → GitHub is busy; check githubstatus.com.</li>
-        <li><b>Reload the site with Ctrl+F5</b> (forces a fresh copy). Still old? Open <span class="mono">/data/latest.json</span>; if its <span class="mono">slot_id</span> is current, your browser was showing a cached page.</li>
+        <li><b>Reload the site with Ctrl+F5</b> (forces a fresh copy). Still old? Open <span class="mono">/data/latest.json</span>; if its <span class="mono">generated</span> time is current, your browser was showing a cached page.</li>
         <li><b>Site won't load at all,</b> or a certificate warning → B3 "Hosting" rows.</li>
       </ol>
-      <div class="call warn"><b>Quick fix for most problems:</b> GitHub → Actions → HF report → <b>Run workflow</b> → main → <b>Run workflow</b>. A fresh update is live in about one minute.</div>
+      <div class="call warn"><b>Quick fix for most problems:</b> GitHub → Actions → HF report → <b>Run workflow</b> → main → <b>Run workflow</b>. A fresh update is live in about four minutes.</div>
     </div>
     <div>
       <h2 style="margin-top:0">Where a failure shows up</h2>
@@ -664,7 +730,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       </svg>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>8</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>9</span></div>
 </section>
 
 <!-- ============================== B3 TROUBLESHOOTING -->
@@ -681,7 +747,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <tr><td>No executions listed</td><td>Job disabled, or cron-job.org account issue</td><td>Enable the job; check email from cron-job.org (cron-job.org may disable a job that keeps failing).</td></tr>
       <tr><td colspan="3" style="background:#f1f3f7;font-weight:800">Build (GitHub Actions)</td></tr>
       <tr><td>Red at "Build report"</td><td>Program error — usually a data source changed its format</td><td>Site stays on the last good update. Press Run workflow once; if it fails again, send Claude the run link.</td></tr>
-      <tr><td>Red at "Save scorecard history"</td><td>Two runs pushed at once</td><td>Harmless; the next hour fixes it. Re-run if you like.</td></tr>
+      <tr><td>Red at "Save scorecard history"</td><td>Two runs pushed at once</td><td>Harmless; the next run fixes it. Re-run if you like.</td></tr>
       <tr><td>Red at "Publish to GitHub Pages"</td><td>GitHub Pages outage or settings changed</td><td>Check githubstatus.com; confirm Settings → Pages → Source is "GitHub Actions". Re-run later.</td></tr>
       <tr><td>Runs stay "Queued"</td><td>GitHub busy or Actions disabled</td><td>Actions tab → HF report → "Enable workflow" if shown; otherwise wait.</td></tr>
       <tr><td colspan="3" style="background:#fff8e6;font-weight:800;color:#8a6200">Hosting and DNS</td></tr>
@@ -689,15 +755,16 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       <tr><td>"Site can't be reached"</td><td>GoDaddy <span class="mono">hf</span> CNAME missing or changed</td><td>Restore record <span class="mono">hf</span> CNAME <span class="mono">grol2026.github.io</span> (B4-F). Allow up to an hour.</td></tr>
       <tr><td>Certificate warning</td><td>HTTPS certificate renewing or domain check failing</td><td>Settings → Pages: remove and re-add the custom domain; certificate returns within 24 h.</td></tr>
       <tr><td colspan="3" style="background:#eef6ff;font-weight:800;color:#1757ac">Content (usually not a fault)</td></tr>
-      <tr><td>"… unavailable this run"</td><td>That agency's server was down for this hour</td><td>Nothing; it returns next hour. If it lasts more than a day, the source changed — tell Claude.</td></tr>
+      <tr><td>"… unavailable this run"</td><td>That agency's server was down for this run</td><td>Nothing; it is asked again next run (10 min, or when due). If it lasts more than a day, the source changed — tell Claude.</td></tr>
       <tr><td>"Approximate ionosphere" / "No fresh ionosonde reading"</td><td>Region's nearest ionosonde is off the air (Eglin, Austin, Idaho often are)</td><td>Normal. A nearer station is used automatically when it comes back.</td></tr>
-      <tr><td>Gauges don't move</td><td>NOAA live feed slow, or browser blocks scripts</td><td>Hourly values still shown; reload later.</td></tr>
+      <tr><td>Gauges don't move</td><td>NOAA live feed slow, or browser blocks scripts</td><td>Values from the last build still shown; reload later.</td></tr>
       <tr><td>Sun / aurora / coronagraph image blank</td><td>NASA or NOAA image server</td><td>Refreshes every 15 minutes on its own.</td></tr>
       <tr><td>WSPR counts all zero</td><td>WSPR.live outage</td><td>Band calls fall back to the ionosonde model.</td></tr>
-      <tr><td>FEMA map missing</td><td>State-outline download failed this run</td><td>Redrawn next hour.</td></tr>
+      <tr><td>FEMA map missing</td><td>State-outline download failed this run</td><td>Redrawn next run.</td></tr>
+      <tr><td>AI text over 3 h old</td><td>AI call failing (key, credit, or bad reply)</td><td>Open <span class="mono">data/analyst_status.txt</span> in the repository: one line per region with the last result.</td></tr>
     </tbody>
   </table>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>9</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>10</span></div>
 </section>
 
 <!-- ============================== B4 PROCEDURES -->
@@ -705,13 +772,13 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
   <div class="hdr"><h1>B4 · How-to procedures</h1><span class="k">step by step</span></div>
   <div class="grid2p">
     <div class="proc"><h3>A · Run an update now</h3><div class="when">After a change, or when the site looks stale.</div>
-      <ol><li>github.com/GROL2026/hf-propagation → <b>Actions</b>.</li><li>Left list: <b>HF report</b> → <b>Run workflow</b> (right) → branch <b>main</b> → green <b>Run workflow</b>.</li><li>Wait ~1 minute; reload the site. A manual run always rebuilds, even if this hour is done.</li></ol></div>
+      <ol><li>github.com/GROL2026/hf-propagation → <b>Actions</b>.</li><li>Left list: <b>HF report</b> → <b>Run workflow</b> (right) → branch <b>main</b> → green <b>Run workflow</b>.</li><li>Wait ~4 minutes; reload the site. A manual run always rebuilds.</li></ol></div>
     <div class="proc"><h3>B · Pause or resume updates</h3><div class="when">Maintenance, or to stop the site changing.</div>
       <ol><li>cron-job.org → Cronjobs → HF report job → switch <b>Enable job</b> off (on to resume).</li><li>Also pause GitHub's backup: Actions → HF report → <b>⋯</b> → <b>Disable workflow</b> (Enable to resume).</li><li>The site stays online with the last update.</li></ol></div>
     <div class="proc"><h3>C · Replace the access token</h3><div class="when">Status 401/403, or if the token may have leaked.</div>
-      <ol><li>GitHub → your photo → <b>Settings</b> → <b>Developer settings</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li><li>Name it, <b>Only select repositories</b> → hf-propagation; Permissions → <b>Actions: Read and write</b>. Generate and copy.</li><li>cron-job.org → job → <b>Advanced</b> → Headers → <b>Authorization</b> value: <span class="mono">Bearer </span> + new token → <b>Save</b>.</li><li>Back in GitHub, delete the old token. Next :05 run should show 204.</li></ol></div>
-    <div class="proc"><h3>D · Change when updates happen</h3><div class="when">Different minute or frequency.</div>
-      <ol><li>cron-job.org → job → <b>Common</b> → Execution schedule → Custom → <b>Crontab expression</b>, e.g. <span class="mono">5 * * * *</span> (hourly at :05) or <span class="mono">5,35 * * * *</span> (twice an hour).</li><li>More than once an hour: ask Claude to change the "once per hour" rule in the build too.</li><li>Backup timer lives in <span class="mono">.github/workflows/report.yml</span> (<span class="mono">cron</span> line).</li></ol></div>
+      <ol><li>GitHub → your photo → <b>Settings</b> → <b>Developer settings</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li><li>Name it, <b>Only select repositories</b> → hf-propagation; Permissions → <b>Actions: Read and write</b>. Generate and copy.</li><li>cron-job.org → job → <b>Advanced</b> → Headers → <b>Authorization</b> value: <span class="mono">Bearer </span> + new token → <b>Save</b>.</li><li>Back in GitHub, delete the old token. Next run (within 10 min) should show 204.</li></ol></div>
+    <div class="proc"><h3>D · Change when updates happen</h3><div class="when">Different frequency.</div>
+      <ol><li>cron-job.org → job <b>"HF report every 10 min"</b> → <b>Common</b> → Execution schedule: <b>Every 10 minutes</b> (crontab <span class="mono">*/10 * * * *</span>). Don't go below 10: a build takes ~3½ min.</li><li>Backup timer: <span class="mono">cron</span> line in <span class="mono">.github/workflows/report.yml</span>; its 8-minute rule is <span class="mono">MIN_GAP_MIN</span> in <span class="mono">gen/build.py</span>.</li><li>Per-source and AI timing (A6): ask Claude; they live in <span class="mono">gen/sources.py</span> (<span class="mono">TTL</span>) and <span class="mono">gen/analyst.py</span>.</li></ol></div>
     <div class="proc"><h3>E · Change a region's details</h3><div class="when">Cities, HQ, states, ionosonde order.</div>
       <ol><li>Repository → <span class="mono">gen/regions.py</span> → pencil icon (Edit).</li><li>Each region is one block: <span class="mono">hub</span>, <span class="mono">states</span>, <span class="mono">iono</span> (first working station is used), <span class="mono">paths</span>, <span class="mono">sun</span>.</li><li><b>Commit changes</b>, then run an update (A). If the run turns red, undo the edit (G).</li></ol></div>
     <div class="proc"><h3>F · Check or restore DNS</h3><div class="when">"Site can't be reached".</div>
@@ -719,9 +786,9 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
     <div class="proc"><h3>G · Undo a bad change</h3><div class="when">A code edit broke the build.</div>
       <ol><li>Repository → <b>Commits</b>: every change is listed with time and description.</li><li>Open the bad commit to see what changed; edit the file back (pencil) and commit — or ask Claude to roll back to a named commit.</li><li>Run an update (A) to confirm green.</li></ol></div>
     <div class="proc"><h3>H · Update this guide</h3><div class="when">After the system changes.</div>
-      <ol><li>Edit <span class="mono">docs/guide.html</span> in the repository (or ask Claude).</li><li>On commit, the <b>Docs PDF</b> workflow rebuilds <span class="mono">docs/hf-fairclouds-guide.pdf</span> automatically (~1 min).</li><li>The next hourly update copies it to <b>hf.fairclouds.com/guide.pdf</b>.</li></ol></div>
+      <ol><li>Edit <span class="mono">docs/guide.html</span> in the repository (or ask Claude).</li><li>On commit, the <b>Docs PDF</b> workflow rebuilds <span class="mono">docs/hf-fairclouds-guide.pdf</span> automatically (~1 min).</li><li>The next update (within 10 min) copies it to <b>hf.fairclouds.com/guide.pdf</b>.</li></ol></div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>10</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>11</span></div>
 </section>
 
 <!-- ============================== B5 ACCOUNTS + CHANGE LOG -->
@@ -737,7 +804,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
           <tr><td><b>Google</b> (Sites)</td><td>Main website www.fairclouds.com</td><td>Wayne · unchanged by this project</td></tr>
           <tr><td><b>GitHub GROL2026</b></td><td>Repository, Actions, Pages</td><td>Wayne · turn on two-factor sign-in</td></tr>
           <tr><td><b>Token "hf-cron hourly trigger"</b></td><td>Lets cron-job.org start the workflow — nothing else</td><td>Stored only inside the cron-job.org job · no expiration · revoke any time (B4-C)</td></tr>
-          <tr><td><b>cron-job.org</b> account</td><td>The hourly timer</td><td>Wayne · free; they email if a job keeps failing</td></tr>
+          <tr><td><b>cron-job.org</b> account</td><td>The 10-minute timer</td><td>Wayne · free; they email if a job keeps failing</td></tr>
           <tr><td><b>Claude's GitHub connector</b></td><td>Lets Claude push code changes</td><td>Granted by Wayne in Claude settings · remove any time; the site keeps running</td></tr>
           <tr><td>Data sources</td><td>NOAA, GIRO, HAMQSL, WSPR.live, NWS, NASA …</td><td>Public · no keys or accounts needed</td></tr>
         </tbody>
@@ -760,10 +827,13 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
           <tr><td>Nov 29</td><td>Archive dropped; pages publish directly from GitHub Actions</td></tr>
           <tr><td>Nov 29</td><td>All 10 FEMA regions: national overview with map, pages /r1 … /r10, region picker</td></tr>
           <tr><td>Nov 30</td><td>Redesign: live sun, gauges, full HAMQSL data set, WWV message, live gray line on map, Sun and magnetic-field panels</td></tr>
-          <tr><td>Nov 30</td><td>GitHub timer tried 4× per hour; gauge time relabeled</td></tr>
-          <tr><td>Nov 30</td><td><b>cron-job.org added as the hourly trigger (:05)</b> — first on-time runs 8:05, 9:05, 10:05</td></tr>
-          <tr><td>Nov 30</td><td>This Architecture &amp; Support Guide v1.1 added to the repository</td></tr>
-          <tr><td>Dec 17</td><td><b>Builds every 10 minutes.</b> Each source is read only as often as it changes (ionosondes incrementally, kept between runs in the Actions cache as <span class="mono">.state/</span>). API adds structured AI output with its inputs, freshness blocks, VOACAP summaries, Region 5 channel picks and JSON Schemas</td></tr>
+          <tr><td>Nov 30</td><td>cron-job.org added as the hourly trigger (:05); this guide v1.1</td></tr>
+          <tr><td>Dec 3</td><td>VOACAP NVIS planner live for all 10 regions (/rN/nvis/)</td></tr>
+          <tr><td>Dec 5</td><td>AI "Analyst's read" per region and national summary (Claude), every 3 h</td></tr>
+          <tr><td>Dec 6</td><td>Builds every 30 min</td></tr>
+          <tr><td>Dec 9</td><td>AI every 15 min while the gray line is over a region's HQ; Region 5 channel log (fido.txt)</td></tr>
+          <tr><td>Dec 17</td><td><b>Builds every 10 min</b>; each source asked only as often as it changes (A6); AI also refreshes early on sharp changes; /api/v1 adds structured AI output, freshness, VOACAP summaries, channel picks, schemas</td></tr>
+          <tr><td>Dec 18</td><td>cron-job.org: one job every 10 min, gray-line job turned off. Guide v1.2</td></tr>
         </tbody>
       </table>
       <h2>Getting help</h2>
@@ -774,7 +844,7 @@ ol.big > li::before { content: counter(s); position: absolute; left: 9px; top: 6
       </ul>
     </div>
   </div>
-  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.1</span><span>11</span></div>
+  <div class="foot"><span>hf.fairclouds.com · Architecture &amp; Support Guide · v1.2</span><span>12</span></div>
 </section>
 
 </body></html>
