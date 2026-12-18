@@ -33,12 +33,12 @@ This is an unofficial personal project, not an official Army MARS product.</p>
 <h2>Files</h2>
 <table>
 <tr><th>File</th><th>What it holds</th></tr>
-<tr><td><a href="/api/v1/index.json"><code>/api/v1/index.json</code></a></td><td>Catalog: every endpoint, the build time, the regions and ionosondes, and which sources failed.</td></tr>
+<tr><td><a href="/api/v1/index.json"><code>/api/v1/index.json</code></a></td><td>Catalog: every endpoint, the build time and <code>next_build_expected</code>, the regions (with <code>nvis_available</code>) and ionosondes, which sources failed, the <code>freshness</code> block, and the links to the JSON Schemas (<code>schemas</code>).</td></tr>
 <tr><td><a href="/api/v1/latest.json"><code>/api/v1/latest.json</code></a></td><td>The small summary (about 5 KB): national space weather and one row per region.</td></tr>
-<tr><td><a href="/api/v1/national.json"><code>/api/v1/national.json</code></a></td><td>The whole country: space weather, NOAA alerts, 3-day and 27-day outlooks, weather alert counts, every ionosonde, the 10 region summaries, and the day's summary text.</td></tr>
-<tr><td><code>/api/v1/regions/N.json</code> (N = 1 to 10)</td><td>Everything on region N's page: band tables now and for the next 9 hours, path outlook, ionosphere with 72-hour series, WSPR spots and 24-hour activity, weather, gray line, scorecard, and the analyst text.</td></tr>
-<tr><td><code>/api/v1/regions/N/nvis_summary.json</code></td><td>The VOACAP prediction for region N, digested (about 120 KB): for every city pair and UTC hour, the MUF and the best frequency for voice and for data with its reliability; the best net frequency range for each hour; the model settings; the VOACAP-vs-WSPR scorecard. Start here.</td></tr>
-<tr><td><code>/api/v1/regions/N/nvis.json</code></td><td>The full VOACAP prediction (about 500 KB): every planner frequency with SNR and its spread, MUF-day percentages, antenna-height deltas and coverage maps. Its fields are those the NVIS page uses.</td></tr>
+<tr><td><a href="/api/v1/national.json"><code>/api/v1/national.json</code></a></td><td>The whole country: space weather, NOAA alerts, 3-day and 27-day outlooks, weather alert counts, every ionosonde, the 10 region summaries, the AI day's summary with its structured reading, and the <code>freshness</code> block (every source's age).</td></tr>
+<tr><td><code>/api/v1/regions/N.json</code> (N = 1 to 10)</td><td>Everything on region N's page: band tables now and for the next 9 hours, path outlook, ionosphere with 72-hour series, WSPR spots and 24-hour activity, weather, gray line, scorecard, the AI analysis (text, structured reading and inputs), freshness, and the VOACAP best net range now.</td></tr>
+<tr><td><code>/api/v1/regions/N/nvis_summary.json</code></td><td>The VOACAP prediction for region N, digested (about 120 KB, 10 KB compressed): for every city pair and UTC hour, the MUF and the best frequency for voice and for data with its reliability; the best net frequency range for each hour; the model settings; the VOACAP-vs-WSPR scorecard. Start here.</td></tr>
+<tr><td><code>/api/v1/regions/N/nvis.json</code></td><td>The full VOACAP prediction (about 650 KB, 130 KB compressed): every planner frequency with SNR and its spread, MUF-day percentages, antenna-height deltas and coverage maps. Its fields are those the NVIS page uses.</td></tr>
 <tr><td><a href="/api/v1/fido.json"><code>/api/v1/fido.json</code></a></td><td>Region 5 channel picks, newest first: one designator (never a frequency) per Region 5 AI refresh, chosen by the VOACAP planner on the Cleveland to Minneapolis circuit. The latest 24 are also in <code>regions/5.json</code> under <code>channel_pick</code>.</td></tr>
 <tr><td><code>/api/v1/schema/NAME.schema.json</code></td><td>A JSON Schema for each file (<code>index</code>, <code>latest</code>, <code>national</code>, <code>region</code>, <code>nvis_summary</code>, <code>ionosondes</code>, <code>reference</code>, <code>fido</code>), inferred from the published files every build. They never forbid extra keys.</td></tr>
 <tr><td><a href="/api/v1/ionosondes.json"><code>/api/v1/ionosondes.json</code></a></td><td>The latest reading at every ionosonde, with age and quality.</td></tr>
@@ -46,7 +46,7 @@ This is an unofficial personal project, not an official Army MARS product.</p>
 <tr><td><a href="/api/v1/reference.json"><code>/api/v1/reference.json</code></a></td><td>What the fields mean: bands, distance classes, every ionosonde term with its explanation, regions with their states and cities, and the sources.</td></tr>
 </table>
 <p>Files update every build: every 10 minutes (:00, :10, :20 and so on, Eastern). A build starts fetching on the ten-minute mark and publishes 3 to 4 minutes later.
-<code>index.json</code> gives <code>next_build_expected</code>. A region file is 75 to 140 KB, about 20 KB compressed. Each ionosonde series is up to 450 KB, about 85 KB compressed.</p>
+<code>index.json</code> gives <code>next_build_expected</code>. A region file is 90 to 140 KB, 15 to 25 KB compressed; <code>national.json</code> about 75 KB, 15 KB compressed. Each ionosonde series is up to 450 KB, about 85 KB compressed.</p>
 
 <h2>How fresh the data is</h2>
 <p>Each source is read as often as it changes and no more, so the sources are not overloaded and the site is not throttled:
@@ -72,8 +72,8 @@ Each region file has its own <code>freshness</code> block for its ionosphere sou
 <ul>
 <li><code>schema</code> is <code>1</code> in every file. Within version 1, fields are only added. None is renamed, changes type or is removed.</li>
 <li>A breaking change is published at <code>/api/v2/</code>. Version 1 keeps being published alongside it, and the notice period is announced on this page.</li>
-<li>Ignore keys you do not know.</li>
-<li>Two kinds of content are passed through and their inner keys follow their sources, not this promise: the <code>hamqsl</code> and <code>wwv</code> blocks, and the NOAA <code>message</code> text. The wording of the <code>analyst</code> text changes every build; its keys do not.</li>
+<li>Ignore keys you do not know. The fixed-value lists in the AI <code>structured</code> block may gain values within version 1; treat a value you do not know as unknown.</li>
+<li>Two kinds of content are passed through and their inner keys follow their sources, not this promise: the <code>hamqsl</code> and <code>wwv</code> blocks, and the NOAA <code>message</code> text. The wording of the <code>analyst</code> text changes each time it is rewritten; its keys do not.</li>
 <li><code>/data/latest.json</code> and <code>/rN/nvis/data.json</code> have no stability promise. Use the files above.</li>
 </ul>
 
@@ -103,10 +103,10 @@ Each region file has its own <code>freshness</code> block for its ionosphere sou
 <tr><td><code>wspr</code></td><td>Spots and distinct stations by band and class for the last 60 and 30 minutes, and the 24-hour hourly counts behind the heat map.</td></tr>
 <tr><td><code>weather</code></td><td>Thunderstorm risk today and tomorrow by state, NWS alerts by state, and the alert list for the region.</td></tr>
 <tr><td><code>daylight</code></td><td>Sunrise, sunset and gray-line windows for the region's cities, and the next gray line at headquarters.</td></tr>
-<tr><td><code>scorecard</code>, <code>rating_history</code></td><td>How the update from about 3 hours ago did against WSPR, and the rating and foF2 of recent builds.</td></tr>
+<tr><td><code>scorecard</code>, <code>rating_history</code></td><td>How the update from about 3 hours ago did against WSPR, and the rating and foF2 of recent updates (one kept per half hour).</td></tr>
 <tr><td><code>analyst</code></td><td>Written by Claude from the same numbers. May be null. Unofficial. See "AI analysis" below.</td></tr>
 <tr><td><code>freshness</code></td><td>Reading time, age, fetch state and fetch mode of the region's ionosphere source; when WSPR was read; the aurora forecast time.</td></tr>
-<tr><td><code>voacap</code></td><td>The VOACAP best net range now (voice and data) and the station it is tuned to, with links to the summary and full files.</td></tr>
+<tr><td><code>voacap</code></td><td>The VOACAP best net range now (voice and data) and the station it is tuned to, with links to the summary and full files. Added after the VOACAP step; absent in a build where VOACAP did not run.</td></tr>
 <tr><td><code>channel_pick</code></td><td>Region 5 only: the latest channel designator and the last 24 picks (see <code>fido.json</code>).</td></tr>
 <tr><td><code>links</code>, <code>classes</code>, <code>sources</code></td><td>Where to find the page and related files, what the classes mean, and the sources behind this file.</td></tr>
 </table>
@@ -155,7 +155,13 @@ Every value is checked against these lists when it is written; anything else is 
 
 <h2>Examples</h2>
 <pre>curl -s https://hf.fairclouds.com/api/v1/regions/5.json | jq '.best_now'
-curl -s https://hf.fairclouds.com/api/v1/national.json | jq '.space.geomagnetic.kp_now'</pre>
+curl -s https://hf.fairclouds.com/api/v1/national.json | jq '.space.geomagnetic.kp_now'
+curl -s https://hf.fairclouds.com/api/v1/regions/5.json | jq '.analyst.structured, .analyst.written, .analyst.refresh_reason'
+curl -s https://hf.fairclouds.com/api/v1/national.json | jq '.freshness.ionosondes'
+
+# newest copy, cheaply: revalidate with the ETag from your last response
+curl -s -H 'Cache-Control: no-cache' -H 'If-None-Match: "ETAG-FROM-LAST-TIME"' -D - \
+     https://hf.fairclouds.com/api/v1/regions/5.json -o r5.json   # 304 = unchanged</pre>
 <pre>const r = await fetch("https://hf.fairclouds.com/api/v1/regions/5.json");
 const d = await r.json();
 console.log(d.rating, d.best_now.regional.band, "built", d.generated);</pre>
@@ -169,7 +175,8 @@ print(d["rating"], d["best_now"]["long"]["band"])</pre>
 <li><b>Ionosonde data</b> (the <code>ionosphere</code> blocks, <code>ionosondes</code> files) come from the Lowell GIRO Data Center and the ionosonde operators, under CC BY-NC-SA 4.0: attribution, non-commercial, share-alike. An app that republishes them must carry the same terms.</li>
 <li><b>Space weather, alerts, outlooks, D-RAP, aurora and GloTEC</b> are from NOAA's Space Weather Prediction Center, and <b>weather</b> from the National Weather Service and Storm Prediction Center: U.S. Government data.</li>
 <li><b>Spot counts</b> are from WSPR.live (WSPRnet data); see wspr.live for its terms. The <code>hamqsl</code> block is from N0NBH's HAMQSL.com; see hamqsl.com for its terms.</li>
-<li>The <code>analyst</code> text is written by Claude from the numbers above. It is a reading aid, not an official forecast.</li>
+<li><b>VOACAP</b> predictions (the <code>nvis</code> files) are computed with VOACAP (NTIA/ITS) through voacapl, tuned to the region's ionosonde.</li>
+<li>The <code>analyst</code> text and <code>structured</code> reading are written by Claude (Anthropic) from the numbers above. They are a reading aid, not an official forecast.</li>
 <li>Predictions are guidance. Do not use them for safety-critical decisions.</li>
 </ul>
 </body></html>
