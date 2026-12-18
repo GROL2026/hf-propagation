@@ -79,7 +79,8 @@
 
   function newer() {
     j("/data/latest.json").then(function (d) {
-      if (d.slot_id && d.slot_id !== document.body.getAttribute("data-report-id")) $("newer").hidden = false;
+      var g = document.body.getAttribute("data-generated");
+      if (g ? (d.generated && d.generated !== g) : (d.slot_id && d.slot_id !== document.body.getAttribute("data-report-id"))) $("newer").hidden = false;
     }).catch(function () {});
   }
 

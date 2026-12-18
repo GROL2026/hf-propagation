@@ -37,13 +37,26 @@ This is an unofficial personal project, not an official Army MARS product.</p>
 <tr><td><a href="/api/v1/latest.json"><code>/api/v1/latest.json</code></a></td><td>The small summary (about 5 KB): national space weather and one row per region.</td></tr>
 <tr><td><a href="/api/v1/national.json"><code>/api/v1/national.json</code></a></td><td>The whole country: space weather, NOAA alerts, 3-day and 27-day outlooks, weather alert counts, every ionosonde, the 10 region summaries, and the day's summary text.</td></tr>
 <tr><td><code>/api/v1/regions/N.json</code> (N = 1 to 10)</td><td>Everything on region N's page: band tables now and for the next 9 hours, path outlook, ionosphere with 72-hour series, WSPR spots and 24-hour activity, weather, gray line, scorecard, and the analyst text.</td></tr>
-<tr><td><code>/api/v1/regions/N/nvis.json</code></td><td>The VOACAP prediction for region N (when it ran this build). Its fields are those the NVIS page uses; it is not yet documented field by field.</td></tr>
+<tr><td><code>/api/v1/regions/N/nvis_summary.json</code></td><td>The VOACAP prediction for region N, digested (about 120 KB): for every city pair and UTC hour, the MUF and the best frequency for voice and for data with its reliability; the best net frequency range for each hour; the model settings; the VOACAP-vs-WSPR scorecard. Start here.</td></tr>
+<tr><td><code>/api/v1/regions/N/nvis.json</code></td><td>The full VOACAP prediction (about 500 KB): every planner frequency with SNR and its spread, MUF-day percentages, antenna-height deltas and coverage maps. Its fields are those the NVIS page uses.</td></tr>
+<tr><td><a href="/api/v1/fido.json"><code>/api/v1/fido.json</code></a></td><td>Region 5 channel picks, newest first: one designator (never a frequency) per Region 5 AI refresh, chosen by the VOACAP planner on the Cleveland to Minneapolis circuit. The latest 24 are also in <code>regions/5.json</code> under <code>channel_pick</code>.</td></tr>
+<tr><td><code>/api/v1/schema/NAME.schema.json</code></td><td>A JSON Schema for each file (<code>index</code>, <code>latest</code>, <code>national</code>, <code>region</code>, <code>nvis_summary</code>, <code>ionosondes</code>, <code>reference</code>, <code>fido</code>), inferred from the published files every build. They never forbid extra keys.</td></tr>
 <tr><td><a href="/api/v1/ionosondes.json"><code>/api/v1/ionosondes.json</code></a></td><td>The latest reading at every ionosonde, with age and quality.</td></tr>
 <tr><td><code>/api/v1/ionosondes/CODE.json</code></td><td>One ionosonde's last 7 days, every scaled value (CODE as listed in the catalog, for example <code>AL945</code>).</td></tr>
 <tr><td><a href="/api/v1/reference.json"><code>/api/v1/reference.json</code></a></td><td>What the fields mean: bands, distance classes, every ionosonde term with its explanation, regions with their states and cities, and the sources.</td></tr>
 </table>
-<p>Files update every build: every 30 minutes (:00 and :30 Eastern), plus quarter-hour builds while the gray line is over a region's headquarters.
-A region file is 75 to 135 KB, about 20 KB compressed. Each ionosonde series is up to 450 KB, about 85 KB compressed.</p>
+<p>Files update every build: every 10 minutes (:00, :10, :20 and so on, Eastern). A build starts fetching on the ten-minute mark and publishes 3 to 4 minutes later.
+<code>index.json</code> gives <code>next_build_expected</code>. A region file is 75 to 140 KB, about 20 KB compressed. Each ionosonde series is up to 450 KB, about 85 KB compressed.</p>
+
+<h2>How fresh the data is</h2>
+<p>Each source is read as often as it changes and no more, so the sources are not overloaded and the site is not throttled:
+NOAA's one-minute space-weather data, alerts, D-RAP, aurora, GloTEC and NWS alerts every build; ionosondes every build, asking GIRO only for readings newer than the ones already held
+(the whole 7 days are re-read every 6 hours); WSPR every build, paced under WSPR.live's limit (the 24-hour activity map every 30 minutes);
+slow products (daily indices, 3-day and 27-day outlooks, flare probabilities, the WWV message, HAMQSL, SPC outlooks) only when they can have changed.</p>
+<p>Every file says how old its data is. <code>national.json</code> and <code>index.json</code> carry a <code>freshness</code> block:
+when each source was fetched and whether it came from the network or from the copy kept between builds (<code>served_from</code>),
+the observation time and age of the key measurements (solar wind, 1-minute Kp, X-ray, protons, flux, GloTEC), and every ionosonde's latest reading with its age.
+Each region file has its own <code>freshness</code> block for its ionosphere source and WSPR.</p>
 
 <h2>Conventions</h2>
 <ul>
@@ -91,7 +104,10 @@ A region file is 75 to 135 KB, about 20 KB compressed. Each ionosonde series is 
 <tr><td><code>weather</code></td><td>Thunderstorm risk today and tomorrow by state, NWS alerts by state, and the alert list for the region.</td></tr>
 <tr><td><code>daylight</code></td><td>Sunrise, sunset and gray-line windows for the region's cities, and the next gray line at headquarters.</td></tr>
 <tr><td><code>scorecard</code>, <code>rating_history</code></td><td>How the update from about 3 hours ago did against WSPR, and the rating and foF2 of recent builds.</td></tr>
-<tr><td><code>analyst</code></td><td>Plain-language text written by Claude from the same numbers, with the time it was written. May be null. Unofficial.</td></tr>
+<tr><td><code>analyst</code></td><td>Written by Claude from the same numbers. May be null. Unofficial. See "AI analysis" below.</td></tr>
+<tr><td><code>freshness</code></td><td>Reading time, age, fetch state and fetch mode of the region's ionosphere source; when WSPR was read; the aurora forecast time.</td></tr>
+<tr><td><code>voacap</code></td><td>The VOACAP best net range now (voice and data) and the station it is tuned to, with links to the summary and full files.</td></tr>
+<tr><td><code>channel_pick</code></td><td>Region 5 only: the latest channel designator and the last 24 picks (see <code>fido.json</code>).</td></tr>
 <tr><td><code>links</code>, <code>classes</code>, <code>sources</code></td><td>Where to find the page and related files, what the classes mean, and the sources behind this file.</td></tr>
 </table>
 
@@ -105,14 +121,33 @@ A region file is 75 to 135 KB, about 20 KB compressed. Each ionosonde series is 
 <tr><td><code>weather</code></td><td>Count of NWS alerts by state and event.</td></tr>
 <tr><td><code>ionosondes</code></td><td>Every station with its latest reading, age and quality. The full 7 days are in <code>/api/v1/ionosondes/CODE.json</code>.</td></tr>
 <tr><td><code>regions</code></td><td>The 10 region summaries as in <code>latest.json</code>, each with the URL of its file.</td></tr>
-<tr><td><code>analyst</code></td><td>The day's summary text with a line ready to read on a net. May be null.</td></tr>
+<tr><td><code>analyst</code></td><td>The day's summary text with a line ready to read on a net, plus the same metadata and <code>structured</code> block as a region (national version: <code>overall</code>, <code>confidence</code>, <code>trend_24h</code>, <code>best_regions</code>, <code>weakest_regions</code>, <code>risks</code>). May be null.</td></tr>
+<tr><td><code>freshness</code></td><td>Every source with its fetch time and <code>served_from</code>; observation times of the key measurements; every ionosonde's latest reading, age, fetch state and fetch mode.</td></tr>
 </table>
+
+<h2>AI analysis</h2>
+<p>The <code>analyst</code> block in each region file holds Claude's reading of that region's numbers, as prose and as data:</p>
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><code>summary</code>, <code>changes</code>, <code>watch</code>, <code>sources</code>, <code>report_card</code>, <code>alert</code></td><td>The text shown on the page (<code>alert</code> is empty unless NOAA has a watch, warning or alert in effect).</td></tr>
+<tr><td><code>structured</code></td><td>The same reading in fixed values: <code>overall</code> (Good, Fair, Poor), <code>confidence</code> (high, medium, low), <code>trend_12h</code> (improving, steady, worsening, mixed),
+<code>recommended_bands</code> and <code>usable_bands</code> for <code>nvis</code>, <code>regional</code>, <code>long</code> (band names as in <code>reference.json</code>), <code>source_agreement</code> (agree, partial, disagree, unknown),
+<code>trusted_source</code> (ionosonde, glotec_backup, model, wspr, unknown), <code>risks</code> (each with <code>type</code>, <code>severity</code>, <code>when</code>, <code>detail</code>) and <code>key_numbers_cited</code>.
+Every value is checked against these lists when it is written; anything else is stored as null.</td></tr>
+<tr><td><code>written</code>, <code>age_minutes</code>, <code>next_scheduled_refresh</code></td><td>When it was written, how old it is now, and when the next scheduled refresh is due.</td></tr>
+<tr><td><code>refresh_reason</code></td><td><code>scheduled</code> (every 3 hours), <code>gray_line</code> (every 10 minutes while the gray line is over the region's headquarters), <code>conditions_changed: …</code> (early, at most every 30 minutes, with what changed), <code>first</code> or <code>format_update</code>.</td></tr>
+<tr><td><code>refresh_policy</code></td><td>The schedule and the list of sharp changes that trigger an early refresh.</td></tr>
+<tr><td><code>model</code>, <code>format_version</code></td><td>The Claude model that wrote it, and the version of the requested format.</td></tr>
+<tr><td><code>facts</code></td><td>Exactly what Claude was given: the numbers behind the text. Use it to check the text or to write your own.</td></tr>
+<tr><td><code>conditions_at_writing</code></td><td>Rating, best bands, alerts, Kp, foF2 and data source when it was written, used to decide on an early refresh.</td></tr>
+</table>
+<p>The AI text describes the build in which it was written; the numbers elsewhere in the file are always from this build. Compare <code>conditions_at_writing</code> with the current values to see whether it still applies.</p>
 
 <h2>Rules for an app that reads it</h2>
 <ul>
-<li>Poll no more often than every 5 minutes. Every 10 is plenty. Use <code>If-None-Match</code> with the ETag so an unchanged file costs almost nothing.</li>
+<li>Poll no more often than every 5 minutes; every 10 matches the build. GitHub Pages lets caches keep a copy for up to 10 minutes, so for the newest data send <code>Cache-Control: no-cache</code> with <code>If-None-Match</code> (the ETag): an unchanged file then costs almost nothing. Polling just after <code>next_build_expected</code> plus 4 minutes gets each build as soon as it is out.</li>
 <li>Fetch only what you need. A region file is far smaller than the whole country; the ionosonde series are for charts and analysis, not for polling.</li>
-<li>Treat data more than 60 minutes old as stale, and show its age (<code>generated</code>).</li>
+<li>Treat a file more than 30 minutes old as stale, and show its age (<code>generated</code>). For individual readings use the <code>freshness</code> blocks.</li>
 <li>Keep the last good copy and use it, with its age, when the site is unreachable.</li>
 <li>Send a User-Agent that names your app.</li>
 <li>Read the JSON, not the HTML pages. Page layout changes without notice.</li>
@@ -165,8 +200,85 @@ def main(site=None):
     return 0
 
 
+def _hour_iso(gen, h_utc):
+    """The next time (from the build) that the UTC hour is h_utc, as ISO."""
+    from datetime import datetime, timedelta
+    t = datetime.fromisoformat(gen.replace("Z", "+00:00")).replace(minute=0, second=0, microsecond=0)
+    return (t + timedelta(hours=(h_utc - t.hour) % 24)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def nvis_summary(doc):
+    """A compact, documented digest of the VOACAP file: for each circuit and UTC hour, the MUF and the best
+    frequency for voice and for data with its reliability; the best net frequency range by hour; the scorecard."""
+    import voacap as V
+    F, gen = doc["freqs"], doc["generated"]
+
+    def best(c, h, mode):
+        cand = [(V.rel(c["s"][h][i], c["l"][h][i], c["u"][h][i], V.RSN[mode]), -i, F[i]) for i in range(len(F))
+                if c["m"][h][i] is not None and c["m"][h][i] >= 50]
+        if not cand:
+            return None, 0.0
+        r, _i, f = max(cand)
+        return f, round(r, 2)
+
+    circuits = []
+    for c in doc.get("circ", []):
+        hours = []
+        for h in range(24):
+            fv, rv = best(c, h, "voice")
+            fd, rd = best(c, h, "data")
+            hours.append({"hour_utc": h, "time": _hour_iso(gen, h), "muf_mhz": c["muf"][h],
+                          "voice": {"best_mhz": fv, "reliability": rv}, "data": {"best_mhz": fd, "reliability": rd}})
+        circuits.append({"tx": c["tx"], "rx": c["rx"], "kind": c["kind"], "km": c["km"], "hours": hours})
+
+    def nb(h, mode):
+        b = V.net_best(doc, h, mode)
+        if not b:
+            return None
+        (lo, hi), n, f, tot = b
+        return {"range_mhz": [lo, hi], "freq_mhz": f, "pairs_served": n, "pairs_total": tot}
+
+    return {"schema": 1, "generated": gen, "region": doc.get("region"),
+            "model": {"engine": "VOACAP (voacapl)", "power_w": round(doc.get("power_kw", 0.1) * 1000), "antenna": "NVIS half-wave dipole, 25 ft",
+                      "noise": "residential man-made, -145 dBW/Hz at 3 MHz", "required_snr_db_hz": V.RSN, "sfi": doc.get("sfi"),
+                      "ssn": doc.get("ssn"), "month": doc.get("month"), "absorption_haf_mhz": doc.get("haf")},
+            "tuned_to": ({k: doc["tune"].get(k) for k in ("code", "name", "fof2", "muf3000", "obs_time")} if doc.get("tune") else None),
+            "tuning_factor_now_pct": (round((doc["fac400"][doc["nowH"]] - 1) * 100) if doc.get("tune") else None),
+            "now_hour_utc": doc.get("nowH"),
+            "net_best_by_hour": [{"hour_utc": h, "time": _hour_iso(gen, h), "voice": nb(h, "voice"), "data": nb(h, "data")} for h in range(24)],
+            "net_hours_utc": doc.get("netH"),
+            "circuits": circuits,
+            "scorecard_now": doc.get("scoreNow"), "scorecard_7d": doc.get("score"),
+            "notes": {"reliability": "Share of days in the month the path works at that SNR (VOACAP), 0 to 1.",
+                      "best_mhz": "The planner frequency with the highest reliability among those at or below the path's MUF on at least half the days.",
+                      "net_best": "The frequency range (MHz) whose best frequency serves the most in-region city pairs at 80 % reliability.",
+                      "full_data": "Every frequency, SNR spread and coverage map: nvis.json alongside this file."}}
+
+
+def fido_log(site):
+    """data/fido.txt (Region 5 channel picks, newest first) as data: [{time, designator}]. Designators only."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    out = []
+    path = os.path.join(site, "fido.txt")
+    if not os.path.exists(path):
+        return out
+    for line in open(path):
+        p = line.split()
+        if len(p) < 4:
+            continue
+        try:
+            t = datetime.strptime(f"{p[0]} {p[1]}", "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("America/New_York"))
+            out.append({"time": t.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ"), "local": f"{p[0]} {p[1]} {p[2]}", "designator": p[3]})
+        except ValueError:
+            continue
+    return out
+
+
 def finish(site=None):
-    """After gen/nvis_build.py: copy each region's VOACAP file to /api/v1/regions/N/nvis.json and mark it in index.json."""
+    """After gen/nvis_build.py: copy each region's VOACAP file to /api/v1/regions/N/nvis.json, write its compact
+    summary (nvis_summary.json), add a voacap block to regions/N.json, publish the Region 5 channel picks, and mark
+    all of it in index.json."""
     site = site or (sys.argv[1] if len(sys.argv) > 1 else "_site")
     base = os.path.join(site, "api", "v1")
     have = []
@@ -183,14 +295,51 @@ def finish(site=None):
             with open(dst, "w") as f:
                 json.dump({"schema": 1, **doc}, f, separators=(",", ":"))
             have.append(n)
+            try:
+                summ = nvis_summary(doc)
+                with open(os.path.join(base, "regions", str(n), "nvis_summary.json"), "w") as f:
+                    json.dump(summ, f, separators=(",", ":"))
+                rp = os.path.join(base, "regions", f"{n}.json")
+                if os.path.exists(rp):
+                    rd = _load(rp)
+                    nowh = next((x for x in summ["net_best_by_hour"] if x["hour_utc"] == summ["now_hour_utc"]), None)
+                    rd["voacap"] = {"generated": summ["generated"], "tuned_to": summ["tuned_to"], "now": nowh,
+                                    "summary_url": f"/api/v1/regions/{n}/nvis_summary.json", "full_url": f"/api/v1/regions/{n}/nvis.json"}
+                    with open(rp, "w") as f:
+                        json.dump(rd, f, separators=(",", ":"), ensure_ascii=False)
+            except Exception as e:  # noqa: BLE001
+                print(f"VOACAP summary for region {n} not written: {type(e).__name__}: {e}")
+        picks = fido_log(site)
+        if picks:
+            fido = {"schema": 1, "region": 5, "channels": ["M139", "M094", "M165", "M117", "M116"],
+                    "method": "Best designator for the next 3 hours on the VOACAP planner circuit Cleveland, OH to Minneapolis, MN "
+                              "(100 W, 40 ft dipole), chosen at each Region 5 AI analysis refresh. Designators only.",
+                    "latest": picks[0], "picks": picks, "text_log": "/fido.txt"}
+            with open(os.path.join(base, "fido.json"), "w") as f:
+                json.dump(fido, f, indent=1)
+            rp = os.path.join(base, "regions", "5.json")
+            if os.path.exists(rp):
+                rd = _load(rp)
+                rd["channel_pick"] = {"latest": picks[0], "recent": picks[:24], "method": fido["method"], "log_url": "/api/v1/fido.json"}
+                with open(rp, "w") as f:
+                    json.dump(rd, f, separators=(",", ":"), ensure_ascii=False)
         ip = os.path.join(base, "index.json")
         if os.path.exists(ip):
             idx = _load(ip)
             for r in idx.get("regions", []):
                 r["nvis_available"] = r.get("id") in have
+                if r.get("id") in have:
+                    r["nvis_summary_url"] = f"/api/v1/regions/{r['id']}/nvis_summary.json"
+            if picks:
+                idx.setdefault("extras", {})["region5_channel_picks"] = "/api/v1/fido.json"
+            try:
+                import schema_gen
+                idx["schemas"] = schema_gen.write(base)
+            except Exception as e:  # noqa: BLE001
+                print(f"schemas not written: {type(e).__name__}: {e}")
             with open(ip, "w") as f:
                 json.dump(idx, f, indent=1, ensure_ascii=False)
-        print(f"Data contract: VOACAP files for regions {have or 'none'} copied to /api/v1/regions/N/nvis.json")
+        print(f"Data contract: VOACAP files and summaries for regions {have or 'none'}; channel picks: {len(picks)}")
     except Exception as e:  # noqa: BLE001
         print(f"Data contract (VOACAP files) not published this run: {type(e).__name__}: {e}")
     return 0
