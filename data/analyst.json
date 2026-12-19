@@ -1231,29 +1231,35 @@
  },
  "7": {
   "v": 4,
-  "slot": 29960900,
+  "slot": 29961080,
   "text": {
-   "summary": "Night propagation is workable on low bands. The GloTEC backup model shows foF2 at 3.71 MHz and a MUF of about 11.2 MHz over the path, so 160 m and 80 m are the best choices for local and regional contacts now. Long-distance 40 m is the best option for longer paths, and the 80 m model shows space weather is quiet (Kp 1.33, SFI 86).",
-   "changes": "The model forecasts foF2 rising from about 4.1 MHz overnight to about 6.2 MHz by 7 AM to 10 AM, which should open higher bands after dawn. The last forecast agreed with 17 of 21 observations.",
-   "watch": "The ionosonde fetch failed at this update, so these ionosphere figures come from the GloTEC model backup, not a direct measurement. The Kp forecast rises to 1.67 in the 1 AM to 4 AM window, and NOAA has an active G1 geomagnetic storm watch that could affect this window.",
-   "sources": "Only the GloTEC backup and WSPR spot counts are available; the ionosonde could not be retrieved and no model-to-observation agreement can be checked this run, so the GloTEC backup is the source to trust for now.",
-   "report_card": "The last forecast agreed with 17 of 21 observations (about 81%); the facts do not say why the four misses occurred.",
-   "alert": "NOAA has an active Watch for a G1 (minor) geomagnetic storm predicted. Bands most likely affected are 80 m through 40 m during the 1 AM to 4 AM window; monitor conditions and be ready to shift to lower bands if the storm arrives.",
+   "summary": "Night conditions favor the low bands: 160 m is the best NVIS choice and 80 m covers regional paths, with 40 m as the long-path option. Ionosphere values (foF2 3.571 MHz, MUF3000 10.507 MHz) are modelled from the GloTEC backup, not measured by an ionosonde, and the overall rating is Good. There is no D-layer absorption (0.0 MHz) and Kp is 0, so the quiet geomagnetic field supports these lower bands.",
+   "changes": "Forecast foF2 rises from about 4.07 MHz (4 AM to 7 AM) to 6.23 MHz (7 AM to 10 AM) and 7.82 MHz (10 AM to 1 PM), with Kp forecast at 1.0 then 0.67, so higher bands become more usable after sunrise. The best-band sequence for each path shifts upward in 3-hour steps.",
+   "watch": "The ionosphere values come from the GloTEC model backup because our ionosonde fetch from GIRO did not return data at this update (the station may be fine), so treat the foF2 and MUF figures as modelled estimates, and note there is an active NOAA G1 geomagnetic storm watch (issued December 17 and 18, 2026) that could disturb conditions.",
+   "sources": "Only the GloTEC backup model and WSPR spot counts are available in these facts; the ionosonde comparison could not be made, so agreement is unknown and the model is the trusted source here.",
+   "report_card": "The last forecast agreed with observations on 17 of 21 checks (about 81 percent), but the facts do not state why the four misses occurred.",
+   "alert": "NOAA issued a Watch for a G1 (minor) geomagnetic storm (valid from the December 18, 2026 issuance, with the earlier December 17 watch superseded by a cancellation). Expect possible HF degradation on higher bands, especially 20 m through 10 m, and monitor 40 m and below during the storm window.",
    "structured": {
     "overall": "Good",
-    "confidence": "low",
+    "confidence": "medium",
     "risks": [
      {
       "type": "data_quality",
       "severity": "moderate",
       "when": "now",
-      "detail": "Ionosonde data could not be retrieved, so ionosphere values are GloTEC model backup only."
+      "detail": "Ionosonde data could not be retrieved at this update, so ionosphere figures are from the GloTEC model backup."
      },
      {
       "type": "geomagnetic",
+      "severity": "moderate",
+      "when": "next 12 h",
+      "detail": "NOAA Watch for a G1 geomagnetic storm could degrade higher HF bands."
+     },
+     {
+      "type": "low_muf",
       "severity": "low",
-      "when": "1 AM to 4 AM",
-      "detail": "NOAA G1 storm watch is active and Kp is forecast to reach 1.67."
+      "when": "4 AM to 7 AM",
+      "detail": "Forecast foF2 of about 4.07 MHz keeps higher bands limited until after sunrise."
      }
     ],
     "trend_12h": "improving",
@@ -1264,65 +1270,71 @@
     },
     "usable_bands": {
      "nvis": [
-      "160 m"
+      "160 m",
+      "80 m"
      ],
      "regional": [
       "80 m",
-      "60 m"
+      "60 m",
+      "40 m"
      ],
      "long": [
       "40 m",
-      "30 m"
+      "30 m",
+      "20 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 3.71,
-     "MUF3000_MHz": 11.174,
-     "kp_now": 1.33,
+     "foF2_MHz": 3.571,
+     "MUF3000_MHz": 10.507,
+     "hmF2_km": 305.4,
+     "d_layer_absorption_haf_MHz": 0.0,
+     "kp_now": 0,
      "sfi": 86,
+     "forecast_foF2_4AM_7AM": 4.07,
+     "forecast_foF2_7AM_10AM": 6.23,
+     "forecast_foF2_10AM_1PM": 7.82,
      "scorecard_agreed": 17,
-     "scorecard_of": 21,
-     "forecast_kp_1am_4am": 1.67,
-     "forecast_foF2_7am_10am_MHz": 6.228
+     "scorecard_of": 21
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best regional band 60 m -> 80 m",
+  "reason": "scheduled",
   "facts": {
    "region": "FEMA Region 7 (Heartland)",
-   "time_local": "10:20 PM CT",
+   "time_local": "1:20 AM CT",
    "daylight": "night",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 3.71,
-    "MUF3000_MHz": 11.174,
-    "hmF2_km": 293.7,
+    "foF2_MHz": 3.571,
+    "MUF3000_MHz": 10.507,
+    "hmF2_km": 305.4,
     "fmin_MHz": null
    },
    "space": {
-    "kp_now": 1.33,
+    "kp_now": 0,
     "sfi": 86,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
-     "window": "1 AM\u20134 AM",
-     "foF2": 4.146673700055855,
-     "kp": 1.67
-    },
-    {
      "window": "4 AM\u20137 AM",
-     "foF2": 4.148,
+     "foF2": 4.073365719700831,
      "kp": 1.0
     },
     {
      "window": "7 AM\u201310 AM",
      "foF2": 6.228,
      "kp": 1.0
+    },
+    {
+     "window": "10 AM\u20131 PM",
+     "foF2": 7.822,
+     "kp": 0.67
     }
    ],
    "last_forecast_scorecard": {
@@ -1341,8 +1353,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1351,8 +1363,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1361,8 +1373,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1371,18 +1383,18 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
      "to": "St. Louis, MO",
      "miles": 238,
      "best_now_then_3h_steps": [
+      "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1391,8 +1403,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1401,8 +1413,8 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -1411,8 +1423,8 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -1421,8 +1433,8 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "60 m (160 m, 80 m)",
-      "60 m (160 m, 80 m)",
-      "30 m (60 m, 40 m)"
+      "30 m (60 m, 40 m)",
+      "20 m (40 m, 30 m)"
      ]
     },
     {
@@ -1431,8 +1443,8 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "80 m (160 m)",
-      "60 m (160 m, 80 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)"
      ]
     }
    ],
@@ -1443,9 +1455,9 @@
     "long": "40 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 239,
-    "regional_500_1300_km": 2515,
-    "long_over_1300_km": 1350
+    "nvis_100_500_km": 500,
+    "regional_500_1300_km": 5648,
+    "long_over_1300_km": 3938
    }
   },
   "sig": {
@@ -1461,8 +1473,8 @@
     "Geomagnetic Storm Category G1 Predicted",
     "Geomagnetic Storm Category G1 Predicted"
    ],
-   "kp": 1.33,
-   "foF2": 3.71,
+   "kp": 0,
+   "foF2": 3.571,
    "backup": true
   }
  },
