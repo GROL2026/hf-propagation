@@ -2013,32 +2013,38 @@
  },
  "10": {
   "v": 4,
-  "slot": 29963810,
+  "slot": 29963990,
   "text": {
-   "summary": "Night conditions favor low bands for this region: 160 m is the best NVIS choice, 80 m for regional paths, and 60 m for longer distances. The ionosphere is modelled from the GloTEC backup, since the ionosonde fetch did not succeed at this update, and the modelled foF2 of 2.92 MHz with MUF(3000) of 8.823 MHz keeps the picture consistent with an overall Good rating. Absorption is zero and Kp is 2.0.",
-   "changes": "Forecast foF2 rises from 3.20 MHz (11 PM to 2 AM) to 3.44 MHz (2 AM to 5 AM) and 4.35 MHz (5 AM to 8 AM), and the forecast Kp of 3.67 is steady across those windows, so higher bands gain a little toward dawn while the low bands remain the choice through the night.",
-   "watch": "The data are a GloTEC backup model rather than a live ionosonde reading, and NOAA has an active Geomagnetic K-index of 4 warning, so expect some disturbance and treat these values as approximate.",
-   "sources": "Only the GloTEC backup model is available here, with no ionosonde confirmation and no separate model or WSPR cross-check stated in the facts, so the sources cannot be compared; trust the GloTEC backup with caution.",
-   "report_card": "The last forecast agreed with 15 of 21 checks (about 71%), and the facts do not state the reasons for the misses.",
-   "alert": "NOAA has an active Geomagnetic K-index of 4 warning, which the facts say is expected; disturbance may affect 60 m through 30 m and the longer paths, so favor 160 m and 80 m if conditions degrade.",
+   "summary": "Night conditions favor low bands: 160 m is the best choice for short paths (NVIS and Portland/Spokane-range distances), and 80 m for regional paths. The ionosphere is modelled from GloTEC rather than measured by a local ionosonde, and the MUF of 8.345 MHz is well below the higher HF bands, so 20 m and above are not practical now. There is no D-layer absorption (0.0 MHz) and Kp is quiet at 0.67, which supports the low-band picture.",
+   "changes": "The forecast shows foF2 rising from 3.40 MHz (2 AM to 5 AM) to 4.35 MHz (5 AM to 8 AM) and 6.46 MHz (8 AM to 11 AM), so higher bands such as 40 m and 30 m are expected to open as the morning progresses. Kp is forecast at 3.67 in the early windows, easing to 3.33 by 8 AM to 11 AM.",
+   "watch": "The ionosphere data is a GloTEC backup model because the ionosonde fetch status is unknown, so the foF2 and MUF values are modelled estimates, and a NOAA geomagnetic K-index 4 warning is active that could disturb paths in the early-morning windows.",
+   "sources": "Only the GloTEC backup and forecast model are available in these facts, with no ionosonde or WSPR cross-check stated for the ionosphere, so the sources cannot be shown to agree; the GloTEC backup is the trusted source here, with WSPR spot counts used only as activity context.",
+   "report_card": "The last forecast agreed with observations in 13 of 21 cases, so roughly two-thirds matched, and the facts do not state why the remaining misses occurred.",
+   "alert": "NOAA issued a Warning for a geomagnetic K-index of 4 expected, valid into the early morning of 21 December; affected bands are mainly the higher HF bands (20 m through 40 m) on northern and polar paths, with the greatest disturbance risk during the 2 AM to 8 AM windows.",
    "structured": {
     "overall": "Good",
-    "confidence": "low",
+    "confidence": "medium",
     "risks": [
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "now",
-      "detail": "Ionosonde fetch failed at this update, so values come from the GloTEC backup model and the station may be fine."
+      "when": "now onward",
+      "detail": "Ionosonde fetch failed or is unknown, so ionospheric values are GloTEC-modelled backup estimates and the station may be fine."
      },
      {
       "type": "geomagnetic",
       "severity": "moderate",
-      "when": "next 12 hours",
-      "detail": "NOAA warns of a Geomagnetic K-index of 4, and forecast Kp is 3.67."
+      "when": "2 AM to 8 AM",
+      "detail": "NOAA Warning for Kp 4 expected may disturb higher bands and northern paths."
+     },
+     {
+      "type": "low_muf",
+      "severity": "moderate",
+      "when": "now to 5 AM",
+      "detail": "MUF of 8.345 MHz and foF2 of 2.885 MHz keep usable frequencies low overnight."
      }
     ],
-    "trend_12h": "mixed",
+    "trend_12h": "improving",
     "recommended_bands": {
      "nvis": "160 m",
      "regional": "80 m",
@@ -2049,77 +2055,81 @@
       "160 m"
      ],
      "regional": [
-      "80 m",
-      "160 m"
+      "160 m",
+      "80 m"
      ],
      "long": [
-      "60 m",
       "80 m",
-      "160 m",
+      "60 m",
       "40 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 2.92,
-     "MUF3000_MHz": 8.823,
-     "kp_now": 2.0,
+     "foF2_MHz": 2.885,
+     "MUF3000_MHz": 8.345,
+     "hmF2_km": 314.1,
      "haf_MHz": 0.0,
-     "forecast_foF2_11PM_2AM": 3.1984524603992885,
-     "forecast_foF2_2AM_5AM": 3.444,
-     "forecast_foF2_5AM_8AM": 4.347,
-     "forecast_kp": 3.67,
-     "geomagnetic_K_index_warning": 4,
-     "scorecard_agreed": 15,
-     "scorecard_of": 21
+     "kp_now": 0.67,
+     "sfi": 82,
+     "forecast_foF2_2AM_5AM_MHz": 3.4,
+     "forecast_foF2_5AM_8AM_MHz": 4.347,
+     "forecast_foF2_8AM_11AM_MHz": 6.455,
+     "forecast_kp_2AM_5AM": 3.67,
+     "forecast_kp_8AM_11AM": 3.33,
+     "scorecard_agreed": 13,
+     "scorecard_of": 21,
+     "wspr_nvis_spots": 260,
+     "wspr_regional_spots": 2149,
+     "wspr_long_spots": 8285
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best long band 40 m -> 60 m",
+  "reason": "scheduled",
   "facts": {
    "region": "FEMA Region 10 (Pacific Northwest & Alaska)",
-   "time_local": "8:50 PM PT",
+   "time_local": "11:50 PM PT",
    "daylight": "night",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 2.92,
-    "MUF3000_MHz": 8.823,
-    "hmF2_km": 292.1,
+    "foF2_MHz": 2.885,
+    "MUF3000_MHz": 8.345,
+    "hmF2_km": 314.1,
     "fmin_MHz": null
    },
    "space": {
-    "kp_now": 2.0,
+    "kp_now": 0.67,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
-     "window": "11 PM\u20132 AM",
-     "foF2": 3.1984524603992885,
-     "kp": 3.67
-    },
-    {
      "window": "2 AM\u20135 AM",
-     "foF2": 3.444,
+     "foF2": 3.3997944044423214,
      "kp": 3.67
     },
     {
      "window": "5 AM\u20138 AM",
      "foF2": 4.347,
      "kp": 3.67
+    },
+    {
+     "window": "8 AM\u201311 AM",
+     "foF2": 6.455,
+     "kp": 3.33
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 15,
+    "agreed": 13,
     "of": 21
    },
    "noaa_alerts_active": [
     "{'time': datetime.datetime(2026, 12, 20, 23, 57, 14, 543000, tzinfo=datetime.timezone.utc), 'kind': 'Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026, 12, 21, ",
     "{'time': datetime.datetime(2026, 12, 20, 23, 56, 10, 83000, tzinfo=datetime.timezone.utc), 'kind': 'Cancel Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': None, 'msg': 'Space Weathe",
-    "{'time': datetime.datetime(2026, 12, 20, 23, 51, 31, 303000, tzinfo=datetime.timezone.utc), 'kind': 'Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026, 12, 21, "
+    "{'time': datetime.datetime(2026, 12, 18, 14, 57, 31, 720000, tzinfo=datetime.timezone.utc), 'kind': 'Watch', 'head': 'Geomagnetic Storm Category G1 Predicted', 'valid_to': None, 'msg': 'Space Weather "
    ],
    "paths_best_band_by_window": [
     {
@@ -2128,8 +2138,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "160 m",
-      "160 m",
-      "80 m (160 m)"
+      "80 m (160 m)",
+      "60 m (80 m)"
      ]
     },
     {
@@ -2138,8 +2148,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "160 m",
-      "160 m",
-      "80 m (160 m)"
+      "80 m (160 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -2148,8 +2158,8 @@
      "best_now_then_3h_steps": [
       "160 m",
       "160 m",
-      "160 m",
-      "80 m (160 m)"
+      "80 m (160 m)",
+      "60 m (80 m)"
      ]
     },
     {
@@ -2158,18 +2168,18 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "60 m (80 m)"
+      "60 m (80 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
      "to": "Juneau, AK",
      "miles": 885,
      "best_now_then_3h_steps": [
+      "80 m (160 m)",
       "60 m (160 m, 80 m)",
-      "60 m (160 m, 80 m)",
-      "60 m (160 m, 80 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "20 m (40 m, 30 m)"
      ]
     },
     {
@@ -2178,8 +2188,8 @@
      "best_now_then_3h_steps": [
       "60 m (160 m, 80 m)",
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
-      "30 m (60 m, 40 m)"
+      "30 m (60 m, 40 m)",
+      "17 m (30 m, 20 m)"
      ]
     },
     {
@@ -2188,8 +2198,8 @@
      "best_now_then_3h_steps": [
       "60 m (160 m, 80 m)",
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
-      "30 m (60 m, 40 m)"
+      "30 m (60 m, 40 m)",
+      "17 m (30 m, 20 m)"
      ]
     },
     {
@@ -2197,9 +2207,9 @@
      "miles": 688,
      "best_now_then_3h_steps": [
       "80 m (160 m)",
-      "80 m (160 m)",
       "60 m (160 m, 80 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -2208,8 +2218,8 @@
      "best_now_then_3h_steps": [
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)",
-      "60 m (160 m, 80 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "20 m (40 m, 30 m)"
      ]
     }
    ],
@@ -2220,9 +2230,9 @@
     "long": "60 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 215,
-    "regional_500_1300_km": 1342,
-    "long_over_1300_km": 3457
+    "nvis_100_500_km": 260,
+    "regional_500_1300_km": 2149,
+    "long_over_1300_km": 8285
    }
   },
   "sig": {
@@ -2235,14 +2245,11 @@
    "alerts": [
     "Geomagnetic K-index of 4 expected",
     "Geomagnetic K-index of 4 expected",
-    "Geomagnetic K-index of 4 expected",
-    "Geomagnetic K-index of 4 expected",
-    "Geomagnetic K-index of 4 expected",
     "Geomagnetic Storm Category G1 Predicted",
     "Geomagnetic Storm Category G1 Predicted"
    ],
-   "kp": 2.0,
-   "foF2": 2.92,
+   "kp": 0.67,
+   "foF2": 2.885,
    "backup": true
   }
  },
