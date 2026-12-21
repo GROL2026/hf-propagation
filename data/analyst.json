@@ -1,42 +1,48 @@
 {
  "1": {
   "v": 4,
-  "slot": 29964500,
+  "slot": 29964530,
   "text": {
-   "summary": "Ionosonde data from Millstone Hill was retrieved successfully and shows a foF2 of 7.263 MHz with a MUF(3000) of 27.192 MHz, which supports useful propagation on higher HF bands in daylight. Absorption is currently absent (0.0 MHz), and the best bands now are 60 m for NVIS, 30 m for regional paths and 15 m for long paths, with the overall rating at Good.",
-   "changes": "Conditions are forecast to decline through the evening, with foF2 falling from 5.63 MHz (2 PM-5 PM window) to 3.775 MHz (5 PM-8 PM) and 2.787 MHz (8 PM-11 PM), and the best bands shifting toward 80 m and 160 m after dark. Forecast Kp rises to 4.67 in the 2 PM-5 PM window before easing to 3.33 and then 3.67.",
-   "watch": "The main uncertainty is the geomagnetic activity forecast: NOAA lists an active Cancel Warning for an expected K-index of 4, and the 2 PM-5 PM Kp of 4.67 could shorten openings on higher bands, while the data here are live ionosonde readings rather than backup or stale values.",
-   "sources": "The facts provide ionosonde data, a forecast, path predictions and WSPR spot counts but do not include a separate GloTEC backup or a source-agreement comparison, so the ionosonde is the most direct source to rely on for this update.",
-   "report_card": "The last forecast agreed with observations on 14 of 21 checks, and the facts do not explain the seven misses.",
-   "alert": "NOAA has an active Cancel Warning for an expected geomagnetic K-index of 4; operators should expect possible degradation on higher bands during the 2 PM-5 PM window, when forecast Kp reaches 4.67.",
+   "summary": "Daytime conditions are workable for regional and long-path HF from New England, with 30 m recommended for regional links and 15 m for long paths. Near-vertical (NVIS) work is best on 40 m. Current geomagnetic activity is quiet (Kp 1.33) and the D-layer absorption reading is 0.0 MHz, so there is no blackout affecting the day.",
+   "changes": "The forecast shows foF2 falling from 5.15 MHz (2 PM to 5 PM) to 3.49 MHz (5 PM to 8 PM) and 2.88 MHz (8 PM to 11 PM), with Kp rising to 4.67 in the early window, so the usable high bands narrow into evening and the low bands take over.",
+   "watch": "The ionosonde fetch failed at this update, so the readings above are reused from earlier builds and may be stale; the station itself may be working. Treat the midday numbers as a backup rather than a live reading.",
+   "sources": "The ionosonde data is partly stale (failed fetch, earlier readings reused), and the model and WSPR spot counts were not compared against a live ionosonde value, so agreement cannot be confirmed; trust the WSPR spot counts and the forecast trend most for current band choice, and verify with a test contact.",
+   "report_card": "The last forecast agreed with observations on 12 of 21 checks, and the facts do not explain the nine misses, so the reason for them is unavailable.",
+   "alert": "An active NOAA Cancel Warning concerns a forecast Geomagnetic K-index of 4; because it is a cancellation, there is no active storm watch to act on, but Kp is forecast to reach 4.67 between 2 PM and 5 PM, so expect some disturbance on high bands in that window.",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
     "risks": [
      {
+      "type": "data_quality",
+      "severity": "moderate",
+      "when": "now",
+      "detail": "Ionosonde fetch failed; midday readings are reused from earlier builds and may be stale."
+     },
+     {
       "type": "geomagnetic",
       "severity": "moderate",
-      "when": "2 PM-5 PM",
-      "detail": "Forecast Kp of 4.67 with an active NOAA K-index 4 expectation may disturb higher-band paths."
+      "when": "2 PM to 5 PM",
+      "detail": "Forecast Kp rises to 4.67, which may disturb high-band paths."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
-      "when": "5 PM-11 PM",
-      "detail": "foF2 is forecast to drop from 3.775 to 2.787 MHz, pushing usable frequencies lower into the evening."
+      "when": "5 PM to 11 PM",
+      "detail": "foF2 falls to 3.49 and then 2.88 MHz, leaving high bands unusable after dusk."
      }
     ],
     "trend_12h": "worsening",
     "recommended_bands": {
-     "nvis": "60 m",
+     "nvis": "40 m",
      "regional": "30 m",
      "long": "15 m"
     },
     "usable_bands": {
      "nvis": [
+      "40 m",
       "60 m",
-      "80 m",
-      "160 m"
+      "80 m"
      ],
      "regional": [
       "30 m",
@@ -52,67 +58,61 @@
      ]
     },
     "source_agreement": "unknown",
-    "trusted_source": "ionosonde",
-    "key_numbers_cited": {
-     "foF2_MHz": 7.263,
-     "MUF3000_MHz": 27.192,
-     "fmin_MHz": 2.0,
-     "hmF2_km": 204.7,
-     "kp_now": 1.0,
-     "sfi": 82,
-     "d_layer_absorption_haf_MHz": 0.0,
-     "forecast_foF2_2PM_5PM": 5.632,
-     "forecast_foF2_5PM_8PM": 3.775,
-     "forecast_foF2_8PM_11PM": 2.787,
-     "forecast_kp_2PM_5PM": 4.67,
-     "forecast_kp_5PM_8PM": 3.33,
-     "forecast_kp_8PM_11PM": 3.67,
-     "scorecard_agreed": 14,
-     "scorecard_of": 21,
-     "wspr_nvis_spots": 1201,
-     "wspr_regional_spots": 6553,
-     "wspr_long_spots": 15102
-    }
+    "trusted_source": "wspr",
+    "key_numbers_cited": {}
+   },
+   "key_numbers_cited": {
+    "kp_now": 1.33,
+    "haf_absorption_MHz": 0.0,
+    "foF2_2PM_5PM_MHz": 5.149477606188497,
+    "kp_2PM_5PM": 4.67,
+    "foF2_5PM_8PM_MHz": 3.4875,
+    "foF2_8PM_11PM_MHz": 2.875,
+    "scorecard_agreed": 12,
+    "scorecard_of": 21,
+    "wspr_nvis_spots": 1396,
+    "wspr_regional_spots": 7147,
+    "wspr_long_spots": 13799
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band 40 m -> 60 m; foF2 10.638 -> 7.263 MHz",
+  "reason": "conditions_changed: best nvis band 60 m -> 40 m",
   "facts": {
    "region": "FEMA Region 1 (New England)",
-   "time_local": "11:20 AM ET",
+   "time_local": "11:50 AM ET",
    "daylight": "day",
    "ionosphere": {
-    "ionosonde_fetch_status": "ok",
+    "ionosonde_fetch_status": "GIRO unreachable at this build; readings fetched at earlier builds reused, so the station itself may be working",
     "source": "Millstone Hill, MA",
-    "foF2_MHz": 7.263,
-    "MUF3000_MHz": 27.192,
-    "hmF2_km": 204.7,
+    "foF2_MHz": 7.55,
+    "MUF3000_MHz": 27.74,
+    "hmF2_km": 217.7,
     "fmin_MHz": 2.0
    },
    "space": {
-    "kp_now": 1.0,
+    "kp_now": 1.33,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "2 PM\u20135 PM",
-     "foF2": 5.63238165071746,
+     "foF2": 5.149477606188497,
      "kp": 4.67
     },
     {
      "window": "5 PM\u20138 PM",
-     "foF2": 3.775,
+     "foF2": 3.4875,
      "kp": 3.33
     },
     {
      "window": "8 PM\u201311 PM",
-     "foF2": 2.7874999999999996,
+     "foF2": 2.875,
      "kp": 3.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 14,
+    "agreed": 12,
     "of": 21
    },
    "noaa_alerts_active": [
@@ -134,8 +134,8 @@
      "miles": 204,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
       "80 m (160 m)",
+      "160 m",
       "160 m"
      ]
     },
@@ -144,8 +144,8 @@
      "miles": 182,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -184,8 +184,8 @@
      "miles": 190,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -194,7 +194,7 @@
      "miles": 394,
      "best_now_then_3h_steps": [
       "30 m (60 m, 40 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -212,66 +212,73 @@
    ],
    "overall_rating": "Good",
    "best_bands_now": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 1201,
-    "regional_500_1300_km": 6553,
-    "long_over_1300_km": 15102
+    "nvis_100_500_km": 1396,
+    "regional_500_1300_km": 7147,
+    "long_over_1300_km": 13799
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.0,
-   "foF2": 7.263,
+   "kp": 1.33,
+   "foF2": 7.55,
    "backup": false
   }
  },
  "2": {
   "v": 4,
-  "slot": 29964500,
+  "slot": 29964530,
   "text": {
-   "summary": "Daytime conditions are rated Good. The Millstone Hill ionosonde data came through, with foF2 at 7.263 MHz and MUF3000 at 27.192 MHz, so higher bands carry traffic now. Geomagnetic activity is quiet at Kp 1.0 and the D-layer absorption is 0.0 MHz, so there is little blackout risk at this hour.",
-   "changes": "Conditions are expected to weaken through the evening: foF2 falls to 5.63 MHz for 2 PM to 5 PM, 3.78 MHz for 5 PM to 8 PM, and 2.79 MHz for 8 PM to 11 PM, with Kp rising to 4.67 in the 2 PM to 5 PM window. Operators should expect a shift toward lower bands as the day ends.",
-   "watch": "A NOAA cancel warning for a K-index of 4 is listed, and the afternoon Kp forecast reaches 4.67, so brief geomagnetic unsettling is possible in the 2 PM to 5 PM window; the ionosonde data is live, not a backup, so no stale-data caveat applies.",
-   "sources": "The ionosonde data is the only direct measurement in the facts and is the source to trust; the WSPR spot counts (3,613 nvis, 10,829 regional, 17,022 long-path in the last hour) are consistent with the good rating but are not separately cross-checked against the ionosonde in these facts, so agreement is reported as unknown.",
-   "report_card": "The last forecast agreed with observations in 13 of 21 checks, a moderate score; the facts do not show which misses occurred or why.",
-   "alert": "NOAA has a cancel warning on the books for a geomagnetic K-index of 4; operators on 40 m and higher bands should expect possible brief disturbance during 2 PM to 5 PM ET, with lower bands less affected.",
+   "summary": "Daytime conditions are rated Good overall, with 40 m the recommended NVIS band and 30 m for regional paths; long-haul favors 15 m, and the San Juan path is workable on 15 to 40 m. Solar flux is 82 and planetary activity is quiet (Kp 1.33), with no D-layer absorption reported. Ionosonde readings could not be retrieved at this update, so the ionosphere figures come from earlier builds and may be stale.",
+   "changes": "The forecast shows foF2 dropping from about 5.1 MHz (2 PM to 5 PM) to 3.5 MHz (5 PM to 8 PM) and 2.9 MHz (8 PM to 11 PM), with Kp rising to 4.67 in the early window, so higher bands will lose usefulness through the afternoon and evening. The last forecast agreed with 12 of 21 checked windows.",
+   "watch": "The ionosonde data is a reused earlier reading because the live fetch failed, so the current ionosphere values may not reflect present conditions, and the NOAA alert is a cancel notice for a geomagnetic K-index 4 that had been expected.",
+   "sources": "The facts do not include a clear ionosonde-versus-backup-versus-model comparison, so source agreement cannot be confirmed; treat the WSPR spot counts and the model-based path table as the more current guidance, with the stale ionosonde reading as the least reliable input.",
+   "report_card": "The last forecast matched 12 of 21 windows (about 57 percent); the facts do not state why the other 9 missed, so the cause is unavailable.",
+   "alert": "",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
     "risks": [
      {
-      "type": "geomagnetic",
+      "type": "data_quality",
       "severity": "moderate",
-      "when": "2 PM to 5 PM ET",
-      "detail": "Forecast Kp of 4.67 with an active cancel warning for K-index 4 may cause brief unsettling."
+      "when": "now",
+      "detail": "Ionosonde fetch failed, so the foF2 and MUF readings are reused from an earlier build and may be stale."
+     },
+     {
+      "type": "geomagnetic",
+      "severity": "low",
+      "when": "2 PM to 5 PM",
+      "detail": "Forecast Kp rises to 4.67, which could degrade higher-band paths."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
-      "when": "5 PM to 11 PM ET",
-      "detail": "foF2 drops to 2.79 MHz by late evening, limiting usable higher bands."
+      "when": "5 PM to 11 PM",
+      "detail": "Forecast foF2 falls to 3.5 and then 2.9 MHz, limiting usable frequencies after dusk."
      }
     ],
     "trend_12h": "worsening",
     "recommended_bands": {
-     "nvis": "60 m",
+     "nvis": "40 m",
      "regional": "30 m",
      "long": "15 m"
     },
     "usable_bands": {
      "nvis": [
+      "40 m",
       "60 m",
       "80 m",
       "160 m"
@@ -279,72 +286,74 @@
      "regional": [
       "30 m",
       "40 m",
-      "60 m"
+      "60 m",
+      "80 m"
      ],
      "long": [
       "15 m",
       "20 m",
-      "17 m"
+      "30 m",
+      "40 m"
      ]
     },
     "source_agreement": "unknown",
-    "trusted_source": "ionosonde",
-    "key_numbers_cited": {}
-   },
-   "key_numbers_cited": {
-    "foF2_MHz": 7.263,
-    "MUF3000_MHz": 27.192,
-    "kp_now": 1.0,
-    "d_layer_absorption_haf_MHz": 0.0,
-    "forecast_foF2_2PM_5PM": 5.63,
-    "forecast_kp_2PM_5PM": 4.67,
-    "forecast_foF2_5PM_8PM": 3.775,
-    "forecast_foF2_8PM_11PM": 2.79,
-    "scorecard_agreed": 13,
-    "scorecard_of": 21,
-    "wspr_nvis": 3613,
-    "wspr_regional": 10829,
-    "wspr_long": 17022
+    "trusted_source": "wspr",
+    "key_numbers_cited": {
+     "foF2_MHz": 7.55,
+     "MUF3000_MHz": 27.74,
+     "kp_now": 1.33,
+     "sfi": 82,
+     "d_layer_absorption_haf_MHz": 0.0,
+     "forecast_foF2_2PM_5PM": 5.149477606188497,
+     "forecast_kp_2PM_5PM": 4.67,
+     "forecast_foF2_5PM_8PM": 3.4875,
+     "forecast_foF2_8PM_11PM": 2.875,
+     "last_forecast_agreed": 12,
+     "last_forecast_of": 21,
+     "wspr_nvis_spots": 4161,
+     "wspr_regional_spots": 11302,
+     "wspr_long_spots": 15333
+    }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band 40 m -> 60 m; foF2 10.638 -> 7.263 MHz",
+  "reason": "conditions_changed: best nvis band 60 m -> 40 m",
   "facts": {
    "region": "FEMA Region 2 (New York, New Jersey & Caribbean)",
-   "time_local": "11:20 AM ET",
+   "time_local": "11:50 AM ET",
    "daylight": "day",
    "ionosphere": {
-    "ionosonde_fetch_status": "ok",
+    "ionosonde_fetch_status": "GIRO unreachable at this build; readings fetched at earlier builds reused, so the station itself may be working",
     "source": "Millstone Hill, MA",
-    "foF2_MHz": 7.263,
-    "MUF3000_MHz": 27.192,
-    "hmF2_km": 204.7,
+    "foF2_MHz": 7.55,
+    "MUF3000_MHz": 27.74,
+    "hmF2_km": 217.7,
     "fmin_MHz": 2.0
    },
    "space": {
-    "kp_now": 1.0,
+    "kp_now": 1.33,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "2 PM\u20135 PM",
-     "foF2": 5.63238165071746,
+     "foF2": 5.149477606188497,
      "kp": 4.67
     },
     {
      "window": "5 PM\u20138 PM",
-     "foF2": 3.775,
+     "foF2": 3.4875,
      "kp": 3.33
     },
     {
      "window": "8 PM\u201311 PM",
-     "foF2": 2.7874999999999996,
+     "foF2": 2.875,
      "kp": 3.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 13,
+    "agreed": 12,
     "of": 21
    },
    "noaa_alerts_active": [
@@ -366,8 +375,8 @@
      "miles": 196,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -406,8 +415,8 @@
      "miles": 190,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -416,8 +425,8 @@
      "miles": 204,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -434,72 +443,73 @@
    ],
    "overall_rating": "Good",
    "best_bands_now": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 3613,
-    "regional_500_1300_km": 10829,
-    "long_over_1300_km": 17022
+    "nvis_100_500_km": 4161,
+    "regional_500_1300_km": 11302,
+    "long_over_1300_km": 15333
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.0,
-   "foF2": 7.263,
+   "kp": 1.33,
+   "foF2": 7.55,
    "backup": false
   }
  },
  "3": {
   "v": 4,
-  "slot": 29964500,
+  "slot": 29964530,
   "text": {
-   "summary": "The ionosphere is supporting HF propagation at 11:20 AM ET: the Millstone Hill ionosonde shows foF2 at 7.263 MHz and MUF(3000) at 27.192 MHz, with no D-layer absorption (0.0 MHz). Short-hop NVIS paths are best on 60 m, regional paths on 30 m, and long paths on 15 m. Overall rating is Good.",
-   "changes": "Forecast foF2 falls from 5.63 MHz (2 PM to 5 PM) to 3.78 MHz (5 PM to 8 PM) and 2.79 MHz (8 PM to 11 PM), and forecast Kp rises to 4.67 in the 2 PM to 5 PM window before easing, so the daytime bands will lose usability through the evening and lower bands (80 m, 160 m) take over.",
-   "watch": "The main uncertainty is the geomagnetic outlook: NOAA lists an active Geomagnetic K-index of 4 expected notice (issued as a Cancel Warning), and the forecast Kp of 4.67 in the early afternoon could briefly disrupt higher bands; the ionosonde data here is live from Millstone Hill, not a backup.",
-   "sources": "Only the ionosonde and the forecast/WSPR inputs are provided; the ionosonde fetch succeeded and WSPR spot counts are high across all path lengths, which is consistent with the Good rating, so the ionosonde is the trusted source, but no explicit cross-source comparison is given in the facts.",
-   "report_card": "The last forecast agreed with observations in 14 of 21 checks (about 67%), so it was moderately reliable; the facts do not state which checks missed or why.",
-   "alert": "NOAA has an active Geomagnetic K-index of 4 expected notice (Cancel Warning); expect possible mild disturbance to 20 m through 10 m and 30 m during the 2 PM to 5 PM window, with 60 m and 80 m steadier.",
+   "summary": "Daytime HF conditions are rated Good, with 40 m favored for NVIS, 30 m for regional paths, and 15 m for long-haul, based on a recent ionosonde reading (foF2 7.55 MHz, MUF3000 27.74 MHz) and strong WSPR activity. Path tables show 20 m and 40 m carrying the longer routes (Atlanta, Chicago) during daylight. The ionosonde fetch failed at this build, so the readings come from an earlier fetch and may be stale.",
+   "changes": "Forecast foF2 drops from about 5.1 MHz (2-5 PM) to 3.5 MHz (5-8 PM) and 2.9 MHz (8-11 PM), so higher bands will close through the evening and low bands (80 m, 160 m) take over. Forecast Kp rises to 4.67 in the 2-5 PM window before easing.",
+   "watch": "The ionosonde data could not be retrieved at this update and is reused from an earlier fetch, so the station may be working; the Kp rise to 4.67 in the afternoon could disturb paths above 40 m, and the forecast values are model outputs, not fresh measurements.",
+   "sources": "The reused ionosonde reading, the model forecast, and the WSPR spot counts are not fully cross-checked against a current ionosonde reading, so agreement cannot be confirmed; trust the model trend for timing and treat the older ionosonde values as a rough reference only.",
+   "report_card": "The last forecast agreed with observations on 12 of 21 checks (about 57%), so timing and band calls were only moderately reliable; the facts do not state the cause of the misses.",
+   "alert": "NOAA has an active Cancel Warning for a geomagnetic K-index of 4 expected, which means the earlier watch is cancelled; no active warning naming specific bands is listed, so no operator alert is issued beyond monitoring the 2-5 PM Kp rise.",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
     "risks": [
      {
-      "type": "geomagnetic",
+      "type": "data_quality",
       "severity": "moderate",
+      "when": "now",
+      "detail": "Ionosonde fetch failed at this build; the readings are reused from an earlier fetch and may be stale."
+     },
+     {
+      "type": "geomagnetic",
+      "severity": "low",
       "when": "2 PM to 5 PM",
-      "detail": "Forecast Kp of 4.67 with an active K-index 4 expected notice may degrade higher bands."
+      "detail": "Forecast Kp rises to 4.67, which may degrade higher-band paths."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
       "when": "5 PM to 11 PM",
-      "detail": "Forecast foF2 drops from 3.78 to 2.79 MHz, closing daytime bands for regional and long paths."
-     },
-     {
-      "type": "data_quality",
-      "severity": "low",
-      "when": "now",
-      "detail": "Forecast values are model outputs and the scorecard shows 14 of 21 agreement."
+      "detail": "Forecast foF2 falls to 3.5 and then 2.9 MHz, limiting daylight bands after dusk."
      }
     ],
     "trend_12h": "worsening",
     "recommended_bands": {
-     "nvis": "60 m",
+     "nvis": "40 m",
      "regional": "30 m",
      "long": "15 m"
     },
     "usable_bands": {
      "nvis": [
+      "40 m",
       "60 m",
       "80 m",
       "160 m"
@@ -513,72 +523,60 @@
      "long": [
       "15 m",
       "20 m",
-      "30 m",
       "40 m"
      ]
     },
     "source_agreement": "unknown",
-    "trusted_source": "ionosonde",
+    "trusted_source": "model",
     "key_numbers_cited": {
-     "foF2_MHz": 7.263,
-     "MUF3000_MHz": 27.192,
-     "fmin_MHz": 2.0,
-     "hmF2_km": 204.7,
-     "d_layer_absorption_haf_MHz": 0.0,
-     "kp_now": 1.0,
-     "sfi": 82,
-     "forecast_foF2_2PM_5PM": 5.63238165071746,
-     "forecast_foF2_5PM_8PM": 3.775,
-     "forecast_foF2_8PM_11PM": 2.7874999999999996,
-     "forecast_kp_2PM_5PM": 4.67,
-     "forecast_kp_5PM_8PM": 3.33,
-     "forecast_kp_8PM_11PM": 3.67,
-     "last_forecast_scorecard_agreed": 14,
-     "last_forecast_scorecard_of": 21,
-     "wspr_spots_nvis_100_500_km": 4771,
-     "wspr_spots_regional_500_1300_km": 11862,
-     "wspr_spots_long_over_1300_km": 14595
+     "foF2_MHz": 7.55,
+     "MUF3000_MHz": 27.74,
+     "kp_forecast_2_5_PM": 4.67,
+     "foF2_forecast_2_5_PM": 5.15,
+     "foF2_forecast_5_8_PM": 3.49,
+     "foF2_forecast_8_11_PM": 2.88,
+     "scorecard_agreed": "12 of 21"
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band 40 m -> 60 m; foF2 10.638 -> 7.263 MHz",
+  "reason": "conditions_changed: best nvis band 60 m -> 40 m",
   "facts": {
    "region": "FEMA Region 3 (Mid-Atlantic)",
-   "time_local": "11:20 AM ET",
+   "time_local": "11:50 AM ET",
    "daylight": "day",
    "ionosphere": {
-    "ionosonde_fetch_status": "ok",
+    "ionosonde_fetch_status": "GIRO unreachable at this build; readings fetched at earlier builds reused, so the station itself may be working",
     "source": "Millstone Hill, MA",
-    "foF2_MHz": 7.263,
-    "MUF3000_MHz": 27.192,
-    "hmF2_km": 204.7,
+    "foF2_MHz": 7.55,
+    "MUF3000_MHz": 27.74,
+    "hmF2_km": 217.7,
     "fmin_MHz": 2.0
    },
    "space": {
-    "kp_now": 1.0,
+    "kp_now": 1.33,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "2 PM\u20135 PM",
-     "foF2": 5.63238165071746,
+     "foF2": 5.149477606188497,
      "kp": 4.67
     },
     {
      "window": "5 PM\u20138 PM",
-     "foF2": 3.775,
+     "foF2": 3.4875,
      "kp": 3.33
     },
     {
      "window": "8 PM\u201311 PM",
-     "foF2": 2.7874999999999996,
+     "foF2": 2.875,
      "kp": 3.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 14,
+    "agreed": 12,
     "of": 21
    },
    "noaa_alerts_active": [
@@ -630,8 +628,8 @@
      "miles": 207,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
-      "80 m (160 m)",
+      "80 m",
+      "160 m",
       "160 m"
      ]
     },
@@ -641,7 +639,7 @@
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
       "60 m (80 m)",
-      "80 m (160 m)",
+      "160 m",
       "160 m"
      ]
     },
@@ -649,8 +647,8 @@
      "to": "Charleston, WV",
      "miles": 363,
      "best_now_then_3h_steps": [
-      "40 m (60 m)",
-      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -670,7 +668,7 @@
      "miles": 665,
      "best_now_then_3h_steps": [
       "20 m (40 m, 30 m)",
-      "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "80 m (160 m)"
      ]
@@ -680,7 +678,7 @@
      "miles": 664,
      "best_now_then_3h_steps": [
       "20 m (40 m, 30 m)",
-      "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "80 m (160 m)"
      ]
@@ -688,28 +686,28 @@
    ],
    "overall_rating": "Good",
    "best_bands_now": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 4771,
-    "regional_500_1300_km": 11862,
-    "long_over_1300_km": 14595
+    "nvis_100_500_km": 5250,
+    "regional_500_1300_km": 12387,
+    "long_over_1300_km": 12816
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.0,
-   "foF2": 7.263,
+   "kp": 1.33,
+   "foF2": 7.55,
    "backup": false
   }
  },
@@ -1484,14 +1482,14 @@
  },
  "8": {
   "v": 4,
-  "slot": 29964500,
+  "slot": 29964530,
   "text": {
-   "summary": "Conditions are rated Good right now, with the ionosphere supporting usable paths on several bands. The best options are 60 m for short NVIS paths, 40 m for regional paths, and 20 m for long paths, with the ionosonde link unconfirmed and the ionosphere estimated from a modelled backup. Daytime absorption is currently zero, which is why higher bands are open.",
-   "changes": "The forecast shows foF2 rising from 5.695 MHz now to 7.182 MHz for 12 PM to 3 PM, then falling to 5.704 MHz for 3 PM to 6 PM and 3.683 MHz for 6 PM to 9 PM, so the higher bands weaken by evening. Kp is forecast to rise to 4.67 in the 12 PM to 3 PM window before easing to 3.33 and then 3.67.",
-   "watch": "The ionosonde data could not be retrieved at this update, so the ionospheric values come from the NOAA GloTEC backup model, and the station itself may be fine; the Kp rise near midday is the main factor that could disturb paths, and the NOAA K-index of 4 notice is a Cancel Warning, so it no longer applies.",
-   "sources": "Only the GloTEC backup and the forecast model are available for ionosphere values, and the WSPR spot counts are reported, so the sources cannot be checked against an ionosonde; trust the GloTEC backup for direction only and verify with on-air tests.",
-   "report_card": "The last forecast agreed with observations on 14 of 21 checks, so about two-thirds matched, and the facts do not show why the other seven missed.",
-   "alert": "",
+   "summary": "Conditions are rated Good right now, with a GloTEC-modelled foF2 of 5.962 MHz and a maximum usable frequency at 3000 km of 20.971 MHz, so higher bands are open for longer paths. Day-side absorption is 0.0 dB, and the planetary Kp index is quiet at 1.33. Recommended bands are 60 m for NVIS, 30 m for regional and 20 m for long-haul paths.",
+   "changes": "The model forecast shows foF2 rising to 7.008 MHz in the 12 PM to 3 PM window, then dropping to 5.136 MHz (3 PM to 6 PM) and 3.449 MHz (6 PM to 9 PM), while Kp rises to 4.67 and then eases to 3.33 and 3.67. Expect the high bands to fade through the evening.",
+   "watch": "The ionosonde fetch status is unknown, so these figures come from the NOAA GloTEC backup model rather than a measured ionosonde, and the model may lag or miss rapid changes; a NOAA Kp 4 geomagnetic alert was issued, so expect short unsettled periods in the afternoon.",
+   "sources": "Only the GloTEC backup model is available here and no ionosonde reading was confirmed, so the source agreement cannot be assessed; treat the model as the working reference and check against WSPR spot counts (336 NVIS, 8118 regional, 24131 long-haul in the last hour), which show strong activity on all paths.",
+   "report_card": "The last forecast agreed with observations on 13 of 21 checks, about 62 percent, so treat the forecast as a rough guide rather than a precise prediction.",
+   "alert": "NOAA issued a Cancel Warning for a geomagnetic K-index of 4 expected; the alert is a cancellation notice, so there is no active watch or warning in effect to act on beyond normal unsettled-condition caution.",
    "structured": {
     "overall": "Good",
     "confidence": "low",
@@ -1499,26 +1497,26 @@
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "current update",
-      "detail": "Ionosonde data could not be retrieved, so values are from the GloTEC backup model."
+      "when": "now",
+      "detail": "Ionosonde fetch status is unknown, so the ionosphere values come from the GloTEC backup model, not a measured ionosonde."
      },
      {
       "type": "geomagnetic",
-      "severity": "low",
+      "severity": "moderate",
       "when": "12 PM to 3 PM",
-      "detail": "Forecast Kp rises to 4.67, which could degrade higher-band paths briefly."
+      "detail": "Kp is forecast to reach 4.67, which can degrade higher bands during the afternoon."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
       "when": "6 PM to 9 PM",
-      "detail": "Forecast foF2 falls to 3.683 MHz, reducing usable high-band openings."
+      "detail": "Forecast foF2 falls to 3.449 MHz, limiting the usable higher bands after dusk."
      }
     ],
-    "trend_12h": "mixed",
+    "trend_12h": "worsening",
     "recommended_bands": {
      "nvis": "60 m",
-     "regional": "40 m",
+     "regional": "30 m",
      "long": "20 m"
     },
     "usable_bands": {
@@ -1528,79 +1526,79 @@
       "160 m"
      ],
      "regional": [
-      "40 m",
       "30 m",
+      "40 m",
       "60 m",
       "80 m"
      ],
      "long": [
       "20 m",
-      "17 m",
       "30 m",
-      "40 m"
+      "40 m",
+      "60 m",
+      "80 m",
+      "160 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz_now": 5.695,
-     "MUF3000_MHz": 19.697,
-     "hmF2_km": 229.8,
-     "kp_now": 1.0,
-     "sfi": 82,
-     "haf_absorption_MHz": 0.0,
-     "forecast_foF2_12_3PM_MHz": 7.182,
-     "forecast_kp_12_3PM": 4.67,
-     "forecast_foF2_3_6PM_MHz": 5.704,
-     "forecast_kp_3_6PM": 3.33,
-     "forecast_foF2_6_9PM_MHz": 3.683,
-     "forecast_kp_6_9PM": 3.67,
-     "scorecard_agreed": 14,
-     "scorecard_of": 21,
-     "wspr_nvis_spots": 289,
-     "wspr_regional_spots": 8082,
-     "wspr_long_spots": 25252
+     "foF2_MHz": 5.962,
+     "MUF3000_MHz": 20.971,
+     "d_layer_absorption_haf_MHz": 0.0,
+     "kp_now": 1.33,
+     "forecast_foF2_12PM_3PM_MHz": 7.00823052598419,
+     "forecast_foF2_3PM_6PM_MHz": 5.136,
+     "forecast_foF2_6PM_9PM_MHz": 3.449,
+     "forecast_kp_12PM_3PM": 4.67,
+     "forecast_kp_3PM_6PM": 3.33,
+     "forecast_kp_6PM_9PM": 3.67,
+     "last_forecast_scorecard_agreed": 13,
+     "last_forecast_scorecard_of": 21,
+     "wspr_nvis_100_500_km": 336,
+     "wspr_regional_500_1300_km": 8118,
+     "wspr_long_over_1300_km": 24131
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band 80 m -> 60 m",
+  "reason": "conditions_changed: best regional band 40 m -> 30 m",
   "facts": {
    "region": "FEMA Region 8 (Rocky Mountains & Plains)",
-   "time_local": "9:20 AM MT",
+   "time_local": "9:50 AM MT",
    "daylight": "day",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 5.695,
-    "MUF3000_MHz": 19.697,
-    "hmF2_km": 229.8,
+    "foF2_MHz": 5.962,
+    "MUF3000_MHz": 20.971,
+    "hmF2_km": 222.6,
     "fmin_MHz": null
    },
    "space": {
-    "kp_now": 1.0,
+    "kp_now": 1.33,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "12 PM\u20133 PM",
-     "foF2": 7.182442012998657,
+     "foF2": 7.00823052598419,
      "kp": 4.67
     },
     {
      "window": "3 PM\u20136 PM",
-     "foF2": 5.704,
+     "foF2": 5.136,
      "kp": 3.33
     },
     {
      "window": "6 PM\u20139 PM",
-     "foF2": 3.683,
+     "foF2": 3.449,
      "kp": 3.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 14,
+    "agreed": 13,
     "of": 21
    },
    "noaa_alerts_active": [
@@ -1623,7 +1621,7 @@
      "best_now_then_3h_steps": [
       "60 m (80 m)",
       "40 m (80 m, 60 m)",
-      "60 m (80 m)",
+      "80 m (160 m)",
       "160 m"
      ]
     },
@@ -1633,7 +1631,7 @@
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "80 m (160 m)"
      ]
     },
@@ -1641,7 +1639,7 @@
      "to": "Rapid City, SD",
      "miles": 313,
      "best_now_then_3h_steps": [
-      "60 m (80 m)",
+      "40 m (80 m, 60 m)",
       "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "80 m (160 m)"
@@ -1681,10 +1679,10 @@
      "to": "Helena, MT",
      "miles": 591,
      "best_now_then_3h_steps": [
-      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)",
       "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
-      "60 m (160 m, 80 m)"
+      "80 m (160 m)"
      ]
     },
     {
@@ -1701,47 +1699,47 @@
      "to": "Phoenix, AZ",
      "miles": 585,
      "best_now_then_3h_steps": [
-      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)",
       "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
-      "60 m (160 m, 80 m)"
+      "80 m (160 m)"
      ]
     },
     {
      "to": "Seattle, WA",
      "miles": 1020,
      "best_now_then_3h_steps": [
+      "20 m (40 m, 30 m)",
+      "20 m (40 m, 30 m)",
       "30 m (60 m, 40 m)",
-      "17 m (30 m, 20 m)",
-      "30 m (60 m, 40 m)",
-      "40 m (80 m, 60 m)"
+      "60 m (160 m, 80 m)"
      ]
     }
    ],
    "overall_rating": "Good",
    "best_bands_now": {
     "nvis": "60 m",
-    "regional": "40 m",
+    "regional": "30 m",
     "long": "20 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 289,
-    "regional_500_1300_km": 8082,
-    "long_over_1300_km": 25252
+    "nvis_100_500_km": 336,
+    "regional_500_1300_km": 8118,
+    "long_over_1300_km": 24131
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
     "nvis": "60 m",
-    "regional": "40 m",
+    "regional": "30 m",
     "long": "20 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.0,
-   "foF2": 5.695,
+   "kp": 1.33,
+   "foF2": 5.962,
    "backup": true
   }
  },
@@ -2420,50 +2418,51 @@
  },
  "5": {
   "v": 4,
-  "slot": 29964500,
+  "slot": 29964530,
   "text": {
-   "summary": "Conditions are rated Good right now, with daytime MUF at 20.514 MHz and foF2 at 5.725 MHz from the Alpena ionosonde, which fetched successfully. Quiet geomagnetic conditions (Kp 1.0) and no D-layer absorption (HAF 0.0 MHz) support workable paths. Best bands are 60 m for NVIS, 40 m for regional, and 20 m for long paths.",
-   "changes": "Forecast foF2 rises to 5.79 MHz in the 2 PM to 5 PM window alongside Kp 4.67, then drops to 3.33 MHz in the 5 PM to 8 PM window and 2.23 MHz in the 8 PM to 11 PM window as darkness arrives, so the higher bands fade and 80 m and 160 m take over.",
-   "watch": "The forecast Kp rises to 4.67 in the early afternoon window, which could bring disturbance and shift the usable bands; the active NOAA item is a cancel notice for a K-index of 4 expected, so the threat has been withdrawn and the geomagnetic outlook is less certain than the raw numbers suggest.",
-   "sources": "Only the Alpena ionosonde fetch succeeded, and the WSPR spot counts (2842 NVIS, 22198 regional, 36797 long-path in the last hour) show real propagation, so these are consistent; the GloTEC backup and model fields are not reported in the facts, so the ionosonde is the trusted source.",
-   "report_card": "The last forecast agreed with observations on 14 of 21 checks (about 67%); the facts do not say which misses occurred or why.",
+   "summary": "Conditions are workable right now in daylight: foF2 is 5.95 MHz and MUF(3000) is 21.719 MHz, with essentially no D-layer absorption (0.0 MHz) and quiet geomagnetics (Kp 1.33). The best bands now are 60 m for NVIS, 30 m for regional paths, and 20 m for long paths. The ionosonde readings used here were reused from an earlier build because the live GIRO fetch failed, so the station itself may be fine.",
+   "changes": "Over the next 12 hours the forecast shows foF2 falling from about 5.66 MHz (2 PM to 5 PM) to about 3.16 MHz (5 PM to 8 PM) and 2.23 MHz (8 PM to 11 PM), and Kp rising to 4.67 in the 2 PM to 5 PM window before easing. The best-band picture shifts from higher bands toward 160 m and 80 m as evening arrives. The last forecast agreed with observed conditions on 13 of 21 checks.",
+   "watch": "Readings are a backup from an earlier build, so the current ionosphere may differ from what is shown, and the evening drop in foF2 is the main uncertainty for timing band changes. A NOAA cancel warning is listed for a Kp 4 geomagnetic event, and the forecast Kp of 4.67 in the early afternoon window is the period to watch.",
+   "sources": "The live ionosonde fetch failed, so the Alpena readings are reused from an earlier build and cannot be checked against current data; the GloTEC backup, model and WSPR figures are not separately reported in the facts, so their agreement cannot be assessed and the reused ionosonde data should be treated with caution.",
+   "report_card": "The last forecast agreed with observed conditions on 13 of 21 checks, and the facts do not explain the 8 misses.",
    "alert": "",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
     "risks": [
      {
-      "type": "geomagnetic",
+      "type": "data_quality",
       "severity": "moderate",
+      "when": "now",
+      "detail": "Ionosonde readings are reused from an earlier build because the live GIRO fetch failed; the station may be working."
+     },
+     {
+      "type": "geomagnetic",
+      "severity": "low",
       "when": "2 PM to 5 PM",
-      "detail": "Forecast Kp rises to 4.67, which may disturb higher-band paths."
+      "detail": "Forecast Kp rises to 4.67, and a NOAA cancel warning for a Kp 4 event is listed."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
       "when": "5 PM to 11 PM",
-      "detail": "Forecast foF2 falls to 2.23 MHz as darkness sets in, limiting higher bands."
-     },
-     {
-      "type": "data_quality",
-      "severity": "low",
-      "when": "current",
-      "detail": "GloTEC backup and model data are not reported in the facts, so cross-checking is limited."
+      "detail": "foF2 falls to about 3.16 MHz and then 2.23 MHz, pushing usable bands lower in the evening."
      }
     ],
-    "trend_12h": "mixed",
+    "trend_12h": "worsening",
     "recommended_bands": {
      "nvis": "60 m",
-     "regional": "40 m",
+     "regional": "30 m",
      "long": "20 m"
     },
     "usable_bands": {
      "nvis": [
       "60 m",
       "80 m",
-      "160 m"
+      "40 m"
      ],
      "regional": [
+      "30 m",
       "40 m",
       "60 m",
       "80 m"
@@ -2471,56 +2470,56 @@
      "long": [
       "20 m",
       "30 m",
-      "40 m"
+      "40 m",
+      "60 m",
+      "80 m",
+      "160 m"
      ]
     },
-    "source_agreement": "partial",
-    "trusted_source": "ionosonde",
+    "source_agreement": "unknown",
+    "trusted_source": "unknown",
     "key_numbers_cited": {
-     "foF2_MHz": 5.725,
-     "MUF3000_MHz": 20.514,
-     "kp_now": 1.0,
+     "foF2_MHz": 5.95,
+     "MUF3000_MHz": 21.719,
+     "kp_now": 1.33,
      "d_layer_absorption_haf_MHz": 0.0,
-     "forecast_foF2_2PM_5PM_MHz": 5.79,
+     "forecast_foF2_2PM_5PM": 5.66,
+     "forecast_foF2_5PM_8PM": 3.16,
+     "forecast_foF2_8PM_11PM": 2.23,
      "forecast_kp_2PM_5PM": 4.67,
-     "forecast_foF2_8PM_11PM_MHz": 2.23,
-     "forecast_foF2_5PM_8PM_MHz": 3.33,
-     "scorecard_agreed": 14,
-     "scorecard_of": 21,
-     "wspr_nvis_spots": 2842,
-     "wspr_regional_spots": 22198,
-     "wspr_long_spots": 36797
+     "last_forecast_agreed": 13,
+     "last_forecast_of": 21
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best regional band 30 m -> 40 m; best long band 17 m -> 20 m",
+  "reason": "conditions_changed: best regional band 40 m -> 30 m",
   "facts": {
    "region": "FEMA Region 5 (Great Lakes)",
-   "time_local": "11:20 AM ET",
+   "time_local": "11:50 AM ET",
    "daylight": "day",
    "ionosphere": {
-    "ionosonde_fetch_status": "ok",
+    "ionosonde_fetch_status": "GIRO unreachable at this build; readings fetched at earlier builds reused, so the station itself may be working",
     "source": "Alpena, MI",
-    "foF2_MHz": 5.725,
-    "MUF3000_MHz": 20.514,
-    "hmF2_km": 207.5,
+    "foF2_MHz": 5.95,
+    "MUF3000_MHz": 21.719,
+    "hmF2_km": 199.8,
     "fmin_MHz": 2.0
    },
    "space": {
-    "kp_now": 1.0,
+    "kp_now": 1.33,
     "sfi": 82,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "2 PM\u20135 PM",
-     "foF2": 5.794512203587525,
+     "foF2": 5.656646372126693,
      "kp": 4.67
     },
     {
      "window": "5 PM\u20138 PM",
-     "foF2": 3.325,
+     "foF2": 3.1624999999999996,
      "kp": 3.33
     },
     {
@@ -2530,7 +2529,7 @@
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 14,
+    "agreed": 13,
     "of": 21
    },
    "noaa_alerts_active": [
@@ -2553,7 +2552,7 @@
      "best_now_then_3h_steps": [
       "60 m (80 m)",
       "60 m (80 m)",
-      "80 m (160 m)",
+      "160 m",
       "160 m"
      ]
     },
@@ -2561,9 +2560,9 @@
      "to": "Cleveland, OH",
      "miles": 308,
      "best_now_then_3h_steps": [
-      "60 m (80 m)",
       "40 m (80 m, 60 m)",
-      "80 m (160 m)",
+      "60 m (80 m)",
+      "160 m",
       "160 m"
      ]
     },
@@ -2581,8 +2580,8 @@
      "to": "Madison, WI",
      "miles": 122,
      "best_now_then_3h_steps": [
-      "80 m",
       "60 m (80 m)",
+      "80 m",
       "160 m",
       "160 m"
      ]
@@ -2613,7 +2612,7 @@
      "best_now_then_3h_steps": [
       "30 m (60 m, 40 m)",
       "30 m (60 m, 40 m)",
-      "60 m (160 m, 80 m)",
+      "80 m (160 m)",
       "160 m"
      ]
     },
@@ -2631,7 +2630,7 @@
      "to": "Denver, CO",
      "miles": 918,
      "best_now_then_3h_steps": [
-      "30 m (60 m, 40 m)",
+      "20 m (40 m, 30 m)",
       "30 m (60 m, 40 m)",
       "60 m (160 m, 80 m)",
       "80 m (160 m)"
@@ -2641,27 +2640,27 @@
    "overall_rating": "Good",
    "best_bands_now": {
     "nvis": "60 m",
-    "regional": "40 m",
+    "regional": "30 m",
     "long": "20 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 2842,
-    "regional_500_1300_km": 22198,
-    "long_over_1300_km": 36797
+    "nvis_100_500_km": 2839,
+    "regional_500_1300_km": 21983,
+    "long_over_1300_km": 34373
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
     "nvis": "60 m",
-    "regional": "40 m",
+    "regional": "30 m",
     "long": "20 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.0,
-   "foF2": 5.725,
+   "kp": 1.33,
+   "foF2": 5.95,
    "backup": false
   }
  }
