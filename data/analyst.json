@@ -2330,47 +2330,55 @@
  },
  "5": {
   "v": 4,
-  "slot": 29965220,
+  "slot": 29965250,
   "text": {
-   "summary": "Conditions are rated Good for Region 5 right now, with 160 m the best band for nearby and regional paths and 60 m the best for longer paths. The Alpena ionosonde fetch worked at this update (foF2 2.075 MHz, MUF3000 6.877 MHz, fmin 2.0 MHz), and there is no D-layer absorption (0.0 MHz), which fits a nighttime, quiet-geomagnetic setting (Kp 1.33).",
-   "changes": "Over the next 12 hours the forecast foF2 rises from about 3.18 MHz (2 AM to 5 AM) to about 5.67 MHz (8 AM to 11 AM), and Kp is forecast steady near 2.33, so higher bands should open toward the morning window. The last forecast scored 14 of 21 windows agreed.",
-   "watch": "A NOAA alert is active (a cancel warning for an expected Kp of 4), so geomagnetic conditions could become less quiet than the current numbers suggest, and the morning foF2 values are forecast rather than measured.",
-   "sources": "Only the ionosonde fetch status is reported as ok, and the WSPR spot counts and the model forecast are not compared against it in the facts, so agreement is unknown; treat the Alpena ionosonde as the primary source for current values.",
-   "report_card": "The last forecast agreed in 14 of 21 windows, and the facts do not give the reasons for the misses.",
-   "alert": "NOAA has an active cancel warning for an expected geomagnetic K-index of 4. The facts do not give its timing or the bands it affects, so monitor conditions before relying on higher bands.",
+   "summary": "Night conditions favor the low bands. 160 m is the best choice for NVIS and regional paths right now, and 80 m is the best long-distance option. The ionosonde data came through, the D-layer absorption reading is zero, and the planetary Kp is low (1.0), so the ionosphere is quiet and paths are not being absorbed.",
+   "changes": "Over the next 12 hours the forecast shows foF2 near 3.0 MHz overnight, dipping to about 2.95 MHz from 5 to 8 AM, then rising to about 5.9 MHz from 8 to 11 AM, which will push higher bands like 40 m and 30 m into usefulness for longer paths. Kp is forecast around 2.3 through the period.",
+   "watch": "The main uncertainty is a NOAA geomagnetic alert: an active entry shows a Cancel Warning for an expected K-index of 4, so the storm threat has been called off, but conditions could still shift and the alert feed text was truncated, so confirm the status before relying on it.",
+   "sources": "The ionosonde data (Alpena, MI) was retrieved successfully and is the primary source here, and the 12-hour forecast and path rankings are model-based; the sources were not compared against each other in the facts provided, so agreement is unknown, and the ionosonde should be trusted for the current reading.",
+   "report_card": "The last forecast agreed with observations in 14 of 21 checks, about 67 percent, so some of the earlier band calls missed; the facts do not state the cause of the misses.",
+   "alert": "NOAA lists an active Cancel Warning for an expected geomagnetic K-index of 4; the warning has been cancelled, so no band closures are currently called for, but check the feed before operating on 160 m through 40 m.",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
     "risks": [
      {
       "type": "geomagnetic",
-      "severity": "moderate",
-      "when": "Active NOAA alert, timing not given",
-      "detail": "A cancel warning for an expected Kp of 4 is active, which could degrade higher bands."
+      "severity": "low",
+      "when": "next 12 hours",
+      "detail": "A K-index of 4 warning was issued and then cancelled; the forecast Kp stays near 2.3."
      },
      {
       "type": "data_quality",
       "severity": "low",
-      "when": "2 AM to 11 AM forecast windows",
-      "detail": "Morning foF2 values are model forecasts, not measurements."
+      "when": "current update",
+      "detail": "The NOAA alert text was truncated, so the full status could not be confirmed from the facts."
+     },
+     {
+      "type": "low_muf",
+      "severity": "moderate",
+      "when": "2 AM to 8 AM",
+      "detail": "foF2 near 2.95 to 3.06 MHz limits daytime bands on longer paths until about 8 AM."
      }
     ],
-    "trend_12h": "improving",
+    "trend_12h": "mixed",
     "recommended_bands": {
      "nvis": "160 m",
      "regional": "160 m",
-     "long": "60 m"
+     "long": "80 m"
     },
     "usable_bands": {
      "nvis": [
-      "160 m"
-     ],
-     "regional": [
       "160 m",
       "80 m"
      ],
+     "regional": [
+      "160 m",
+      "80 m",
+      "60 m"
+     ],
      "long": [
-      "60 m",
+      "80 m",
       "40 m",
       "30 m"
      ]
@@ -2378,55 +2386,58 @@
     "source_agreement": "unknown",
     "trusted_source": "ionosonde",
     "key_numbers_cited": {
-     "foF2_MHz": 2.075,
-     "MUF3000_MHz": 6.877,
+     "foF2_MHz": 2.1,
+     "MUF3000_MHz": 6.519,
+     "hmF2_km": 295.9,
      "fmin_MHz": 2.0,
-     "hmF2_km": 278.2,
-     "kp_now": 1.33,
+     "kp_now": 1.0,
      "sfi": 85,
      "d_layer_absorption_haf_MHz": 0.0,
-     "forecast_foF2_2AM_5AM_MHz": 3.18,
-     "forecast_foF2_5AM_8AM_MHz": 2.55,
-     "forecast_foF2_8AM_11AM_MHz": 5.67,
+     "forecast_foF2_2AM_5AM_MHz": 3.06,
+     "forecast_foF2_5AM_8AM_MHz": 2.95,
+     "forecast_foF2_8AM_11AM_MHz": 5.88,
      "forecast_kp": 2.33,
      "scorecard_agreed": 14,
-     "scorecard_of": 21
+     "scorecard_of": 21,
+     "wspr_nvis_spots": 3489,
+     "wspr_regional_spots": 27043,
+     "wspr_long_spots": 18819
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best long band 80 m -> 60 m",
+  "reason": "conditions_changed: best long band 60 m -> 80 m",
   "facts": {
    "region": "FEMA Region 5 (Great Lakes)",
-   "time_local": "11:20 PM ET",
+   "time_local": "11:50 PM ET",
    "daylight": "night",
    "ionosphere": {
     "ionosonde_fetch_status": "ok",
     "source": "Alpena, MI",
-    "foF2_MHz": 2.075,
-    "MUF3000_MHz": 6.877,
-    "hmF2_km": 278.2,
+    "foF2_MHz": 2.1,
+    "MUF3000_MHz": 6.519,
+    "hmF2_km": 295.9,
     "fmin_MHz": 2.0
    },
    "space": {
-    "kp_now": 1.33,
+    "kp_now": 1.0,
     "sfi": 85,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "2 AM\u20135 AM",
-     "foF2": 3.178180612342901,
+     "foF2": 3.064155825839438,
      "kp": 2.33
     },
     {
      "window": "5 AM\u20138 AM",
-     "foF2": 2.55,
+     "foF2": 2.95,
      "kp": 2.33
     },
     {
      "window": "8 AM\u201311 AM",
-     "foF2": 5.6690000000000005,
+     "foF2": 5.875,
      "kp": 2.33
     }
    ],
@@ -2455,7 +2466,7 @@
       "160 m",
       "160 m",
       "160 m",
-      "60 m (80 m)"
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -2485,7 +2496,7 @@
       "none",
       "160 m",
       "160 m",
-      "80 m"
+      "60 m (80 m)"
      ]
     },
     {
@@ -2494,7 +2505,7 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "160 m",
+      "80 m (160 m)",
       "40 m (80 m, 60 m)"
      ]
     },
@@ -2504,7 +2515,7 @@
      "best_now_then_3h_steps": [
       "160 m",
       "80 m (160 m)",
-      "160 m",
+      "80 m (160 m)",
       "40 m (80 m, 60 m)"
      ]
     },
@@ -2534,7 +2545,7 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "60 m (160 m, 80 m)",
-      "80 m (160 m)",
+      "60 m (160 m, 80 m)",
       "20 m (40 m, 30 m)"
      ]
     }
@@ -2543,12 +2554,12 @@
    "best_bands_now": {
     "nvis": "160 m",
     "regional": "160 m",
-    "long": "60 m"
+    "long": "80 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 3777,
-    "regional_500_1300_km": 27255,
-    "long_over_1300_km": 18254
+    "nvis_100_500_km": 3489,
+    "regional_500_1300_km": 27043,
+    "long_over_1300_km": 18819
    }
   },
   "sig": {
@@ -2556,13 +2567,13 @@
    "best": {
     "nvis": "160 m",
     "regional": "160 m",
-    "long": "60 m"
+    "long": "80 m"
    },
    "alerts": [
     "Geomagnetic K-index of 4 expected"
    ],
-   "kp": 1.33,
-   "foF2": 2.075,
+   "kp": 1.0,
+   "foF2": 2.1,
    "backup": false
   }
  }
