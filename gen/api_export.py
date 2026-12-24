@@ -375,7 +375,7 @@ def capture_national(sh, summaries, L, G):
         if code.startswith("GT"):
             continue
         allrows = G["_GIRO"].get(code) or []
-        rr = [r for r in allrows if r.get("foF2") is not None and r["t"] <= now]
+        rr = [r for r in allrows if r.get("foF2") is not None and r["t"] <= now and not S.false_trace(r)]
         r = rr[-1] if rr else None
         age = int((now - r["t"]).total_seconds() // 60) if r else None
         cs = r.get("cs") if r else None
@@ -386,7 +386,8 @@ def capture_national(sh, summaries, L, G):
                 "latest": _num(r) if r else None, "series_url": f"/api/v1/ionosondes/{code}.json",
                 "ionogram_url": f"https://lgdc.uml.edu/ionoweb/latest?&ursiCode={code}"}
         stations[code] = {"summary": summ,
-                          "series": [dict({"t": r2["t"], "cs": r2.get("cs")}, **_num(r2)) for r2 in allrows if r2.get("t")]}
+                          "series": [dict({"t": r2["t"], "cs": r2.get("cs")}, **_num(r2), **({"rejected": "false_trace"} if S.false_trace(r2) else {}))
+                                     for r2 in allrows if r2.get("t")]}
     STATIONS.clear()
     STATIONS.update(stations)
 
