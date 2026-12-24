@@ -546,6 +546,25 @@ GIRO_KEEP = timedelta(days=7)
 GIRO_FETCH = {}                           # ursi -> "full" | "incremental" (what this build asked GIRO for)
 
 
+FALSE_FMIN = 5.0         # MHz
+FALSE_FMIN_RATIO = 1.5
+
+
+def false_trace(r):
+    """True when the autoscaler took interference for an F-layer echo, whatever confidence it gave itself.
+
+    A real trace starts near the bottom of the sounder's sweep (2 MHz at Alpena). When the night F2 layer fades below
+    that, the software can lock onto a broadcast band instead: on Dec 24 2026 at 11:45Z Alpena reported fmin 15.15 and
+    foF2 15.53 MHz at 45 % confidence, when foF2 was really about 2.1. So a reading is refused when its lowest echo is
+    both above 5 MHz and more than 1.5 x the foF2 the IRI model expects. The two tests together keep real high-fmin
+    readings: daytime flare absorption lifts fmin while the model's foF2 is high too. Manual scalings (cs 999) are kept.
+    """
+    if not r or r.get("cs") == 999:
+        return False
+    fmin, model = r.get("fmin"), r.get("foF2p")
+    return bool(fmin and model and fmin > FALSE_FMIN and fmin > FALSE_FMIN_RATIO * model)
+
+
 def _giro_cache_path(ursi):
     return os.path.join(STATE_DIR, "giro", f"{ursi}.json")
 

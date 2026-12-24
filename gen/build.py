@@ -80,7 +80,9 @@ def load_json(path, default):
 
 
 def good(r):
-    return r and r.get("foF2") and (r.get("cs") is None or r["cs"] >= 40 or r["cs"] == 999 or r["cs"] == -1)
+    """Usable: it has an foF2, the autoscaler was at least 40 % sure, and it is not a false trace (interference)."""
+    return (r and r.get("foF2") and (r.get("cs") is None or r["cs"] >= 40 or r["cs"] == 999 or r["cs"] == -1)
+            and not S.false_trace(r))
 
 
 # ------------------------------------------------------------------ ionosphere
@@ -138,7 +140,7 @@ def ionosphere(R, now):
     fresh = [r for r in rows if good(r) and r["t"] <= now and now - r["t"] < timedelta(hours=2 + abs(shift_h))]
     latest = fresh[-1] if fresh else None
     hour = [r for r in rows if good(r) and r["t"] <= now and now - r["t"] < timedelta(hours=1)]
-    last_any = [r for r in rows if r.get("foF2") and r["t"] <= now]
+    last_any = [r for r in rows if r.get("foF2") and r["t"] <= now and not S.false_trace(r)]
     return {"rows": [r for r in rows if r["t"] <= now + timedelta(hours=6)], "latest": latest,
             "station": {"code": code, "name": name, "lat": slat, "lon": slon},
             "primary": code == R["iono"][0] and not stale, "stale": stale or latest is None,
@@ -290,7 +292,7 @@ def region_banners(R, sc, xr, pr, haf, au, iono, obs, wx_alerts, spc1):
                   + (" and much of Alaska; use the lowest workable band or wait it out." if ak else "; paths inside the region are mostly unaffected.")))
     if (au.get("aurora_max") or 0) >= 30:
         b.append(("warning", "Aurora in the region", f"OVATION shows up to {au['aurora_max']}% aurora probability over the northern part of the region. Expect auroral absorption and flutter on north-south paths; occasional VHF aurora scatter."))
-    es_vals = [r["foEs"] for r in iono.get("rows", [])[-6:] if r.get("foEs") and (r.get("cs") or 0) >= 40]
+    es_vals = [r["foEs"] for r in iono.get("rows", [])[-6:] if r.get("foEs") and (r.get("cs") or 0) >= 40 and not S.false_trace(r)]
     es_med = statistics.median(es_vals) if len(es_vals) >= 3 and not iono["approx"] else 0
     six = (obs or {}).get(50, {})
     six_n, six_tx = six.get("reg", 0) + six.get("long", 0), six.get("reg_tx", 0) + six.get("long_tx", 0)
@@ -649,7 +651,7 @@ GLOSSARY = '''<section class="card"><details><summary><h2>What these numbers mea
 <p><b>foF2</b> — highest frequency that reflects straight down from the F2 layer. A band works for in-state NVIS only if it is below foF2.</p>
 <p><b>MUF(3000)</b> — highest usable frequency for a ~1,900 mi single hop. Path MUF is lower for shorter paths.</p>
 <p><b>hmF2</b> — height of the F2 peak. Higher layer, longer single hop.</p>
-<p><b>fmin</b> — lowest frequency with an echo on the ionogram. It rises with D-layer absorption (daytime, flares, storms).</p>
+<p><b>fmin</b> — lowest frequency with an echo on the ionogram. It rises with D-layer absorption (daytime, flares, storms). If it is above 5 MHz and more than 1.5 times the foF2 the IRI model expects, the “echo” is interference and the site ignores that reading.</p>
 <p><b>fxI</b> — top of the F trace, including the X-mode echo. Normally about 0.5–0.7 MHz above foF2.</p>
 <p><b>M(3000)</b> — MUF(3000) ÷ foF2. Falls as the F2 layer rises.</p>
 <p><b>h′F, h′F2, h′E, h′Es</b> — lowest virtual height of each trace: the echo-delay height, always at or above the true height.</p>
@@ -750,7 +752,8 @@ def ionosonde_table(iono, now):
         body = []
         for key, label, unit, nd, why in items:
             v = lt.get(key)
-            vals = [r[key] for r in rows if r.get(key) is not None and d1 <= r["t"] <= now and (key != "foF2" or good(r))]
+            vals = [r[key] for r in rows if r.get(key) is not None and d1 <= r["t"] <= now and not S.false_trace(r)
+                    and (key != "foF2" or good(r))]
             typ = tod_median(rows, now, key)
             if v is None:
                 if vals or typ is not None:
@@ -846,7 +849,7 @@ def network_section(now, current=None, full=True):
     o = ['<div class="tablewrap"><table class="ionotab net"><thead><tr><th>Station</th><th>foF2</th><th>MUF 3000</th><th>hmF2</th><th>fmin</th><th>fxI</th><th>M</th><th>Conf.</th><th>Reading</th></tr></thead><tbody>']
     for code in codes:
         name, _la, _lo = RG.IONOSONDES[code]
-        rr = [r for r in giro_rows(code) if r.get("foF2") is not None and r["t"] <= now]
+        rr = [r for r in giro_rows(code) if r.get("foF2") is not None and r["t"] <= now and not S.false_trace(r)]
         r = rr[-1] if rr else None
         old = r is None or now - r["t"] > timedelta(hours=2)
         regs = primary.get(code)

@@ -22,6 +22,7 @@ from datetime import timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import physics as P
+import sources as S
 
 # Regions with the active prediction page, and their net times (local hours).
 # A region without "nets" gets the page without net cards.
@@ -195,7 +196,7 @@ def tune(exe, station, rows, ssn, now, month, year):
     """Per-UT-hour foF2 factors for 400 km and 3000 km paths, from the ionosonde's 3-day hourly medians."""
     fac = {D: {h: 1.0 for h in range(24)} for D in (400, 3000)}
     ok = [r for r in rows if r.get("foF2") and r.get("MUF(D)") and r["t"] <= now
-          and (r.get("cs") is None or r["cs"] >= 50 or r["cs"] in (999, -1))]
+          and (r.get("cs") is None or r["cs"] >= 50 or r["cs"] in (999, -1)) and not S.false_trace(r)]
     recent = [r for r in ok if now - r["t"] < timedelta(days=3)]
     last = [r for r in ok if now - r["t"] < timedelta(minutes=25)]
     if len(recent) < 100 or not ok or now - ok[-1]["t"] > timedelta(hours=2):
