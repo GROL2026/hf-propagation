@@ -931,13 +931,13 @@
  },
  "6": {
   "v": 4,
-  "slot": 29974660,
+  "slot": 29974840,
   "text": {
-   "summary": "Conditions are workable now, with 40 m the best NVIS choice, 30 m for regional paths and 15 m for longer paths. Midday daylight and a quiet geomagnetic field (Kp 2.67) support these choices, and the modelled foF2 of 7.47 MHz is consistent with a usable daytime ionosphere. The ionosphere figures come from the GloTEC backup model because our ionosonde data fetch did not succeed in this update, so treat them as modelled rather than measured.",
-   "changes": "The forecast shows foF2 falling from about 7.15 MHz in the 2 PM to 5 PM window to 4.64 MHz for 5 PM to 8 PM and 3.81 MHz for 8 PM to 11 PM, so higher bands will close as darkness arrives and the lower bands (80 m and 160 m) take over. Kp is forecast steady at 1.67 through the period. The last forecast agreed with 12 of 21 checks.",
-   "watch": "The ionosphere data is a modelled backup, not a live ionosonde reading, so the actual MUF and foF2 could differ from these values, and the sharp drop in foF2 after sunset is the main timing uncertainty.",
-   "sources": "Only the GloTEC backup model supplied ionosphere values in this update, the ionosonde data could not be retrieved, and WSPR spot counts are available but no cross-check result is given, so we cannot confirm agreement and should rely on the GloTEC model with WSPR as a rough check.",
-   "report_card": "The last forecast agreed with 12 of 21 checks, which is a moderate score, and the facts do not state the specific reasons for the misses.",
+   "summary": "Conditions are rated Good for daytime HF in Region 6. The best bands right now are 40 m for NVIS, 30 m for regional paths and 15 m for long paths, and the WSPR spot counts are high across all three distance classes. Quiet geomagnetic activity (Kp 2.33) and a solar flux index of 107 support these choices.",
+   "changes": "The model projects foF2 dropping from about 4.6 MHz in the 5 PM to 8 PM window to about 3.8 MHz overnight, so the usable bands will shift lower as evening arrives. The path table shows the switch to 80 m and 160 m for most routes after roughly 3 hours.",
+   "watch": "No ionosonde data was retrieved at this update, so the ionospheric values come from the NOAA GloTEC backup model and may be less accurate than direct measurements. The station itself may be fine; this is only a failure of our fetch.",
+   "sources": "Only the GloTEC backup model is available for the ionosphere, and no ionosonde comparison exists, so agreement cannot be assessed; WSPR spot counts are the only observation-based check and show strong activity, so the model and WSPR should be treated as the working basis.",
+   "report_card": "The last forecast agreed with observations on 12 of 21 checks (about 57%), and the facts do not give the reasons for the misses.",
    "alert": "",
    "structured": {
     "overall": "Good",
@@ -946,14 +946,14 @@
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "now through next update",
-      "detail": "Ionosonde fetch failed, so ionosphere values are modelled from the GloTEC backup and may not match measured conditions."
+      "when": "current update",
+      "detail": "Ionosonde data could not be retrieved, so ionospheric values rely on the GloTEC backup model."
      },
      {
       "type": "low_muf",
-      "severity": "moderate",
-      "when": "5 PM to 11 PM",
-      "detail": "Modelled foF2 falls from 7.15 MHz to 3.81 MHz after sunset, closing higher bands."
+      "severity": "low",
+      "when": "5 PM to 2 AM",
+      "detail": "foF2 is projected to fall from about 4.6 MHz to about 3.8 MHz, reducing the higher bands after dark."
      }
     ],
     "trend_12h": "worsening",
@@ -965,75 +965,71 @@
     "usable_bands": {
      "nvis": [
       "40 m",
-      "60 m",
       "80 m",
-      "160 m"
+      "60 m"
      ],
      "regional": [
       "30 m",
-      "40 m",
       "60 m",
-      "80 m"
+      "40 m"
      ],
      "long": [
       "15 m",
       "20 m",
-      "30 m",
       "40 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 7.472,
-     "MUF3000_MHz": 27.847,
-     "kp_now": 2.67,
-     "sfi": 102,
-     "foF2_2PM_5PM_MHz": 7.153071832010872,
-     "foF2_5PM_8PM_MHz": 4.635,
-     "foF2_8PM_11PM_MHz": 3.81,
-     "kp_forecast": 1.67,
+     "foF2_MHz": 7.757,
+     "MUF3000_MHz": 28.307,
+     "kp_now": 2.33,
+     "sfi": 107,
+     "wspr_nvis_spots": 408,
+     "wspr_regional_spots": 4791,
+     "wspr_long_spots": 16649,
      "scorecard_agreed": 12,
      "scorecard_of": 21,
-     "wspr_nvis_spots": 389,
-     "wspr_regional_spots": 3935,
-     "wspr_long_spots": 16940
+     "forecast_foF2_5pm_8pm_MHz": 4.623,
+     "forecast_foF2_8pm_11pm_MHz": 3.81,
+     "forecast_foF2_11pm_2am_MHz": 3.823
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band None -> 40 m",
+  "reason": "scheduled",
   "facts": {
    "region": "FEMA Region 6 (South Central)",
-   "time_local": "11:40 AM CT",
+   "time_local": "2:40 PM CT",
    "daylight": "day",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 7.472,
-    "MUF3000_MHz": 27.847,
-    "hmF2_km": 200.0,
+    "foF2_MHz": 7.757,
+    "MUF3000_MHz": 28.307,
+    "hmF2_km": 207.3,
     "fmin_MHz": null
    },
    "space": {
-    "kp_now": 2.67,
-    "sfi": 102,
-    "d_layer_absorption_haf_MHz": 4.5
+    "kp_now": 2.33,
+    "sfi": 107,
+    "d_layer_absorption_haf_MHz": 0.6
    },
    "forecast_next_12h": [
     {
-     "window": "2 PM\u20135 PM",
-     "foF2": 7.153071832010872,
-     "kp": 1.67
-    },
-    {
      "window": "5 PM\u20138 PM",
-     "foF2": 4.635,
+     "foF2": 4.623125943197692,
      "kp": 1.67
     },
     {
      "window": "8 PM\u201311 PM",
      "foF2": 3.81,
+     "kp": 1.67
+    },
+    {
+     "window": "11 PM\u20132 AM",
+     "foF2": 3.823,
      "kp": 1.67
     }
    ],
@@ -1047,9 +1043,9 @@
      "to": "Oklahoma City, OK",
      "miles": 158,
      "best_now_then_3h_steps": [
-      "40 m",
-      "60 m (80 m)",
+      "40 m (80 m, 60 m)",
       "80 m (160 m)",
+      "160 m",
       "160 m"
      ]
     },
@@ -1057,8 +1053,8 @@
      "to": "Houston, TX",
      "miles": 260,
      "best_now_then_3h_steps": [
-      "40 m",
       "40 m (80 m, 60 m)",
+      "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -1067,8 +1063,8 @@
      "to": "San Antonio, TX",
      "miles": 274,
      "best_now_then_3h_steps": [
-      "40 m",
       "40 m (80 m, 60 m)",
+      "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -1077,8 +1073,8 @@
      "to": "Little Rock, AR",
      "miles": 297,
      "best_now_then_3h_steps": [
-      "40 m",
       "40 m (80 m, 60 m)",
+      "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -1087,8 +1083,8 @@
      "to": "Amarillo, TX",
      "miles": 302,
      "best_now_then_3h_steps": [
-      "40 m",
       "40 m (80 m, 60 m)",
+      "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -1097,9 +1093,9 @@
      "to": "New Orleans, LA",
      "miles": 473,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
       "30 m (60 m, 40 m)",
       "60 m (160 m, 80 m)",
+      "80 m (160 m)",
       "80 m (160 m)"
      ]
     },
@@ -1107,8 +1103,8 @@
      "to": "Albuquerque, NM",
      "miles": 559,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
       "30 m (60 m, 40 m)",
+      "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
      ]
@@ -1117,8 +1113,8 @@
      "to": "El Paso, TX",
      "miles": 555,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
       "30 m (60 m, 40 m)",
+      "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
      ]
@@ -1128,8 +1124,8 @@
      "miles": 735,
      "best_now_then_3h_steps": [
       "20 m (40 m, 30 m)",
-      "20 m (40 m, 30 m)",
       "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
      ]
     },
@@ -1137,9 +1133,9 @@
      "to": "Kansas City, MO",
      "miles": 431,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
       "30 m (60 m, 40 m)",
       "60 m (160 m, 80 m)",
+      "80 m (160 m)",
       "80 m (160 m)"
      ]
     },
@@ -1148,8 +1144,8 @@
      "miles": 628,
      "best_now_then_3h_steps": [
       "20 m (40 m, 30 m)",
-      "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
      ]
     }
@@ -1161,9 +1157,9 @@
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 389,
-    "regional_500_1300_km": 3935,
-    "long_over_1300_km": 16940
+    "nvis_100_500_km": 408,
+    "regional_500_1300_km": 4791,
+    "long_over_1300_km": 16649
    }
   },
   "sig": {
@@ -1174,8 +1170,8 @@
     "long": "15 m"
    },
    "alerts": [],
-   "kp": 2.67,
-   "foF2": 7.472,
+   "kp": 2.33,
+   "foF2": 7.757,
    "backup": true
   }
  },
