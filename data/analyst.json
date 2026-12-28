@@ -683,116 +683,121 @@
  },
  "4": {
   "v": 4,
-  "slot": 29974660,
+  "slot": 29974690,
   "text": {
-   "summary": "Conditions are rated Good right now, with a daytime MUF near 29 MHz and foF2 near 7.9 MHz. The GloTEC backup model, not a live ionosonde, is the only ionospheric source at this update, and Kp is low at 2.67, so quiet geomagnetic conditions support the current picks. The D-layer absorption figure of 4.6 MHz is a daytime factor that limits the lower bands for now.",
-   "changes": "The forecast shows foF2 falling from about 6.6 MHz in the 3 PM to 6 PM window to about 4.5 MHz from 6 PM to 9 PM and about 4.0 MHz from 9 PM to 12 AM, so higher bands lose support as darkness arrives and lower bands take over. The last forecast agreed with observations on 14 of 21 checks.",
-   "watch": "The ionosphere data is a modelled backup because the ionosonde fetch was not retrieved at this update (status unknown), so the station itself may be fine but live values could not be confirmed; treat the numbers as estimates and expect the evening drop to arrive on schedule.",
-   "sources": "Only the GloTEC backup model supplied ionospheric values here, and WSPR spot counts are available but no ionosonde or independent model comparison was provided, so agreement between sources cannot be assessed; trust the GloTEC backup with caution and cross-check with WSPR activity and on-air results.",
-   "report_card": "The last forecast agreed with observed conditions on 14 of 21 checks; the facts do not specify which checks missed, so the cause of the 7 misses cannot be determined from this data.",
+   "summary": "Daytime conditions are rated Good for FEMA Region 4, with 40 m recommended for NVIS, 30 m for regional paths, and 15 m for long-haul. The modelled F2 critical frequency (7.694 MHz) and MUF(3000) of 28.334 MHz support higher bands, and planetary activity is quiet (Kp 2.67) with no active NOAA alerts.",
+   "changes": "Modelled foF2 is forecast to fall from about 6.2 MHz in the 4 PM to 7 PM window to about 4.4 MHz in the 7 PM to 10 PM window and about 4.0 MHz overnight, which shifts usable bands progressively lower through the evening. The last forecast agreed with observations on 15 of 21 checks.",
+   "watch": "The ionosphere figures come from the NOAA GloTEC backup model because the ionosonde data could not be retrieved at this update, so they are modelled rather than measured, and the station itself may be fine. Absorption (HAF 2.0 MHz) is present on the daytime path, and the modelled foF2 values for the evening are the main uncertainty.",
+   "sources": "The ionosonde source status is unknown and the GloTEC backup is the only ionospheric input here, so no cross-source agreement can be confirmed; the GloTEC backup is the trusted source for this update, with WSPR spot counts (3,417 NVIS, 17,661 regional, 22,891 long-haul in the last hour) providing supporting activity evidence.",
+   "report_card": "The last forecast agreed with observations on 15 of 21 checks (about 71%), and the facts do not state why the remaining misses occurred.",
    "alert": "",
    "structured": {
     "overall": "Good",
-    "confidence": "low",
+    "confidence": "medium",
     "risks": [
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "now",
-      "detail": "Ionosonde fetch was not retrieved at this update, so values come from the GloTEC backup model."
-     },
-     {
-      "type": "low_muf",
-      "severity": "moderate",
-      "when": "6 PM to 12 AM",
-      "detail": "foF2 falls from about 4.5 MHz to about 4.0 MHz, lowering the usable upper bands after dark."
+      "when": "now through 12 h",
+      "detail": "Ionosonde data could not be retrieved, so ionospheric values are modelled GloTEC backup figures."
      },
      {
       "type": "absorption",
       "severity": "low",
-      "when": "now",
-      "detail": "D-layer absorption of 4.6 MHz limits lower-band use during daylight."
+      "when": "daytime",
+      "detail": "D-layer absorption of 2.0 MHz is present and affects lower bands on daytime paths."
+     },
+     {
+      "type": "low_muf",
+      "severity": "moderate",
+      "when": "7 PM to 1 AM",
+      "detail": "Modelled foF2 drops to about 4.0 MHz overnight, limiting higher bands and favoring 80 m and 160 m."
      }
     ],
     "trend_12h": "worsening",
     "recommended_bands": {
      "nvis": "40 m",
-     "regional": "20 m",
+     "regional": "30 m",
      "long": "15 m"
     },
     "usable_bands": {
      "nvis": [
       "40 m",
-      "60 m",
       "80 m",
+      "60 m",
       "160 m"
      ],
      "regional": [
-      "20 m",
       "30 m",
-      "40 m"
+      "40 m",
+      "20 m",
+      "60 m"
      ],
      "long": [
       "15 m",
       "20 m",
-      "30 m"
+      "30 m",
+      "40 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 7.863,
-     "MUF3000_MHz": 29.217,
-     "hmF2_km": 200.0,
+     "foF2_MHz": 7.694,
+     "MUF3000_MHz": 28.334,
+     "hmF2_km": 203.6,
      "kp_now": 2.67,
      "sfi": 102,
-     "d_layer_absorption_haf_MHz": 4.6,
-     "forecast_foF2_3PM_6PM_MHz": 6.609,
-     "forecast_foF2_6PM_9PM_MHz": 4.523,
-     "forecast_foF2_9PM_12AM_MHz": 3.986,
-     "scorecard_agreed": 14,
-     "scorecard_of": 21
+     "d_layer_absorption_haf_MHz": 2.0,
+     "foF2_4PM_7PM_MHz": 6.22,
+     "foF2_7PM_10PM_MHz": 4.407,
+     "foF2_10PM_1AM_MHz": 3.962,
+     "scorecard_agreed": 15,
+     "scorecard_of": 21,
+     "wspr_nvis_spots": 3417,
+     "wspr_regional_spots": 17661,
+     "wspr_long_spots": 22891
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best nvis band None -> 40 m",
+  "reason": "conditions_changed: best regional band 20 m -> 30 m",
   "facts": {
    "region": "FEMA Region 4 (Southeast)",
-   "time_local": "12:40 PM ET",
+   "time_local": "1:10 PM ET",
    "daylight": "day",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 7.863,
-    "MUF3000_MHz": 29.217,
-    "hmF2_km": 200.0,
+    "foF2_MHz": 7.694,
+    "MUF3000_MHz": 28.334,
+    "hmF2_km": 203.6,
     "fmin_MHz": null
    },
    "space": {
     "kp_now": 2.67,
     "sfi": 102,
-    "d_layer_absorption_haf_MHz": 4.6
+    "d_layer_absorption_haf_MHz": 2.0
    },
    "forecast_next_12h": [
     {
-     "window": "3 PM\u20136 PM",
-     "foF2": 6.609156193754262,
+     "window": "4 PM\u20137 PM",
+     "foF2": 6.217508942185392,
      "kp": 1.67
     },
     {
-     "window": "6 PM\u20139 PM",
-     "foF2": 4.523,
+     "window": "7 PM\u201310 PM",
+     "foF2": 4.407,
      "kp": 1.67
     },
     {
-     "window": "9 PM\u201312 AM",
-     "foF2": 3.986,
+     "window": "10 PM\u20131 AM",
+     "foF2": 3.962,
      "kp": 1.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 14,
+    "agreed": 15,
     "of": 21
    },
    "noaa_alerts_active": [],
@@ -801,7 +806,7 @@
      "to": "Birmingham, AL",
      "miles": 140,
      "best_now_then_3h_steps": [
-      "40 m",
+      "40 m (80 m, 60 m)",
       "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
@@ -811,7 +816,7 @@
      "to": "Columbia, SC",
      "miles": 194,
      "best_now_then_3h_steps": [
-      "40 m",
+      "40 m (80 m, 60 m)",
       "60 m (80 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -821,8 +826,8 @@
      "to": "Charlotte, NC",
      "miles": 227,
      "best_now_then_3h_steps": [
-      "40 m",
-      "60 m (80 m)",
+      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -831,7 +836,7 @@
      "to": "Nashville, TN",
      "miles": 215,
      "best_now_then_3h_steps": [
-      "40 m",
+      "40 m (80 m, 60 m)",
       "60 m (80 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -841,8 +846,8 @@
      "to": "Jacksonville, FL",
      "miles": 285,
      "best_now_then_3h_steps": [
-      "40 m",
       "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "80 m (160 m)"
      ]
@@ -851,7 +856,7 @@
      "to": "Jackson, MS",
      "miles": 350,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
+      "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -861,7 +866,7 @@
      "to": "Louisville, KY",
      "miles": 320,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
+      "40 m (60 m)",
       "40 m (80 m, 60 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -881,8 +886,8 @@
      "to": "Washington, DC",
      "miles": 542,
      "best_now_then_3h_steps": [
-      "30 m (40 m)",
       "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
      ]
@@ -911,25 +916,25 @@
    "overall_rating": "Good",
    "best_bands_now": {
     "nvis": "40 m",
-    "regional": "20 m",
+    "regional": "30 m",
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 3325,
-    "regional_500_1300_km": 16830,
-    "long_over_1300_km": 22849
+    "nvis_100_500_km": 3417,
+    "regional_500_1300_km": 17661,
+    "long_over_1300_km": 22891
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
     "nvis": "40 m",
-    "regional": "20 m",
+    "regional": "30 m",
     "long": "15 m"
    },
    "alerts": [],
    "kp": 2.67,
-   "foF2": 7.863,
+   "foF2": 7.694,
    "backup": true
   }
  },
@@ -2149,13 +2154,13 @@
  },
  "nat": {
   "v": 4,
-  "slot": 29974510,
+  "slot": 29974690,
   "text": {
-   "headline": "Solar and geomagnetic conditions are quiet today, and all ten MARS regions rate Good for HF operations.",
-   "best": "Regions 1 through 3 on the East Coast have strong 30 m performance for regional and NVIS contacts, with 15 m available for longer paths. Regions 4 through 7 also rate Good, with 60 m and 30 m as the leading NVIS and regional choices.",
-   "worst": "No region is rated below Good, so there are no weak areas in today's data. Regions 4, 6, and 7 are running on backup data, so their ratings should be confirmed before relying on them.",
-   "ahead": "No NOAA watches or alerts are active, and the Kp index is currently 2.0, so the next 24 hours are expected to remain stable. Operators should still check for updated NOAA alerts before scheduled nets.",
-   "net_note": "Conditions are quiet and rated Good across all ten regions today, so 30 meters is a solid choice for regional traffic.",
+   "headline": "Propagation is rated Good across all ten US regions today, with solar flux steady at 102 and no active NOAA alerts.",
+   "best": "All regions are rated Good, with the 60 m band recommended for NVIS paths in Regions 1, 2, 3, 5, 9, and 10, and the 40 m band for NVIS in Regions 4, 6, and 7. The 30 m band is the recommended regional choice everywhere, and 17 m or 15 m is recommended for long-distance paths.",
+   "worst": "Kp is currently low at 2.67 and no 24-hour maximum is available, so the report cannot confirm recent geomagnetic activity. Regions 4, 6, 7, 8, 9, and 10 are running on backup data, so their ratings carry lower confidence.",
+   "ahead": "No NOAA watches, warnings, or alerts are active, so no disturbance is currently forecast in the report's data. Because the 24-hour Kp maximum is unavailable, operators should check NOAA SWPC directly for any change before critical traffic.",
+   "net_note": "Today's HF propagation is rated Good in all ten regions; use 60 meters for NVIS in the Northeast, Great Lakes, and Pacific coast, and 30 meters for regional traffic nationwide.",
    "structured": {
     "overall": "Good",
     "confidence": "medium",
@@ -2163,8 +2168,8 @@
      {
       "type": "data_quality",
       "severity": "low",
-      "when": "Now through next update",
-      "detail": "Regions 4, 6, 7, 8, 9, and 10 are using backup data, and the 24-hour Kp maximum is not available."
+      "when": "now",
+      "detail": "Regions 4, 6, 7, 8, 9, and 10 are using backup data, and the 24-hour Kp maximum is missing."
      }
     ],
     "best_regions": [
@@ -2179,17 +2184,24 @@
      9,
      10
     ],
-    "weakest_regions": [],
+    "weakest_regions": [
+     4,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
     "trend_24h": "steady"
    }
   },
   "model": "claude-haiku-5-5",
   "reason": "scheduled",
   "facts": {
-   "time_local": "10:10 AM ET",
+   "time_local": "1:10 PM ET",
    "space": {
     "sfi": 102,
-    "kp_now": 2.0,
+    "kp_now": 2.67,
     "kp_max_24h": null
    },
    "noaa_alerts_active": [],
@@ -2199,9 +2211,9 @@
      "name": "New England",
      "rating": "Good",
      "best_bands": {
-      "nvis": "30 m",
+      "nvis": "60 m",
       "regional": "30 m",
-      "long": "15 m"
+      "long": "17 m"
      },
      "backup_data": false
     },
@@ -2210,9 +2222,9 @@
      "name": "New York, New Jersey & Caribbean",
      "rating": "Good",
      "best_bands": {
-      "nvis": "30 m",
+      "nvis": "60 m",
       "regional": "30 m",
-      "long": "15 m"
+      "long": "17 m"
      },
      "backup_data": false
     },
@@ -2221,9 +2233,9 @@
      "name": "Mid-Atlantic",
      "rating": "Good",
      "best_bands": {
-      "nvis": "30 m",
+      "nvis": "60 m",
       "regional": "30 m",
-      "long": "15 m"
+      "long": "17 m"
      },
      "backup_data": false
     },
@@ -2232,7 +2244,7 @@
      "name": "Southeast",
      "rating": "Good",
      "best_bands": {
-      "nvis": "60 m",
+      "nvis": "40 m",
       "regional": "30 m",
       "long": "15 m"
      },
@@ -2254,9 +2266,9 @@
      "name": "South Central",
      "rating": "Good",
      "best_bands": {
-      "nvis": "60 m",
+      "nvis": "40 m",
       "regional": "30 m",
-      "long": "20 m"
+      "long": "15 m"
      },
      "backup_data": true
     },
@@ -2265,9 +2277,9 @@
      "name": "Heartland",
      "rating": "Good",
      "best_bands": {
-      "nvis": "60 m",
-      "regional": "40 m",
-      "long": "20 m"
+      "nvis": "40 m",
+      "regional": "30 m",
+      "long": "15 m"
      },
      "backup_data": true
     },
@@ -2276,9 +2288,9 @@
      "name": "Rocky Mountains & Plains",
      "rating": "Good",
      "best_bands": {
-      "nvis": "80 m",
-      "regional": "60 m",
-      "long": "30 m"
+      "nvis": "60 m",
+      "regional": "30 m",
+      "long": "15 m"
      },
      "backup_data": true
     },
@@ -2287,9 +2299,9 @@
      "name": "Pacific Southwest",
      "rating": "Good",
      "best_bands": {
-      "nvis": "80 m",
-      "regional": "60 m",
-      "long": "30 m"
+      "nvis": "60 m",
+      "regional": "30 m",
+      "long": "17 m"
      },
      "backup_data": true
     },
@@ -2298,9 +2310,9 @@
      "name": "Pacific Northwest & Alaska",
      "rating": "Good",
      "best_bands": {
-      "nvis": "160 m",
-      "regional": "80 m",
-      "long": "40 m"
+      "nvis": "60 m",
+      "regional": "30 m",
+      "long": "17 m"
      },
      "backup_data": true
     }
@@ -2320,7 +2332,7 @@
     "10": "Good"
    },
    "alerts": [],
-   "kp": 2.0
+   "kp": 2.67
   }
  },
  "5": {
