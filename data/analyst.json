@@ -1394,13 +1394,13 @@
  },
  "8": {
   "v": 4,
-  "slot": 29973930,
+  "slot": 29973960,
   "text": {
-   "summary": "At 10:30 PM MT the night-time ionosphere is supporting low bands. The foF2 of 2.634 MHz and MUF3000 of 7.755 MHz are modelled from the NOAA GloTEC backup, since the ionosonde data could not be retrieved at this update, so the station itself may be fine. Recommended bands are 160 m for NVIS and short paths, 80 m for regional links and 60 m for longer paths. Geomagnetic activity is quiet (Kp 1.33) and there is no D-layer absorption.",
-   "changes": "The modelled foF2 is forecast to rise from about 3.1 MHz (1 AM to 4 AM) to about 5.8 MHz (7 AM to 10 AM), which will push the workable bands higher and shorten the low-band window. The last forecast agreed with observations on 9 of 21 checks.",
-   "watch": "The ionosonde fetch failed, so these values are a GloTEC model backup and may be less accurate than a direct measurement; check again at the next update before relying on the higher bands after dawn.",
-   "sources": "Only the GloTEC backup and the WSPR spot counts are available for this run, and the ionosonde status is unknown, so the sources cannot be checked against each other; GloTEC is the trusted source here by default.",
-   "report_card": "The last forecast agreed with observations on 9 of 21 checks; the facts do not say why the other 12 missed, so the cause is not known.",
+   "summary": "Night conditions favor the low bands: 160 m is the best choice for short and regional paths right now, and 60 m is the best long-path option. WSPR activity in the last hour is strong across all distance ranges, which supports these recommendations. The overall rating is Good, but the ionosphere data behind it is a modelled backup rather than a direct ionosonde measurement.",
+   "changes": "The forecast shows foF2 rising from about 3.1 MHz (2 AM to 5 AM) to about 6.1 MHz (8 AM to 11 AM) and Kp rising from 1.33 to 1.67, so higher bands should open toward morning. Over the next 12 hours, the best band for long paths moves from 60 m toward 40 m, 30 m and 20 m, with the 20 m long-path option available by the final window for Seattle.",
+   "watch": "The ionosphere values come from the NOAA GloTEC backup model because the ionosonde data could not be retrieved at this update, and the station itself may be fine; the modelled foF2 and MUF may therefore differ from actual conditions, so check band openings by listening first.",
+   "sources": "The ionosonde data is unavailable at this update, so the GloTEC backup model and the WSPR spot counts are the only sources to compare, and the facts do not provide a measured agreement between them; the GloTEC backup is the trusted source here, with WSPR confirming activity.",
+   "report_card": "The last forecast agreed with observed conditions on 9 of 21 checks, so most of its calls missed, and the facts do not give the specific reasons for those misses.",
    "alert": "",
    "structured": {
     "overall": "Good",
@@ -1409,64 +1409,72 @@
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "now through next update",
-      "detail": "Ionosonde data could not be retrieved, so the ionosphere values come from the GloTEC model backup."
+      "when": "now through next 12 hours",
+      "detail": "Ionosonde data could not be retrieved, so the GloTEC backup model values are unverified by direct measurement."
      },
      {
       "type": "low_muf",
       "severity": "low",
-      "when": "1 AM to 4 AM",
-      "detail": "Modelled foF2 of about 3.1 MHz keeps higher bands closed overnight."
+      "when": "2 AM to 8 AM",
+      "detail": "Low foF2 keeps higher bands closed overnight, so rely on 160 m and 80 m until morning."
      }
     ],
     "trend_12h": "improving",
     "recommended_bands": {
      "nvis": "160 m",
-     "regional": "80 m",
+     "regional": "160 m",
      "long": "60 m"
     },
     "usable_bands": {
      "nvis": [
-      "160 m"
+      "160 m",
+      "80 m"
      ],
      "regional": [
+      "160 m",
       "80 m",
-      "160 m"
+      "60 m",
+      "40 m"
      ],
      "long": [
       "60 m",
-      "80 m",
-      "40 m"
+      "40 m",
+      "30 m",
+      "20 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
-    "key_numbers_cited": {}
-   },
-   "key_numbers_cited": {
-    "foF2_MHz": 2.634,
-    "MUF3000_MHz": 7.755,
-    "kp_now": 1.33,
-    "haf_MHz": 0.0,
-    "sfi": 102,
-    "forecast_foF2_1AM_4AM": 3.1023689496664284,
-    "forecast_foF2_7AM_10AM": 5.7585,
-    "scorecard_agreed": 9,
-    "scorecard_of": 21
+    "key_numbers_cited": {
+     "foF2_MHz_now": 2.574,
+     "MUF3000_MHz": 7.523,
+     "hmF2_km": 308.8,
+     "kp_now": 1.33,
+     "sfi": 102,
+     "haf_MHz": 0.0,
+     "foF2_MHz_2AM_5AM": 3.13,
+     "foF2_MHz_8AM_11AM": 6.11,
+     "kp_8AM_11AM": 1.67,
+     "scorecard_agreed": 9,
+     "scorecard_of": 21,
+     "wspr_nvis_spots": 142,
+     "wspr_regional_spots": 3166,
+     "wspr_long_spots": 9533
+    }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best regional band 160 m -> 80 m",
+  "reason": "conditions_changed: best regional band 80 m -> 160 m",
   "facts": {
    "region": "FEMA Region 8 (Rocky Mountains & Plains)",
-   "time_local": "10:30 PM MT",
+   "time_local": "11:00 PM MT",
    "daylight": "night",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 2.634,
-    "MUF3000_MHz": 7.755,
-    "hmF2_km": 305.1,
+    "foF2_MHz": 2.574,
+    "MUF3000_MHz": 7.523,
+    "hmF2_km": 308.8,
     "fmin_MHz": null
    },
    "space": {
@@ -1476,19 +1484,19 @@
    },
    "forecast_next_12h": [
     {
-     "window": "1 AM\u20134 AM",
-     "foF2": 3.1023689496664284,
+     "window": "2 AM\u20135 AM",
+     "foF2": 3.132564981681903,
      "kp": 1.33
     },
     {
-     "window": "4 AM\u20137 AM",
-     "foF2": 3.2815,
+     "window": "5 AM\u20138 AM",
+     "foF2": 3.48,
      "kp": 1.33
     },
     {
-     "window": "7 AM\u201310 AM",
-     "foF2": 5.7585,
-     "kp": 1.33
+     "window": "8 AM\u201311 AM",
+     "foF2": 6.106999999999999,
+     "kp": 1.67
     }
    ],
    "last_forecast_scorecard": {
@@ -1504,7 +1512,7 @@
       "160 m",
       "160 m",
       "160 m",
-      "80 m"
+      "60 m (80 m)"
      ]
     },
     {
@@ -1534,7 +1542,7 @@
       "160 m",
       "160 m",
       "80 m (160 m)",
-      "60 m (80 m)"
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -1564,7 +1572,7 @@
       "160 m",
       "80 m (160 m)",
       "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -1574,17 +1582,17 @@
       "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "30 m (60 m, 40 m)"
      ]
     },
     {
      "to": "Kansas City, MO",
      "miles": 557,
      "best_now_then_3h_steps": [
+      "160 m",
       "80 m (160 m)",
       "80 m (160 m)",
-      "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -1594,7 +1602,7 @@
       "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)",
-      "40 m (80 m, 60 m)"
+      "30 m (60 m, 40 m)"
      ]
     },
     {
@@ -1603,33 +1611,33 @@
      "best_now_then_3h_steps": [
       "80 m (160 m)",
       "60 m (160 m, 80 m)",
-      "60 m (160 m, 80 m)",
-      "30 m (60 m, 40 m)"
+      "40 m (80 m, 60 m)",
+      "20 m (40 m, 30 m)"
      ]
     }
    ],
    "overall_rating": "Good",
    "best_bands_now": {
     "nvis": "160 m",
-    "regional": "80 m",
+    "regional": "160 m",
     "long": "60 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 131,
-    "regional_500_1300_km": 2835,
-    "long_over_1300_km": 8823
+    "nvis_100_500_km": 142,
+    "regional_500_1300_km": 3166,
+    "long_over_1300_km": 9533
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
     "nvis": "160 m",
-    "regional": "80 m",
+    "regional": "160 m",
     "long": "60 m"
    },
    "alerts": [],
    "kp": 1.33,
-   "foF2": 2.634,
+   "foF2": 2.574,
    "backup": true
   }
  },
