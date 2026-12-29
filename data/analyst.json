@@ -1627,13 +1627,13 @@
  },
  "9": {
   "v": 4,
-  "slot": 29975120,
+  "slot": 29975150,
   "text": {
-   "summary": "Night conditions favor low bands: 80 m is the best NVIS choice and 40 m the best regional choice, with 20 m offered for long paths. The ionosphere is modelled from the GloTEC backup, not measured, with foF2 at 5.622 MHz and MUF3000 at 19.134 MHz. Geomagnetic activity is quiet (Kp 0.33) and the D-layer absorption is zero.",
-   "changes": "The forecast shows foF2 easing from about 3.78 MHz (8 PM to 11 PM) to 3.67 MHz (2 AM to 5 AM), and Kp rising slightly to 1.67 before falling to 1.33, so the night will be slightly less favorable for higher bands but otherwise steady.",
-   "watch": "The ionosonde fetch status is unknown, so the data is the GloTEC backup and may not reflect the local ionosphere; the 3.78 MHz foF2 forecast is a model value and the actual low-band conditions may differ.",
-   "sources": "The only ionospheric source in the facts is the GloTEC backup (no ionosonde), and WSPR spot counts are provided without a stated agreement check, so the sources cannot be confirmed to agree; treat the GloTEC backup as the working source with caution.",
-   "report_card": "The last forecast agreed with observations in 15 of 21 checks (about 71 percent), and the facts do not state why the remaining misses occurred.",
+   "summary": "Conditions are workable tonight, with 80 m the best NVIS choice and 40 m the best regional band, based on a GloTEC backup model because the ionosonde data could not be retrieved at this update (the station may be fine). Night-time ionization is low, so the higher bands are not supported here, and 160 m and 80 m carry most of the traffic for the shorter paths. Solar flux is 106 and Kp is 0.67, with no D-layer absorption reported.",
+   "changes": "Kp is forecast to rise slightly to 1.67 between 8 PM and 11 PM, then ease to 1.33 by 2 AM to 5 AM, while foF2 drifts down from about 3.74 MHz to 3.57 MHz across the same period. Nothing in the facts indicates a sharp change since the last run.",
+   "watch": "The ionosonde fetch failed, so the ionospheric numbers are modelled backup values and may not reflect the real layer, and the region's last forecast scored 14 of 21 windows agreed, so treat the band choices as estimates.",
+   "sources": "The ionosonde data is unavailable at this update and the GloTEC backup is a model, so sources cannot be cross-checked; WSPR spot counts are high across all distance ranges, and the GloTEC backup is the only ionospheric input I would rely on, with the caveat that it is unverified.",
+   "report_card": "The last forecast agreed with observations in 14 of 21 windows, so about two thirds of its calls held up; the facts do not state the cause of the misses.",
    "alert": "",
    "structured": {
     "overall": "Good",
@@ -1643,25 +1643,31 @@
       "type": "data_quality",
       "severity": "moderate",
       "when": "now through 5 AM",
-      "detail": "Ionosonde fetch status is unknown, so the ionosphere values come from the GloTEC backup model."
+      "detail": "Ionosonde fetch failed; ionospheric values come from the GloTEC backup model and are unverified."
+     },
+     {
+      "type": "geomagnetic",
+      "severity": "low",
+      "when": "8 PM to 11 PM",
+      "detail": "Kp forecast rises to 1.67, a minor disturbance with no NOAA alert active."
      },
      {
       "type": "low_muf",
-      "severity": "low",
-      "when": "2 AM to 5 AM",
-      "detail": "foF2 falls to about 3.67 MHz, which limits use of higher bands overnight."
+      "severity": "moderate",
+      "when": "overnight",
+      "detail": "foF2 is low and drifting down, so higher bands are not supported at night."
      }
     ],
     "trend_12h": "steady",
     "recommended_bands": {
      "nvis": "80 m",
      "regional": "40 m",
-     "long": "20 m"
+     "long": "30 m"
     },
     "usable_bands": {
      "nvis": [
-      "80 m",
-      "160 m"
+      "160 m",
+      "80 m"
      ],
      "regional": [
       "40 m",
@@ -1669,65 +1675,66 @@
       "80 m"
      ],
      "long": [
-      "20 m",
-      "40 m",
-      "30 m"
+      "30 m",
+      "40 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 5.622,
-     "MUF3000_MHz": 19.134,
-     "kp_now": 0.33,
+     "foF2_MHz": 5.103,
+     "MUF3000_MHz": 16.77,
+     "hmF2_km": 252.4,
+     "kp_now": 0.67,
+     "sfi": 106,
      "d_layer_absorption_haf_MHz": 0.0,
-     "scorecard_agreed": 15,
-     "scorecard_of": 21,
-     "forecast_foF2_8PM_11PM": 3.7757790750706235,
-     "forecast_foF2_2AM_5AM": 3.67,
+     "forecast_foF2_8PM_11PM_MHz": 3.744,
+     "forecast_foF2_2AM_5AM_MHz": 3.565,
      "forecast_kp_8PM_11PM": 1.67,
-     "forecast_kp_2AM_5AM": 1.33
+     "forecast_kp_2AM_5AM": 1.33,
+     "scorecard_agreed": 14,
+     "scorecard_of": 21
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "gray_line",
+  "reason": "conditions_changed: best long band 20 m -> 30 m",
   "facts": {
    "region": "FEMA Region 9 (Pacific Southwest)",
-   "time_local": "5:20 PM PT",
+   "time_local": "5:50 PM PT",
    "daylight": "night",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 5.622,
-    "MUF3000_MHz": 19.134,
-    "hmF2_km": 236.8,
+    "foF2_MHz": 5.103,
+    "MUF3000_MHz": 16.77,
+    "hmF2_km": 252.4,
     "fmin_MHz": null
    },
    "space": {
-    "kp_now": 0.33,
+    "kp_now": 0.67,
     "sfi": 106,
     "d_layer_absorption_haf_MHz": 0.0
    },
    "forecast_next_12h": [
     {
      "window": "8 PM\u201311 PM",
-     "foF2": 3.7757790750706235,
+     "foF2": 3.744270395246574,
      "kp": 1.67
     },
     {
      "window": "11 PM\u20132 AM",
-     "foF2": 3.726,
+     "foF2": 3.735,
      "kp": 1.67
     },
     {
      "window": "2 AM\u20135 AM",
-     "foF2": 3.67,
+     "foF2": 3.565,
      "kp": 1.33
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 15,
+    "agreed": 14,
     "of": 21
    },
    "noaa_alerts_active": [],
@@ -1746,7 +1753,7 @@
      "to": "Reno, NV",
      "miles": 179,
      "best_now_then_3h_steps": [
-      "60 m (160 m, 80 m)",
+      "80 m (160 m)",
       "160 m",
       "160 m",
       "160 m"
@@ -1766,7 +1773,7 @@
      "to": "San Diego, CA",
      "miles": 454,
      "best_now_then_3h_steps": [
-      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -1776,7 +1783,7 @@
      "to": "Las Vegas, NV",
      "miles": 409,
      "best_now_then_3h_steps": [
-      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "80 m (160 m)",
       "80 m (160 m)",
       "80 m (160 m)"
@@ -1796,7 +1803,7 @@
      "to": "Tucson, AZ",
      "miles": 746,
      "best_now_then_3h_steps": [
-      "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
@@ -1816,7 +1823,7 @@
      "to": "Seattle, WA",
      "miles": 678,
      "best_now_then_3h_steps": [
-      "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)",
       "60 m (160 m, 80 m)"
@@ -1827,9 +1834,9 @@
      "miles": 939,
      "best_now_then_3h_steps": [
       "30 m (60 m, 40 m)",
-      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)",
-      "40 m (80 m, 60 m)"
+      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)"
      ]
     }
    ],
@@ -1837,12 +1844,12 @@
    "best_bands_now": {
     "nvis": "80 m",
     "regional": "40 m",
-    "long": "20 m"
+    "long": "30 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 699,
-    "regional_500_1300_km": 7179,
-    "long_over_1300_km": 20797
+    "nvis_100_500_km": 656,
+    "regional_500_1300_km": 4989,
+    "long_over_1300_km": 18950
    }
   },
   "sig": {
@@ -1850,11 +1857,11 @@
    "best": {
     "nvis": "80 m",
     "regional": "40 m",
-    "long": "20 m"
+    "long": "30 m"
    },
    "alerts": [],
-   "kp": 0.33,
-   "foF2": 5.622,
+   "kp": 0.67,
+   "foF2": 5.103,
    "backup": true
   }
  },
