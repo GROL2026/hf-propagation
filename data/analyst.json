@@ -1292,52 +1292,51 @@
  },
  "7": {
   "v": 4,
-  "slot": 29977490,
+  "slot": 29977520,
   "text": {
-   "summary": "Conditions are workable now, with the day-side ionosphere supporting higher bands. The ionosphere data comes from the NOAA GloTEC model backup because our ionosonde fetch did not return usable data at this update, so the station itself may be fine. Best bands now are 60 m for NVIS, 30 m for regional paths and 15 m for long paths, with foF2 at 7.303 MHz and MUF3000 at 26.736 MHz.",
-   "changes": "Model foF2 rises slightly to 7.520 MHz in the 1 PM to 4 PM window, then falls to 4.859 MHz for 4 PM to 7 PM and 3.2 MHz for 7 PM to 10 PM as the day-side ionosphere weakens. Planned Kp is 1.67 across these windows, versus 3.33 currently.",
-   "watch": "The main uncertainty is that the ionosphere numbers are modelled rather than measured, and NOAA has active alerts (a Type II radio emission alert, an extended warning for Kp 4, and a G1 storm watch) that could change conditions, so check bands again if the storm develops.",
-   "sources": "Only the GloTEC backup supplied ionosphere values in this run, so there is no ionosonde cross-check; WSPR spot counts support the band picks, and the GloTEC model is the trusted source here until an ionosonde fetch succeeds.",
-   "report_card": "The last forecast agreed with observed conditions on 10 of 21 checks, a weak score; the facts do not state the reason for the misses.",
-   "alert": "NOAA has an active G1 geomagnetic storm watch issued 29 December 2026 at 22:11 UTC, and an extended warning for Kp 4 expected from 30 December 2026 around 10:23 UTC, which could degrade higher bands and affect HF paths across the region, particularly as the evening ionosphere weakens. A Type II radio emission alert was also issued 30 December 2026 at 13:54 UTC.",
+   "summary": "Conditions are workable now, with 40 m a solid choice for NVIS and close-in paths and 30 m for regional links, while 15 m is listed for long-range use. The foF2 and MUF values come from the NOAA GloTEC backup model rather than a live ionosonde, and the Kp index is low at 3.33. The daytime absorption level is moderate at 1.3 MHz, so the lower bands are workable but not wide open.",
+   "changes": "The forecast shows foF2 falling from 7.12 MHz in the 2 PM to 5 PM window to 4.41 MHz for 5 PM to 8 PM and 3.11 MHz for 8 PM to 11 PM, so higher bands will close as evening approaches and 80 m and 160 m take over. Kp is forecast to hold at 1.67 through the period.",
+   "watch": "The ionospheric values are a modelled backup because the ionosonde fetch could not be verified at this update (the station may be fine), and NOAA has active alerts for elevated electron flux, an expected Kp of 4, and a Type II radio emission, so conditions could shift from these figures.",
+   "sources": "The ionosonde fetch status is unknown, so the GloTEC backup is the only ionospheric source here and cannot be checked against a second source; the WSPR spot counts (594 NVIS, 9,510 regional, 11,532 long-range in the last hour) are consistent with a workable band picture, but source agreement cannot be confirmed from these facts, so treat the GloTEC values as the trusted-but-unverified basis.",
+   "report_card": "The last forecast agreed with observed conditions on 13 of 21 checks, which is a moderate score, and the facts do not list the specific misses or their causes.",
+   "alert": "NOAA has an active alert for electron 2 MeV flux exceeding 1,000 pfu, an extended warning for a geomagnetic K-index of 4 expected, and a Type II radio emission alert; the facts do not specify affected bands or exact timing for these, so operators should monitor the NOAA notices directly.",
    "structured": {
     "overall": "Good",
-    "confidence": "low",
+    "confidence": "medium",
     "risks": [
      {
       "type": "data_quality",
       "severity": "moderate",
-      "when": "now",
-      "detail": "Ionosonde fetch failed, so the ionosphere values are from the GloTEC backup model and may be stale or inaccurate; the station may be fine."
+      "when": "current update",
+      "detail": "Ionosonde fetch status is unknown, so the foF2 and MUF values rely on the GloTEC backup model and may not match live conditions."
      },
      {
       "type": "geomagnetic",
       "severity": "moderate",
-      "when": "30 Dec 2026, around 10:23 UTC onward",
-      "detail": "NOAA extended warning for Kp 4 and a G1 storm watch could degrade higher bands."
+      "when": "next 12 hours",
+      "detail": "NOAA expects a Kp of 4, above the current 3.33, which could disturb higher-band paths."
+     },
+     {
+      "type": "radiation",
+      "severity": "moderate",
+      "when": "active now",
+      "detail": "Electron 2 MeV flux has exceeded 1,000 pfu per the NOAA alert."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
-      "when": "4 PM to 10 PM local",
-      "detail": "Model foF2 falls from 4.859 MHz to 3.2 MHz, shrinking the usable upper-band window."
-     },
-     {
-      "type": "absorption",
-      "severity": "low",
-      "when": "now",
-      "detail": "D-layer absorption (HAF) is 1.2 MHz, which limits the lower bands during daylight."
+      "when": "5 PM to 11 PM",
+      "detail": "foF2 drops from 7.12 MHz to 3.11 MHz, which closes higher bands and shifts traffic to 80 m and 160 m."
      }
     ],
     "trend_12h": "worsening",
     "recommended_bands": {
-     "nvis": "60 m",
+     "nvis": "40 m",
      "regional": "30 m",
      "long": "15 m"
     },
     "usable_bands": {
      "nvis": [
-      "60 m",
       "40 m",
       "80 m",
       "160 m"
@@ -1346,81 +1345,79 @@
       "30 m",
       "40 m",
       "60 m",
-      "80 m",
-      "160 m"
+      "80 m"
      ],
      "long": [
       "15 m",
       "30 m",
-      "40 m",
-      "60 m",
-      "80 m"
+      "40 m"
      ]
     },
     "source_agreement": "unknown",
     "trusted_source": "glotec_backup",
     "key_numbers_cited": {
-     "foF2_MHz": 7.303,
-     "MUF3000_MHz": 26.736,
+     "foF2_MHz_now": 7.476,
+     "MUF3000_MHz": 27.946,
+     "hmF2_km": 200.0,
      "kp_now": 3.33,
-     "planned_kp": 1.67,
      "sfi": 111,
-     "d_layer_absorption_haf_MHz": 1.2,
-     "forecast_foF2_1PM_4PM_MHz": 7.52,
-     "forecast_foF2_4PM_7PM_MHz": 4.859,
-     "forecast_foF2_7PM_10PM_MHz": 3.2,
-     "scorecard_agreed": 10,
+     "haf_absorption_MHz": 1.3,
+     "foF2_2PM_5PM_MHz": 7.12,
+     "foF2_5PM_8PM_MHz": 4.414,
+     "foF2_8PM_11PM_MHz": 3.109,
+     "kp_forecast": 1.67,
+     "scorecard_agreed": 13,
      "scorecard_of": 21,
-     "wspr_nvis_spots": 515,
-     "wspr_regional_spots": 9049,
-     "wspr_long_spots": 10608
+     "wspr_nvis": 594,
+     "wspr_regional": 9510,
+     "wspr_long": 11532
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best long band 17 m -> 15 m",
+  "reason": "conditions_changed: best nvis band 60 m -> 40 m; new NOAA alert",
   "facts": {
    "region": "FEMA Region 7 (Heartland)",
-   "time_local": "10:50 AM CT",
+   "time_local": "11:20 AM CT",
    "daylight": "day",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 7.303,
-    "MUF3000_MHz": 26.736,
-    "hmF2_km": 206.0,
+    "foF2_MHz": 7.476,
+    "MUF3000_MHz": 27.946,
+    "hmF2_km": 200.0,
     "fmin_MHz": null
    },
    "space": {
     "kp_now": 3.33,
     "sfi": 111,
-    "d_layer_absorption_haf_MHz": 1.2
+    "d_layer_absorption_haf_MHz": 1.3
    },
    "forecast_next_12h": [
     {
-     "window": "1 PM\u20134 PM",
-     "foF2": 7.520185038559408,
+     "window": "2 PM\u20135 PM",
+     "foF2": 7.1219600174632705,
      "kp": 1.67
     },
     {
-     "window": "4 PM\u20137 PM",
-     "foF2": 4.859,
+     "window": "5 PM\u20138 PM",
+     "foF2": 4.414,
      "kp": 1.67
     },
     {
-     "window": "7 PM\u201310 PM",
-     "foF2": 3.2,
+     "window": "8 PM\u201311 PM",
+     "foF2": 3.109,
      "kp": 1.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 10,
+    "agreed": 13,
     "of": 21
    },
    "noaa_alerts_active": [
-    "{'time': datetime.datetime(2026, 12, 30, 13, 54, 45, 597000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Type II Radio Emission', 'valid_to': None, 'msg': 'Space Weather Message Code: ALT",
-    "{'time': datetime.datetime(2026, 12, 30, 10, 23, 13, 947000, tzinfo=datetime.timezone.utc), 'kind': 'Extended Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026,",
-    "{'time': datetime.datetime(2026, 12, 29, 22, 11, 20, 893000, tzinfo=datetime.timezone.utc), 'kind': 'Watch', 'head': 'Geomagnetic Storm Category G1 Predicted', 'valid_to': None, 'msg': 'Space Weather "
+    "{'time': datetime.datetime(2026, 12, 30, 17, 1, 16, 260000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Electron 2MeV Integral Flux exceeded 1,000pfu', 'valid_to': None, 'msg': 'Space Wea",
+    "{'time': datetime.datetime(2026, 12, 30, 17, 0, 1, 227000, tzinfo=datetime.timezone.utc), 'kind': 'Extended Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026, 1",
+    "{'time': datetime.datetime(2026, 12, 30, 13, 54, 45, 597000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Type II Radio Emission', 'valid_to': None, 'msg': 'Space Weather Message Code: ALT"
    ],
    "paths_best_band_by_window": [
     {
@@ -1428,7 +1425,7 @@
      "miles": 179,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -1438,7 +1435,7 @@
      "miles": 166,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -1448,7 +1445,7 @@
      "miles": 163,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -1458,7 +1455,7 @@
      "miles": 178,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -1477,8 +1474,8 @@
      "to": "Springfield, MO",
      "miles": 148,
      "best_now_then_3h_steps": [
-      "60 m (80 m)",
       "40 m (80 m, 60 m)",
+      "60 m (80 m)",
       "80 m (160 m)",
       "160 m"
      ]
@@ -1487,10 +1484,10 @@
      "to": "North Platte, NE",
      "miles": 356,
      "best_now_then_3h_steps": [
+      "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
-      "40 m (80 m, 60 m)",
-      "60 m (160 m, 80 m)",
-      "80 m (160 m)"
+      "80 m (160 m)",
+      "160 m"
      ]
     },
     {
@@ -1509,7 +1506,7 @@
      "best_now_then_3h_steps": [
       "30 m (60 m, 40 m)",
       "30 m (60 m, 40 m)",
-      "40 m (80 m, 60 m)",
+      "60 m (160 m, 80 m)",
       "80 m (160 m)"
      ]
     },
@@ -1526,30 +1523,32 @@
    ],
    "overall_rating": "Good",
    "best_bands_now": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 515,
-    "regional_500_1300_km": 9049,
-    "long_over_1300_km": 10608
+    "nvis_100_500_km": 594,
+    "regional_500_1300_km": 9510,
+    "long_over_1300_km": 11532
    }
   },
   "sig": {
    "rating": "Good",
    "best": {
-    "nvis": "60 m",
+    "nvis": "40 m",
     "regional": "30 m",
     "long": "15 m"
    },
    "alerts": [
+    "Electron 2MeV Integral Flux exceeded 1,000pfu",
+    "Geomagnetic K-index of 4 expected",
     "Geomagnetic K-index of 4 expected",
     "Geomagnetic Storm Category G1 Predicted",
     "Type II Radio Emission"
    ],
    "kp": 3.33,
-   "foF2": 7.303,
+   "foF2": 7.476,
    "backup": true
   }
  },
@@ -1822,50 +1821,44 @@
  },
  "9": {
   "v": 4,
-  "slot": 29977490,
+  "slot": 29977520,
   "text": {
-   "summary": "Conditions are rated Good for daytime HF at 8:50 AM PT, with 60 m recommended for NVIS, 30 m for regional paths and 17 m for long paths. The ionosphere figures come from the NOAA GloTEC backup model rather than a live ionosonde, and the space-weather indices are quiet (Kp 3.33, SFI 111). Some D-layer absorption is present (1.1 MHz), which is why the lower bands are favored over 80 m and 160 m during the day.",
-   "changes": "Modelled foF2 is forecast to rise to about 7.7 MHz in the 11 AM to 2 PM window, then fall to about 6.1 MHz from 2 to 5 PM and about 3.8 MHz from 5 to 8 PM, so the usable upper bands narrow as the afternoon goes on. Path tables show the best band shifting from 30 m and 40 m toward 80 m and 160 m by evening.",
-   "watch": "The ionosphere values are a modelled backup because the ionosonde fetch status is unknown, so treat the foF2 and MUF figures as approximate, and NOAA has active alerts (including a Type II radio emission alert and an extended warning for Kp 4) that could disturb propagation.",
-   "sources": "The ionosonde data could not be confirmed at this update (fetch status unknown), so the GloTEC backup and the model are the only ionospheric inputs; WSPR spot counts (about 1,520 NVIS, 10,042 regional, 32,072 long-path in the last hour) are consistent with the Good rating, so the GloTEC backup and WSPR can be used together with caution.",
-   "report_card": "The last forecast agreed with observed conditions on 12 of 21 checks (about 57%), so the forecast was only moderately reliable and the facts do not say why the remaining checks missed.",
-   "alert": "NOAA has active alerts including a Type II Radio Emission alert and an extended warning for a Kp 4 geomagnetic disturbance; expect possible degradation on HF, especially on higher bands, with the warning valid through the period indicated in the alert data.",
+   "summary": "Conditions are rated Good for daytime HF right now. The ionosphere is currently modelled from the NOAA GloTEC backup, with foF2 at 6.835 MHz and MUF3000 at 24.446 MHz, supporting 60 m for NVIS, 30 m for regional paths, and 17 m for long paths. D-layer absorption is modest at 1.2 MHz, and the planetary K index is 3.33.",
+   "changes": "Through the 12 PM to 3 PM window foF2 is forecast to rise to about 7.48 MHz, then fall to 5.62 MHz for 3 PM to 6 PM and 3.65 MHz for 6 PM to 9 PM, so higher bands will close as evening approaches and lower bands (80 m and 160 m) become more useful. The last forecast agreed with observations on 13 of 21 checks.",
+   "watch": "A NOAA extended warning expects a geomagnetic K-index of 4, and an active alert covers elevated 2 MeV electron flux above 1,000 pfu; these could disturb HF paths, and the ionosphere data here is a modelled GloTEC backup because our ionosonde fetch could not be confirmed (the station may be fine).",
+   "sources": "Ionosonde fetch status is unknown, so the GloTEC backup and model values are the only ionospheric inputs; WSPR spot counts (1,629 NVIS, 9,677 regional, 30,313 long) are consistent with the rating, so treat the GloTEC backup as the trusted source with moderate confidence.",
+   "report_card": "The last forecast agreed with observations on 13 of 21 checks, and the facts do not explain the 8 misses.",
+   "alert": "NOAA alerts are active: an extended warning for geomagnetic K-index of 4 (valid into January), an alert for electron 2 MeV flux above 1,000 pfu, and a Type II radio emission alert. Expect possible disturbance on higher HF bands and polar paths; monitor 30 m and 17 m, with 40 m and 80 m as fallbacks.",
    "structured": {
     "overall": "Good",
-    "confidence": "low",
+    "confidence": "medium",
     "risks": [
-     {
-      "type": "data_quality",
-      "severity": "moderate",
-      "when": "now",
-      "detail": "Ionosonde fetch status unknown, so ionospheric values come from the GloTEC backup model."
-     },
      {
       "type": "geomagnetic",
       "severity": "moderate",
-      "when": "next 12 hours",
-      "detail": "NOAA extended warning for Kp 4 and a G1 storm watch may disturb HF paths."
+      "when": "next 12 hours, extended warning",
+      "detail": "NOAA expects a geomagnetic K-index of 4, which may disturb HF paths."
      },
      {
-      "type": "radio_blackout",
+      "type": "radiation",
       "severity": "moderate",
-      "when": "active",
-      "detail": "Type II radio emission alert is active, which can signal disturbance to HF communications."
+      "when": "active now",
+      "detail": "Electron 2 MeV flux exceeded 1,000 pfu, which can affect polar and high-latitude paths."
      },
      {
-      "type": "absorption",
-      "severity": "low",
-      "when": "now",
-      "detail": "D-layer absorption of 1.1 MHz favors higher bands during daylight."
+      "type": "data_quality",
+      "severity": "moderate",
+      "when": "this update",
+      "detail": "Ionosonde data could not be confirmed, so ionospheric values are modelled from the GloTEC backup."
      },
      {
       "type": "low_muf",
       "severity": "moderate",
-      "when": "5 PM to 8 PM",
-      "detail": "Modelled foF2 falls to about 3.8 MHz, closing the upper bands and shifting use to lower bands."
+      "when": "6 PM to 9 PM",
+      "detail": "Forecast foF2 drops to 3.65 MHz, closing higher bands as evening arrives."
      }
     ],
-    "trend_12h": "mixed",
+    "trend_12h": "worsening",
     "recommended_bands": {
      "nvis": "60 m",
      "regional": "30 m",
@@ -1889,69 +1882,69 @@
      ]
     },
     "source_agreement": "partial",
-    "trusted_source": "wspr",
+    "trusted_source": "glotec_backup",
     "key_numbers_cited": {
+     "foF2_MHz": 6.835,
+     "MUF3000_MHz": 24.446,
      "kp_now": 3.33,
-     "sfi": 111,
-     "foF2_MHz": 6.406,
-     "MUF3000_MHz": 22.422,
-     "hmF2_km": 224.7,
-     "d_layer_absorption_haf_MHz": 1.1,
-     "forecast_foF2_11AM_2PM_MHz": 7.67,
-     "forecast_foF2_2PM_5PM_MHz": 6.13,
-     "forecast_foF2_5PM_8PM_MHz": 3.78,
-     "scorecard_agreed": 12,
+     "d_layer_absorption_haf_MHz": 1.2,
+     "forecast_foF2_12PM_3PM_MHz": 7.48,
+     "forecast_foF2_3PM_6PM_MHz": 5.62,
+     "forecast_foF2_6PM_9PM_MHz": 3.65,
+     "scorecard_agreed": 13,
      "scorecard_of": 21,
-     "wspr_nvis_spots": 1520,
-     "wspr_regional_spots": 10042,
-     "wspr_long_spots": 32072
+     "wspr_nvis_spots": 1629,
+     "wspr_regional_spots": 9677,
+     "wspr_long_spots": 30313,
+     "alert_electron_flux_pfu": 1000,
+     "forecast_kp_expected": 4
     }
    }
   },
   "model": "claude-haiku-5-5",
-  "reason": "conditions_changed: best regional band 40 m -> 30 m; best long band 20 m -> 17 m",
+  "reason": "conditions_changed: new NOAA alert",
   "facts": {
    "region": "FEMA Region 9 (Pacific Southwest)",
-   "time_local": "8:50 AM PT",
+   "time_local": "9:20 AM PT",
    "daylight": "day",
    "ionosphere": {
     "ionosonde_fetch_status": "unknown",
     "source": "NOAA GloTEC backup (modelled, no ionosonde)",
-    "foF2_MHz": 6.406,
-    "MUF3000_MHz": 22.422,
-    "hmF2_km": 224.7,
+    "foF2_MHz": 6.835,
+    "MUF3000_MHz": 24.446,
+    "hmF2_km": 215.6,
     "fmin_MHz": null
    },
    "space": {
     "kp_now": 3.33,
     "sfi": 111,
-    "d_layer_absorption_haf_MHz": 1.1
+    "d_layer_absorption_haf_MHz": 1.2
    },
    "forecast_next_12h": [
     {
-     "window": "11 AM\u20132 PM",
-     "foF2": 7.667530113977926,
+     "window": "12 PM\u20133 PM",
+     "foF2": 7.484402300750181,
      "kp": 1.67
     },
     {
-     "window": "2 PM\u20135 PM",
-     "foF2": 6.13,
+     "window": "3 PM\u20136 PM",
+     "foF2": 5.622,
      "kp": 1.67
     },
     {
-     "window": "5 PM\u20138 PM",
-     "foF2": 3.783,
+     "window": "6 PM\u20139 PM",
+     "foF2": 3.648,
      "kp": 1.67
     }
    ],
    "last_forecast_scorecard": {
-    "agreed": 12,
+    "agreed": 13,
     "of": 21
    },
    "noaa_alerts_active": [
-    "{'time': datetime.datetime(2026, 12, 30, 13, 54, 45, 597000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Type II Radio Emission', 'valid_to': None, 'msg': 'Space Weather Message Code: ALT",
-    "{'time': datetime.datetime(2026, 12, 30, 10, 23, 13, 947000, tzinfo=datetime.timezone.utc), 'kind': 'Extended Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026,",
-    "{'time': datetime.datetime(2026, 12, 29, 22, 11, 20, 893000, tzinfo=datetime.timezone.utc), 'kind': 'Watch', 'head': 'Geomagnetic Storm Category G1 Predicted', 'valid_to': None, 'msg': 'Space Weather "
+    "{'time': datetime.datetime(2026, 12, 30, 17, 1, 16, 260000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Electron 2MeV Integral Flux exceeded 1,000pfu', 'valid_to': None, 'msg': 'Space Wea",
+    "{'time': datetime.datetime(2026, 12, 30, 17, 0, 1, 227000, tzinfo=datetime.timezone.utc), 'kind': 'Extended Warning', 'head': 'Geomagnetic K-index of 4 expected', 'valid_to': datetime.datetime(2026, 1",
+    "{'time': datetime.datetime(2026, 12, 30, 13, 54, 45, 597000, tzinfo=datetime.timezone.utc), 'kind': 'Alert', 'head': 'Type II Radio Emission', 'valid_to': None, 'msg': 'Space Weather Message Code: ALT"
    ],
    "paths_best_band_by_window": [
     {
@@ -1979,8 +1972,8 @@
      "miles": 343,
      "best_now_then_3h_steps": [
       "40 m (80 m, 60 m)",
-      "30 m (60 m, 40 m)",
-      "40 m (80 m, 60 m)",
+      "40 m (60 m)",
+      "60 m (80 m)",
       "80 m (160 m)"
      ]
     },
@@ -1988,7 +1981,7 @@
      "to": "San Diego, CA",
      "miles": 454,
      "best_now_then_3h_steps": [
-      "40 m (80 m, 60 m)",
+      "30 m (60 m, 40 m)",
       "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)",
       "80 m (160 m)"
@@ -2010,7 +2003,7 @@
      "best_now_then_3h_steps": [
       "30 m (60 m, 40 m)",
       "20 m (40 m, 30 m)",
-      "30 m (60 m, 40 m)",
+      "40 m (80 m, 60 m)",
       "60 m (160 m, 80 m)"
      ]
     },
@@ -2018,7 +2011,7 @@
      "to": "Tucson, AZ",
      "miles": 746,
      "best_now_then_3h_steps": [
-      "30 m (60 m, 40 m)",
+      "20 m (40 m, 30 m)",
       "20 m (40 m, 30 m)",
       "30 m (60 m, 40 m)",
       "60 m (160 m, 80 m)"
@@ -2030,8 +2023,8 @@
      "best_now_then_3h_steps": [
       "17 m (30 m, 20 m)",
       "15 m (20 m, 17 m)",
-      "17 m (30 m, 20 m)",
-      "30 m (60 m, 40 m)"
+      "20 m (40 m, 30 m)",
+      "40 m (80 m, 60 m)"
      ]
     },
     {
@@ -2050,7 +2043,7 @@
      "best_now_then_3h_steps": [
       "20 m (40 m, 30 m)",
       "17 m (30 m, 20 m)",
-      "20 m (40 m, 30 m)",
+      "30 m (60 m, 40 m)",
       "40 m (80 m, 60 m)"
      ]
     }
@@ -2062,9 +2055,9 @@
     "long": "17 m"
    },
    "wspr_spots_last_hour": {
-    "nvis_100_500_km": 1520,
-    "regional_500_1300_km": 10042,
-    "long_over_1300_km": 32072
+    "nvis_100_500_km": 1629,
+    "regional_500_1300_km": 9677,
+    "long_over_1300_km": 30313
    }
   },
   "sig": {
@@ -2075,12 +2068,14 @@
     "long": "17 m"
    },
    "alerts": [
+    "Electron 2MeV Integral Flux exceeded 1,000pfu",
+    "Geomagnetic K-index of 4 expected",
     "Geomagnetic K-index of 4 expected",
     "Geomagnetic Storm Category G1 Predicted",
     "Type II Radio Emission"
    ],
    "kp": 3.33,
-   "foF2": 6.406,
+   "foF2": 6.835,
    "backup": true
   }
  },
